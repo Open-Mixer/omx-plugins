@@ -215,9 +215,10 @@ release they all shipped in when each got its own; a new plugin starts at 0.1.0 
 **When it rises.** When the plugin's CONTENT changes, and only then. The content is the SHA-256 of what the plugin's
 shipped files are made from:
 
-- every file its faces compile: each face's source and every header the compiler reads for it (`make -C
-  plugins/<stem> content-inputs`, the compiler's own dependency list, `-M`), the tree's files (its own and the shared
-  `lib/` and `include/`) and the installed headers of omx-dsp, omx-contract and omx-clap; these carry its sources,
+- every file its faces compile: each face's source and every header the compiler reads for it (each face's compile
+  line as `make -n -C plugins/<stem>` prints it, run again with `-M`: the compiler's own dependency list), the tree's
+  files (its own and the shared `lib/` and `include/`) and the installed headers of omx-dsp, omx-contract and omx-clap
+  (those under `omxdsp/`, `omxcontract/` and `omx-clap-host/` of the include directory); these carry its sources,
   its contract (the generated header, from the descriptor and the kernel's linked values) and its DSP inputs;
 - every file of its LV2 bundle's text (`generated/<stem>.lv2/`);
 
