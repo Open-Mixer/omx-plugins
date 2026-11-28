@@ -6,13 +6,30 @@
   "$defs": {
     "plugin": {
       "type": "object",
+      "$comment": "A plugin states its own version, the base of variants none: each variant's is its entry of variants.of[] (BUILDING.md, \"A plugin's own version\").",
+      "if": {
+        "required": [
+          "variants"
+        ]
+      },
+      "then": {
+        "not": {
+          "required": [
+            "version"
+          ]
+        }
+      },
+      "else": {
+        "required": [
+          "version"
+        ]
+      },
       "required": [
         "stem",
         "kernel",
         "name",
         "vendor",
         "url",
-        "version",
         "description",
         "clap",
         "lv2",
@@ -80,7 +97,7 @@
           "type": "string",
           "pattern": "^\\d+\\.\\d+\\.\\d+$",
           "title": "Version",
-          "description": "The release the plugin ships in: the Makefile's VERSION."
+          "description": "The plugin's own version, raised only when its content changes (BUILDING.md, \"A plugin's own version\"); never the package's VERSION. A plugin described in omx-contract's words states it in its descriptor (plugin.version) and its extras file carries none."
         },
         "description": {
           "type": "string",
@@ -373,7 +390,8 @@
                 "type": "object",
                 "required": [
                   "stem",
-                  "count"
+                  "count",
+                  "version"
                 ],
                 "additionalProperties": false,
                 "properties": {
@@ -384,6 +402,9 @@
                   "count": {
                     "type": "string",
                     "pattern": "^[a-z][a-z0-9]*$"
+                  },
+                  "version": {
+                    "$ref": "#/$defs/plugin/properties/version"
                   }
                 }
               }
