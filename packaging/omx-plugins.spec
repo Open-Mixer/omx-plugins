@@ -405,6 +405,11 @@ English source sentence.
 - ci, release: every add-openmixer step reads the wave's devel channel and
   its base wave
 - Debian is trixie only
+- gen --check holds a generated file to its content, never to the omx-dsp
+  release its links were read at; an unchanged plugin keeps its files (#256)
+- the plugins build reproducibly: the build directory and the package's
+  version-release never reach a shipped plugin's bytes
+- docs: Open-Mixer and OpenMixer throughout (#244)
 
 * Sat Nov 28 2026 Pau Aliagas <linuxnow@gmail.com> - 0.22.4-1
 - CLAP face: a choice whose points are every whole step is an enumeration,
