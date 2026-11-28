@@ -55,7 +55,8 @@ Step 1 checks before it writes:
 | Field | Drafted as | A person |
 |---|---|---|
 | `stem`, `kernel`, `kernels` | `omx-<kernel>` (underscores become hyphens), the kernel | may rename the stem before the first release |
-| `name`, `vendor`, `url`, `version`, `clap.id`, `lv2.uri`, `$comment` | derived (recipe `derived`), refused if changed | — |
+| `name`, `vendor`, `url`, `clap.id`, `lv2.uri`, `$comment` | derived (recipe `derived`), refused if changed | — |
+| `version` | 0.1.0, the plugin's own (BUILDING.md, "A plugin's own version") | raises it when the plugin's content changes |
 | `binding` | `instance`: the binding, the oracle, both faces and the Makefile are generated | — |
 | `params` | one per `resolve` argument, in its order, each BY REFERENCE (`ref`, `field`), `symbol` = the control's name | — |
 | each parameter's `name` | the control's words, its unit suffix dropped (`attackTimeMs` → "Attack Time") | reviews |
