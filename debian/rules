@@ -27,6 +27,11 @@ override_dh_auto_install:
 # plugin's debug info (the RPM spec likewise; tools/test/reproducible-check.sh)
 override_dh_dwz:
 
+# the binaries name their sources as /usr/src/debug/omx-plugins/<path in the tree>, with no version: the Makefiles'
+# own -ffile-prefix-map, after dpkg-buildflags' fixfilepath map of the build directory, so it wins and both packagings
+# name the same paths; dh_strip's -dbgsym packages carry the debug info and, as Debian's do, no sources
+# (BUILDING.md, "The debug sources")
+
 # The generators read omx-contract's contract directory through the omx-contract command, a build
 # dependency (omx-contract's .deb): make test runs whole, as it does in the RPM build.
 override_dh_auto_test:
