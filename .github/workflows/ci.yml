@@ -194,8 +194,10 @@ jobs:
         id: handback-meter-ring
         run: |
           set -euo pipefail
-          # gcc only when absent: the cluster's worker image carries it and its verify runs unprivileged
-          command -v gcc >/dev/null || dnf install -y --setopt=install_weak_deps=False gcc
+          # the check links under -fsanitize=undefined, so it needs gcc AND libubsan: a container with gcc and no
+          # libubsan failed at ld (run 46178874714). Both are asked of rpm, never inferred from gcc's presence; the
+          # cluster's worker image carries both and its verify runs unprivileged, so dnf runs only when one is missing
+          rpm -q gcc libubsan >/dev/null || dnf install -y --setopt=install_weak_deps=False gcc libubsan
           make meter-ring
 
   # the catalogs' gaps fill themselves on the organisation's own pool, where the router answers (owner ruling
