@@ -110,6 +110,7 @@
   },
   "elsewhere": {
     "check-params-doc": "ci.yml's make test job, beside gen --check",
+    "reproducible": "ci.yml's make test job, after make test: every plugin built twice more, with the RPM's flags",
     "selftest": "ci.yml's selftest job (about 80 minutes), when tools/ci-scope.sh says the change can move it",
     "strip-crosscheck": "by hand: needs the git history and the old commit's omx-contract and omx-dsp releases",
     "strip-bands-bench": "by hand: a CPU measurement, not a check"

@@ -200,6 +200,18 @@ jobs:
           rpm -q gcc libubsan >/dev/null || dnf install -y --setopt=install_weak_deps=False gcc libubsan
           make meter-ring
 
+      # a plugin's qualification pin is the SHA-256 of its files: an unchanged plugin must keep its bytes, so its record
+      # still applies. Every plugin built twice at two paths with the flags the RPM builds with, and compared
+      - name: The parallel jobs this runner may run
+        uses: Open-Mixer/.github/.github/actions/jobs@openmixer-v1
+        with:
+          max: ${{ vars.OMX_RUNNER_CPUS || '3' }}
+      - name: Every plugin is the same bytes built twice at two paths, and a non-reproducible build goes red
+        id: handback-reproducible
+        run: |
+          set -euo pipefail
+          CFLAGS="$(rpm --eval '%{build_cflags}')" LDFLAGS="$(rpm --eval '%{build_ldflags}')" make reproducible
+
   # the catalogs' gaps fill themselves on the organisation's own pool, where the router answers (owner ruling
   # 2026-11-20): dispatched on a lane branch that heads one open pull request of this repository, the shared workflow
   # makes the missing entries through the router, signs them and pushes them to that branch only. The gate installs the
