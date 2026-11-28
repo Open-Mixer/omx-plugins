@@ -5,7 +5,7 @@ libdir=@LIBDIR@
 includedir=@INCLUDEDIR@
 
 Name: omx-plugins
-Description: The OpenMixer plugins' CLAP faces in one static archive, with the table of their entries for a host that runs them in-process (#include <omx-plugins/omx_clap_static.h>)
+Description: The OpenMixer plugins' CLAP faces in one static archive, with the table of their entries for a host that runs them in-process (#include <omx-plugins/clap_static.h>)
 Version: @VERSION@
 Requires: omx-dsp, omx-contract, omx-clap, clap
 Cflags: -I${includedir}

@@ -716,10 +716,10 @@ contract directory (`/usr/share/omx-contract/contract.d/omx-plugins/`) that a ho
 The code of each unit the param-contract extension serves is omx-clap's (`omx-param-contract/omx-param-contract.json`).
 The devel package carries `libomxplugins.a` (`pkg-config omx-plugins`):
 every plugin's CLAP face in one static library, for a host that runs them in its own process
-without loading `.clap` files. `<omx-plugins/omx_clap_static.h>` lists their entries by CLAP id:
+without loading `.clap` files. `<omx-plugins/clap_static.h>` lists their entries by CLAP id:
 
 ```c
-#include <omx-plugins/omx_clap_static.h>
+#include <omx-plugins/clap_static.h>
 
 const clap_plugin_entry_t *e = omx_clap_static_find("org.openmixer.delay");
 e->init("");

@@ -29,7 +29,7 @@
 #include <clap/plugin.h>
 #include <clap/process.h>
 
-#include <omx-plugins/omx_clap_static.h>
+#include <omx-plugins/clap_static.h>
 
 #define RATE 48000.0
 #define BLOCK 256u
