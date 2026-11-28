@@ -59,7 +59,6 @@ const DERIVERS = {
   '/name': (d) => `omx ${d.stem.replace(/^omx-/, '')}`,
   '/vendor': (_d, ctx) => ctx.schema.$defs.plugin.properties.vendor.const,
   '/url': (_d, ctx) => ctx.schema.$defs.plugin.properties.url.const,
-  '/version': (_d, ctx) => ctx.version,
   '/clap/id': (d) => `org.openmixer.${d.stem.replace(/^omx-/, '')}`,
   '/lv2/uri': (d) => `urn:openmixer:${d.stem.replace(/^omx-/, '')}`,
   '/$comment': (d) => (d.binding === 'chain'
@@ -75,13 +74,9 @@ function setPtr(obj, ptr, v) {
   o[keys.at(-1)] = v;
 }
 
-/** The tree's release version, from the file and variable the recipe names. */
-function treeVersion(root, recipe) {
-  const { file, var: v } = recipe.tree.versionFrom;
-  const m = readFileSync(join(root, file), 'utf8').match(new RegExp(`^${v}\\s*:?=\\s*(\\S+)`, 'm'));
-  if (!m) throw new Error(`${file}: no ${v}`);
-  return m[1];
-}
+/** A new plugin's first version: its own, never the package's (BUILDING.md, "A plugin's own version"). A person
+ * raises it when the plugin's content changes; the recipe derives no version. */
+export const FIRST_PLUGIN_VERSION = '0.1.0';
 
 /** The declaration in the schema's key order, at every depth (the form every declaration is written in). */
 export function canonical(schema, decl) {
@@ -180,7 +175,8 @@ export function draftDeclaration(kernel, src, { root = ROOT, recipe = loadRecipe
       of: Object.keys(items(src.contract)[variantsOf].value).map((k) => ({ stem: `${REVIEW}: the stem of the ${k} variant, or drop it`, count: k })),
     };
   }
-  fillDerived(decl, { schema, version: treeVersion(root, recipe) }, recipe);
+  decl.version ??= FIRST_PLUGIN_VERSION;
+  fillDerived(decl, { schema }, recipe);
   // every plugin declares its panel (the MOD GUI: one section of every parameter until a person
   // groups them) and its console block (the group the console puts it in: a person's choice; `strips` only
   // when the plugin confines itself to some strip kinds)
@@ -221,7 +217,8 @@ export async function planPlugin(declIn, src, { root = ROOT, recipe = loadRecipe
   for (const m of marks) refuse(m, 'still marked REVIEW: a person settles it');
   if (marks.length) return { ok: false, refusals };
   if (decl.binding !== 'instance') refuse('/binding', 'is not "instance": this wizard writes plugins generated from omx-dsp\'s instance face');
-  fillDerived(decl, { schema, version: treeVersion(root, recipe) }, recipe, refuse);
+  decl.version ??= FIRST_PLUGIN_VERSION;
+  fillDerived(decl, { schema }, recipe, refuse);
   decl.kernels ??= [decl.face ?? decl.kernel];
   // a variant (tools/variants.mjs) names its files `kernel` and binds its base's face
   const face = decl.face ?? decl.kernel;
@@ -365,7 +362,8 @@ export function draftChain(kernels, chainSrc, { root = ROOT, recipe = loadRecipe
     binding: 'chain',
     chain,
   };
-  fillDerived(decl, { schema, version: treeVersion(root, recipe) }, recipe);
+  decl.version ??= FIRST_PLUGIN_VERSION;
+  fillDerived(decl, { schema }, recipe);
   // as a single plugin's: the panel one section per element, the console placement a person's choice
   decl.panel = draftPanel(schema, decl);
   decl.console = { placement: { group: `${REVIEW}: walk, tail or plugins (the console's channel layout)` } };
@@ -384,7 +382,8 @@ export async function planChain(declIn, chainSrc, { root = ROOT, recipe = loadRe
   for (const m of marks) refuse(m, 'still marked REVIEW: a person settles it');
   if (marks.length) return { ok: false, refusals };
   if (decl.binding !== 'chain') refuse('/binding', 'is not "chain": several kernels make a chain');
-  fillDerived(decl, { schema, version: treeVersion(root, recipe) }, recipe, refuse);
+  decl.version ??= FIRST_PLUGIN_VERSION;
+  fillDerived(decl, { schema }, recipe, refuse);
   for (const e of validate(schema, schema, decl)) refuse(e.split(':')[0], `schema: ${e.slice(e.indexOf(':') + 2)}`);
   if (refusals.length) return { ok: false, refusals };
   const kernels = (decl.chain ?? []).map((el) => el.kernel);
