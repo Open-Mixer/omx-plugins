@@ -4,17 +4,17 @@
 /*
  * omx_geq_lv2.c — the LV2 face of omx-geq: lib/omx_lv2_face.c, the face every plugin shares, over
  * this plugin's descriptor: the generated declaration (generated/omx_geq_params.h) over omx-dsp's
- * geq kernel, reached through omx_geq_core.h's vtable.
+ * geq kernel, reached through geq_core.h's vtable.
  *
  * Ports: in_l, in_r, out_l, out_r, then the declared parameters in order, then `enabled`
  * (lv2:enabled; 0 is the bypass) and `latency`. A parameter port the host left unconnected reads
  * its declared default.
  */
-#include "omx_lv2_face.h"
+#include <omx-plugins/lv2_face.h>
 
 /* The generated table FIRST: its guard is omx-dsp's own, so the instance header reads this table. */
-#include "omx_geq_params.h"
-#include "omx_geq_core.h"
+#include "geq_params.h"
+#include "geq_core.h"
 
 static const struct omx_face G_FACE = {
     OMX_FACE_TABLES(GEQ), .core = &OMX_GEQ_CORE,

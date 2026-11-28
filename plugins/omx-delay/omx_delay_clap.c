@@ -4,13 +4,13 @@
 /*
  * omx_delay_clap.c — the CLAP face of omx-delay: lib/omx_clap_face.c, the face every plugin shares, over
  * this plugin's descriptor. Every number comes from generated/omx_delay_params.h (tools/gen.mjs, from
- * omx-delay.decl.json); the DSP is omx-dsp's delay kernel, reached through omx_delay_core.h's vtable.
+ * omx-delay.decl.json); the DSP is omx-dsp's delay kernel, reached through delay_core.h's vtable.
  */
-#include "omx_clap_face.h"
+#include <omx-plugins/clap_face.h>
 
 /* The generated table FIRST: its guard is omx-dsp's own, so the instance header reads this table. */
-#include "omx_delay_params.h"
-#include "omx_delay_core.h"
+#include "delay_params.h"
+#include "delay_core.h"
 
 static const char *G_FEATURES[] = {OMX_DELAY_CLAP_FEATURES, NULL};
 

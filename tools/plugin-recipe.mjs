@@ -343,7 +343,7 @@ export const CHECKERS = {
 
   /**
    * The plugin's own sources include the omx-dsp header of EACH kernel it declares (`kernel`, or
-   * every one of `kernels`): <omxdsp/fx/omx_<kernel>.h> or its instance core. Another omx-dsp
+   * every one of `kernels`): <omx-dsp/fx/omx_<kernel>.h> or its instance core. Another omx-dsp
    * header (omx_denormal.h) binds nothing. `headerStems` names the headers of a kernel whose omx-dsp
    * modules are not named like it (eq8, eq16 and eq32 are omx-dsp's eq; ). None
    * of the sources may still be the wizard's stub.
@@ -359,7 +359,7 @@ export const CHECKERS = {
     const unbound = [];
     for (const k of kernels) {
       for (const st of [headerStems[k] ?? k].flat()) {
-        if (!new RegExp(`#include\\s*<omxdsp/fx/omx_${escapeRe(st)}(_instance)?\\.h>`).test(code)) unbound.push(`<omxdsp/fx/omx_${st}.h> (kernel ${k})`);
+        if (!new RegExp(`#include\\s*<omx-dsp/fx/omx_${escapeRe(st)}(_instance)?\\.h>`).test(code)) unbound.push(`<omx-dsp/fx/omx_${st}.h> (kernel ${k})`);
       }
     }
     return unbound.length
@@ -465,7 +465,7 @@ export const CHECKERS = {
     const bad = [];
     for (const f of srcs) for (const p of engineIncludes) if (new RegExp(p).test(text(root, f))) bad.push(`${f} includes engine source (/${p}/)`);
     const inc = omxdspInclude();
-    if (!inc) return missing(`cannot check: omx-dsp's headers not found (pkg-config omxdsp, or OMXDSP_INCLUDE)`);
+    if (!inc) return missing(`cannot check: omx-dsp's headers not found (pkg-config omx-dsp, or OMXDSP_INCLUDE)`);
     const dsp = dspFunctions(inc);
     const defRe = /^[A-Za-z_][\w \t*]*?\b(omx_[a-z0-9_]+)\s*\([^;{]*\)\s*\{/gm;
     for (const f of srcs) {
@@ -514,7 +514,7 @@ let dspCache;
 function dspFunctions(inc) {
   if (dspCache) return dspCache;
   dspCache = new Map();
-  const base = existsSync(join(inc, 'omxdsp')) ? join(inc, 'omxdsp') : inc;
+  const base = existsSync(join(inc, 'omx-dsp')) ? join(inc, 'omx-dsp') : inc;
   const files = [];
   const rec = (d) => {
     for (const n of readdirSync(d)) {

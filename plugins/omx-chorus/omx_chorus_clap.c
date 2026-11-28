@@ -4,13 +4,13 @@
 /*
  * omx_chorus_clap.c — the CLAP face of omx-chorus: lib/omx_clap_face.c, the face every plugin shares, over
  * this plugin's descriptor. Every number comes from generated/omx_chorus_params.h (tools/gen.mjs, from
- * omx-chorus.decl.json); the DSP is omx-dsp's chorus kernel, reached through omx_chorus_core.h's vtable.
+ * omx-chorus.decl.json); the DSP is omx-dsp's chorus kernel, reached through chorus_core.h's vtable.
  */
-#include "omx_clap_face.h"
+#include <omx-plugins/clap_face.h>
 
 /* The generated table FIRST: its guard is omx-dsp's own, so the instance header reads this table. */
-#include "omx_chorus_params.h"
-#include "omx_chorus_core.h"
+#include "chorus_params.h"
+#include "chorus_core.h"
 
 static const char *G_FEATURES[] = {OMX_CHORUS_CLAP_FEATURES, NULL};
 

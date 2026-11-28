@@ -4,15 +4,15 @@
 /*
  * omx_comp_clap.c — the CLAP face of omx-comp: lib/omx_clap_face.c, the face every plugin shares, over
  * this plugin's descriptor. Every number comes from generated/omx_comp_params.h (tools/gen.mjs, from
- * omx-comp.decl.json); the DSP is omx-dsp's comp kernel, reached through omx_comp_core.h's vtable.
+ * omx-comp.decl.json); the DSP is omx-dsp's comp kernel, reached through comp_core.h's vtable.
  */
-#include "omx_clap_face.h"
+#include <omx-plugins/clap_face.h>
 
 /* The generated table FIRST: its guard is omx-dsp's own, so the instance header reads this table. */
-#include "omx_comp_params.h"
-#include "omx_comp_core.h"
-#include <omx-clap-host/clap_meters.h>
-#include "omx_meter_ring.h"
+#include "comp_params.h"
+#include "comp_core.h"
+#include <omx-clap/meters.h>
+#include <omx-plugins/meter_ring.h>
 
 static const char *G_FEATURES[] = {OMX_COMP_CLAP_FEATURES, NULL};
 

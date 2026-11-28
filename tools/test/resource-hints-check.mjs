@@ -148,7 +148,7 @@ function contractCarriers() {
   return {
     dir: where.dir,
     v: hintVocabulary(where.dir),
-    header: readFileSync(join(includedir, 'omxcontract', 'omx_resource_hints.h'), 'utf8'),
+    header: readFileSync(join(includedir, 'omx_resource_hints.h'), 'utf8'),
     ttl: readFileSync(join(installedDataDir(), 'omx-resource-hints.ttl'), 'utf8'),
   };
 }

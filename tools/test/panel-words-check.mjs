@@ -2,14 +2,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /*
- * panel-words-check.mjs — the panel words of include/omx_panel_description.h are omx-panel's (sorting row V1, row 3):
+ * panel-words-check.mjs — the panel words of include/omx-plugins/panel_description.h are omx-panel's (sorting row V1, row 3):
  * the families, widgets, display kinds, display sources and placements are the five words items of omx-panel's panel
  * domain (<contractdir>/panel/panel.json: PANEL_FAMILIES, PANEL_WIDGETS, PANEL_DISPLAY_KINDS, PANEL_DISPLAY_SOURCES,
- * PANEL_PLACEMENTS), which omx-panel renders as <omxdomain/panel_codes.h>, one X(code, WORD) list each. The header
+ * PANEL_PLACEMENTS), which omx-panel renders as <omx-panel/codes.h>, one X(code, WORD) list each. The header
  * spells none of them: each of its five enums is expanded from omx-panel's list, so its enumerators are
  * OMX_CLAP_<PREFIX><WORD> at omx-panel's codes. Held here: the domain's words = golden (as the plugins shipped them),
  * the render's lists = the domain's words in order, and the header's five enums expanded from those lists with no code
- * written. The table enum is omx-clap's own (OMX_CLAP_PANEL_TABLES of <omx-clap-host/omx_clap_ext.h>), held code for
+ * written. The table enum is omx-clap's own (OMX_CLAP_PANEL_TABLES of <omx-clap/ext.h>), held code for
  * code. `make panel-words`, part of `make test`.
  *
  *   node tools/test/panel-words-check.mjs               the check
@@ -26,9 +26,9 @@ import { fileURLToPath } from 'node:url';
 import { installedContractDir } from '../omx-contract.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const HEADER = 'include/omx_panel_description.h';
-const OWNER = 'omx-clap-host/omx_clap_ext.h';
-const RENDER = 'omxdomain/panel_codes.h';
+const HEADER = 'include/omx-plugins/panel_description.h';
+const OWNER = 'omx-clap/ext.h';
+const RENDER = 'omx-panel/codes.h';
 const DOMAIN = 'panel';
 
 /** The header's panel enums: the C enum, its enumerator prefix and omx-panel's item. */

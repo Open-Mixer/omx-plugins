@@ -2,4 +2,4 @@
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 usr/include/omx-plugins
 usr/lib/*/libomxplugins.a
-usr/lib/*/pkgconfig/omxplugins.pc
+usr/lib/*/pkgconfig/omx-plugins.pc

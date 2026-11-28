@@ -3,7 +3,7 @@
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 #
 # deps-check.sh — no version relation on a package of ours is typed by hand (the devel wave of 2026-11-24, #221): not in
-# packaging/omx-plugins.spec, debian/control, lib/omxplugins.pc.in, the Makefiles or their template. A build uses what is
+# packaging/omx-plugins.spec, debian/control, lib/omx-plugins.pc.in, the Makefiles or their template. A build uses what is
 # installed; a relation that must exist is generated (soname dependencies, `= %{version}-%{release}`). A third party's
 # floor (CLAP, Node.js) stays, with no ceiling. Also held here: no Breaks, Replaces, Conflicts or Obsoletes between our
 # packages, the recommendations of omx-panel and plugin-hostd, and debian/rules running make test.
@@ -21,8 +21,8 @@ check() {
   [ -z "$hits" ] || say "the spec types a version of a package of ours: $hits"
   hits=$(tr ',' '\n' < "$control" | grep -nE "$OURS \((>=|<<|<=|=) *[0-9]" || true)
   [ -z "$hits" ] || say "debian/control types a version of a package of ours: $hits"
-  hits=$(grep -nE '^Requires:.*(>=|<|=)' "$root/lib/omxplugins.pc.in" || true)
-  [ -z "$hits" ] || say "omxplugins.pc.in types a version: $hits"
+  hits=$(grep -nE '^Requires:.*(>=|<|=)' "$root/lib/omx-plugins.pc.in" || true)
+  [ -z "$hits" ] || say "omx-plugins.pc.in types a version: $hits"
   hits=$(cd "$root" && grep -nE 'atleast-version|OMXDSP_MIN' Makefile recipes/templates/plugin/Makefile.tmpl plugins/*/Makefile || true)
   [ -z "$hits" ] || say "a Makefile checks a version: $hits"
   hits=$(cd "$root" && grep -lE '"requires": \{|"omx-contract-schema"' contract/*.json plugins/*/*.descriptor.json || true)
@@ -50,13 +50,13 @@ if [ "${1:-}" = --self-test ]; then
   fail=0
   for s in spec-floor spec-ceiling control-floor pc-floor makefile-check map-requires breaks obsoletes panel-recommends hostd-recommends rules-skip; do
     t="$scratch/$s"; mkdir -p "$t"
-    (cd "$HERE" && tar -cf - packaging debian lib/omxplugins.pc.in Makefile recipes/templates contract plugins/*/Makefile plugins/*/*.descriptor.json) | tar -xf - -C "$t"
+    (cd "$HERE" && tar -cf - packaging debian lib/omx-plugins.pc.in Makefile recipes/templates contract plugins/*/Makefile plugins/*/*.descriptor.json) | tar -xf - -C "$t"
     case "$s" in
       spec-floor) sed -i 's/^BuildRequires: omx-dsp-devel$/BuildRequires: omx-dsp-devel >= 0.34.0/' "$t/packaging/omx-plugins.spec" ;;
       spec-ceiling) sed -i 's/^BuildRequires: make$/BuildRequires: (make with make < 9)/' "$t/packaging/omx-plugins.spec" ;;
       control-floor) sed -i 's/libomxdsp-dev,/libomxdsp-dev (>= 0.34.0~),/' "$t/debian/control" ;;
-      pc-floor) sed -i 's/^Requires: omxdsp,/Requires: omxdsp >= 0.34.0,/' "$t/lib/omxplugins.pc.in" ;;
-      makefile-check) sed -i 's/--exists omxdsp/--atleast-version=0.34.0 omxdsp/' "$t/plugins/omx-eq8/Makefile" ;;
+      pc-floor) sed -i 's/^Requires: omx-dsp,/Requires: omx-dsp >= 0.34.0,/' "$t/lib/omx-plugins.pc.in" ;;
+      makefile-check) sed -i 's/--exists omx-dsp/--atleast-version=0.34.0 omx-dsp/' "$t/plugins/omx-eq8/Makefile" ;;
       map-requires) sed -i '1a "requires": {' "$t/contract/plugin-face.json" ;;
       breaks) sed -i 's/^Package: omx-plugins-lv2$/&\nBreaks: omx-panel/' "$t/debian/control" ;;
       obsoletes) sed -i 's/^Name:.*/&\nObsoletes: omx-x/' "$t/packaging/omx-plugins.spec" ;;

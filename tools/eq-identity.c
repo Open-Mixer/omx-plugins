@@ -16,7 +16,7 @@
  * one, bands switched off so the bank closes up, bands at 0 dB that the console parks, the host's
  * bypass and the EQ's own switch. Two references run each segment as ONE block:
  *
- *   - the instance core, <omxdsp/fx/omx_eq_instance.h>, one per leg, called directly through its
+ *   - the instance core, <omx-dsp/fx/eq_instance.h>, one per leg, called directly through its
  *     setters: the face's binding must hand every control to it unchanged;
  *   - the console's EQ as the desk runs it: the strip's coefficient bank built from the band
  *     settings (omx_eq_design_f per band in EqBand order, a band that is off dropped and the slots
@@ -49,11 +49,11 @@
 #ifndef OMX_EQ_LV2_BANDS
 #error "build with -DOMX_EQ_LV2_BANDS=8, 16 or 32"
 #endif
-#include <omxdsp/fx/omx_eq_instance.h>
-#include <omxdsp/omx_biquad.h>
-#include <omxdsp/omx_denormal.h>
-#include <omxdsp/omxdsp_definitions.h>       /* the EQ's travels and band count and the oracle rates, omx-dsp's */
-#include <omxdsp/omx_eq_design.h>
+#include <omx-dsp/fx/eq_instance.h>
+#include <omx-dsp/biquad.h>
+#include <omx-dsp/denormal.h>
+#include <omx-dsp/definitions.h>       /* the EQ's travels and band count and the oracle rates, omx-dsp's */
+#include <omx-dsp/eq_design.h>
 
 #define BANDS ((uint32_t)OMX_EQ_LV2_BANDS)
 static const float RATES[] = OMX_ORACLE_FULL_RATES_INIT; /* the nine rates an audio interface clocks at */

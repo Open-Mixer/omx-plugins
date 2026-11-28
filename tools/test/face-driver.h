@@ -30,9 +30,9 @@
 #include <lilv/lilv.h>
 #include <lv2/core/lv2.h>
 
-#include "omx_plugin_param.h"
-#include <omx-clap-host/clap_meters.h>
-#include <omxdsp/omx_denormal.h>
+#include <omx-plugins/param.h>
+#include <omx-clap/meters.h>
+#include <omx-dsp/denormal.h>
 
 /** What an oracle drives: the declared parameters (declaration order), the key port's symbol (NULL: none),
  * and its own name, for the host it plays. */

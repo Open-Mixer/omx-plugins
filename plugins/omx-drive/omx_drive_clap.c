@@ -4,13 +4,13 @@
 /*
  * omx_drive_clap.c — the CLAP face of omx-drive: lib/omx_clap_face.c, the face every plugin shares, over
  * this plugin's descriptor. Every number comes from generated/omx_drive_params.h (tools/gen.mjs, from
- * omx-drive.decl.json); the DSP is omx-dsp's drive kernel, reached through omx_drive_core.h's vtable.
+ * omx-drive.decl.json); the DSP is omx-dsp's drive kernel, reached through drive_core.h's vtable.
  */
-#include "omx_clap_face.h"
+#include <omx-plugins/clap_face.h>
 
 /* The generated table FIRST: its guard is omx-dsp's own, so the instance header reads this table. */
-#include "omx_drive_params.h"
-#include "omx_drive_core.h"
+#include "drive_params.h"
+#include "drive_core.h"
 
 static const char *G_FEATURES[] = {OMX_DRIVE_CLAP_FEATURES, NULL};
 

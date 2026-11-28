@@ -4,13 +4,13 @@
 /*
  * omx_eq16_clap.c — the CLAP face of omx-eq16: lib/omx_clap_face.c, the face every plugin shares, over
  * this plugin's descriptor. Every number comes from generated/omx_eq16_params.h (tools/gen.mjs, from
- * omx-eq16.decl.json); the DSP is omx-dsp's eq16 kernel, reached through omx_eq16_core.h's vtable.
+ * omx-eq16.decl.json); the DSP is omx-dsp's eq16 kernel, reached through eq16_core.h's vtable.
  */
-#include "omx_clap_face.h"
+#include <omx-plugins/clap_face.h>
 
 /* The generated table FIRST: its guard is omx-dsp's own, so the instance header reads this table. */
-#include "omx_eq16_params.h"
-#include "omx_eq16_core.h"
+#include "eq16_params.h"
+#include "eq16_core.h"
 
 static const char *G_FEATURES[] = {OMX_EQ16_CLAP_FEATURES, NULL};
 

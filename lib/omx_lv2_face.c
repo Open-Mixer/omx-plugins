@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /*
  * omx_lv2_face.c — the LV2 face of every plugin, in plain C: one plugin's struct omx_face
- * (include/omx_plugin_face.h), its generated declaration over omx-dsp's kernel, reached through its
+ * (include/omx-plugins/face.h), its generated declaration over omx-dsp's kernel, reached through its
  * omx_<kernel>_core.h's vtable. No DSP of its own: flush denormals, read the control ports (an
  * unconnected one is its declared default), resolve, run; the `enabled` port is the host's bypass and
  * `latency` reports the kernel's. A plugin that declares meters writes each channel's value after every
@@ -24,14 +24,14 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "omx_face_meters.h"
-#include "omx_lv2_face.h"
+#include <omx-plugins/face_meters.h>
+#include <omx-plugins/lv2_face.h>
 #include <lv2/atom/atom.h>
 #include <lv2/atom/util.h>
 #include <lv2/time/time.h>
 #include <lv2/urid/urid.h>
-#include "omx_meter_ring.h"
-#include <omxdsp/omx_denormal.h>
+#include <omx-plugins/meter_ring.h>
+#include <omx-dsp/denormal.h>
 
 /* The URIDs a tempo reader needs, mapped once at instantiate. */
 typedef struct {

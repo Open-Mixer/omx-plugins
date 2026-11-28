@@ -3,8 +3,8 @@
 /*
  * param-contract.mjs — org.openmixer.param-contract/1 of a plugin, from its declaration: each
  * parameter's symbol, unit, scale and step, the host's bypass last, and the canonical serialisation
- * whose SHA-256 is the fingerprint. The extension is omx-clap's (<omx-clap-host/omx_clap_ext.h>); tools/gen.mjs
- * writes the rows a CLAP face serves it from (include/omx_param_contract.h); the unit codes are omx-clap's
+ * whose SHA-256 is the fingerprint. The extension is omx-clap's (<omx-clap/ext.h>); tools/gen.mjs
+ * writes the rows a CLAP face serves it from (include/omx-plugins/param_contract.h); the unit codes are omx-clap's
  * (OMX_PARAM_CONTRACT_UNITS of its domain omx-param-contract). tools/clap-ext-check.mjs reads what a built face serves back.
  *
  * A plugin's contract version is the 1-based position of its fingerprint in tools/param-contract-versions.json: 1 its
@@ -49,7 +49,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 /** The declaration of the contract's units is omx-clap's (sorting row V23d): the sheet OMX_PARAM_CONTRACT_UNITS of
  * its domain omx-param-contract (<contractdir>/omx-param-contract/omx-param-contract.json, omx-clap-contract >= 0.35.0),
- * each token's code, rendered to <omx-clap-host/omx_param_units.h> as OMX_CLAP_UNIT_* defines. */
+ * each token's code, rendered to <omx-clap/param_units.h> as OMX_CLAP_UNIT_* defines. */
 export const PARAM_UNITS_ITEM = 'OMX_PARAM_CONTRACT_UNITS';
 export const PARAM_UNITS_DOMAIN = 'omx-param-contract';
 /** The header the extension's C structures are in; it includes omx-clap's unit codes. */
@@ -83,7 +83,7 @@ export function oldUnitIncludes(root = ROOT) {
 }
 
 /** The ids a face gives its own controls are this tree's: the sheet OMX_PLUGIN_FACE_IDS of contract/plugin-face.json
- * (omx-contract's from 3.9.0 to 3.12.x, ours since 0.19.3), rendered to include/omx_plugin_face_ids.h and installed into
+ * (omx-contract's from 3.9.0 to 3.12.x, ours since 0.19.3), rendered to include/omx-plugins/face_ids.h and installed into
  * the contract directory. The CLAP bypass id and the LV2 enabled and latency
  * indices are the same in every plugin and never move when a control is appended. */
 export const FACE_IDS_ITEM = 'OMX_PLUGIN_FACE_IDS';

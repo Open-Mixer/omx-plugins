@@ -25,7 +25,7 @@
  * The readings come from clap.meters/1 on the CLAP face and from the output control ports on the LV2 face, by
  * the symbol a host reads them by (tools/test/face-driver.h).
  */
-#include "omx_mbcomp_params.h"
+#include "mbcomp_params.h"
 #include "face-driver.h"
 
 #define NP OMX_MBCOMP_PARAM_COUNT

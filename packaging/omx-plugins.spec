@@ -32,11 +32,11 @@ BuildRequires: omx-clap-contract
 # omx-panel recommends omx-plugins-devel: an older one installed beside this build puts its release's contract
 # package where make test reads this one's (tools/test/contract-dir-check.sh), so a build installs none
 BuildConflicts: omx-plugins-devel < %{version}
-# the panel words: omx-panel's panel domain and its render <omxdomain/panel_codes.h>, which include/omx_panel_description.h
+# the panel words: omx-panel's panel domain and its render <omx-panel/codes.h>, which include/omx-plugins/panel_description.h
 # expands (tools/test/panel-words-check.mjs)
 BuildRequires: omx-panel-contract
 BuildRequires: clap-devel >= 1.2.7
-# include/omx_panel_description.h includes omx-panel's <omxdomain/panel_codes.h>
+# include/omx-plugins/panel_description.h includes omx-panel's <omx-panel/codes.h>
 Requires: omx-panel-contract
 BuildRequires: lv2-devel
 # %%check: the generators and checks are Node scripts; the hosts that load the built plugins
@@ -129,9 +129,9 @@ Its documentation is on openmixer.org.
 %package devel
 Summary: Headers and static library of the OpenMixer plugins, for projects that build on them
 Requires: omx-dsp-devel
-# the generated parameter headers include omx-contract's C renders, and omxplugins.pc requires omx-contract
+# the generated parameter headers include omx-contract's C renders, and omx-plugins.pc requires omx-contract
 Requires: omx-contract-devel
-# include/omx_param_contract.h includes omx-clap's unit and scale codes, <omx-clap-host/omx_param_units.h> (0.35.0) and <omx-clap-host/omx_param_scales.h>
+# include/omx-plugins/param_contract.h includes omx-clap's unit and scale codes, <omx-clap/param_units.h> (0.35.0) and <omx-clap/param_scales.h>
 Requires: omx-clap-devel
 Requires: %{name}-contract = %{version}-%{release}
 Requires: clap-devel >= 1.2.10
@@ -140,7 +140,7 @@ Requires: clap-devel >= 1.2.10
 The headers other projects include to use the OpenMixer plugins' parameters and
 instance code, such as omx_delay_core.h and each plugin's generated
 parameter header, installed in %{_includedir}/omx-plugins, and
-libomxplugins.a (pkg-config omxplugins): every plugin's CLAP face in one
+libomxplugins.a (pkg-config omx-plugins): every plugin's CLAP face in one
 static library, with the table of their entries in omx_clap_static.h, for a
 host that runs the plugins in its own process without loading .clap files.
 Its documentation is on openmixer.org.
@@ -244,7 +244,7 @@ Its documentation is on openmixer.org.
 %doc README.md
 %{_includedir}/omx-plugins/
 %{_libdir}/libomxplugins.a
-%{_libdir}/pkgconfig/omxplugins.pc
+%{_libdir}/pkgconfig/omx-plugins.pc
 
 %files contract
 %license LICENSE

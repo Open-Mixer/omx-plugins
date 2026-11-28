@@ -4,15 +4,15 @@
 /*
  * omx_limiter_clap.c — the CLAP face of omx-limiter: lib/omx_clap_face.c, the face every plugin shares, over
  * this plugin's descriptor. Every number comes from generated/omx_limiter_params.h (tools/gen.mjs, from
- * omx-limiter.decl.json); the DSP is omx-dsp's limiter kernel, reached through omx_limiter_core.h's vtable.
+ * omx-limiter.decl.json); the DSP is omx-dsp's limiter kernel, reached through limiter_core.h's vtable.
  */
-#include "omx_clap_face.h"
+#include <omx-plugins/clap_face.h>
 
 /* The generated table FIRST: its guard is omx-dsp's own, so the instance header reads this table. */
-#include "omx_limiter_params.h"
-#include "omx_limiter_core.h"
-#include <omx-clap-host/clap_meters.h>
-#include "omx_meter_ring.h"
+#include "limiter_params.h"
+#include "limiter_core.h"
+#include <omx-clap/meters.h>
+#include <omx-plugins/meter_ring.h>
 
 static const char *G_FEATURES[] = {OMX_LIMITER_CLAP_FEATURES, NULL};
 

@@ -275,8 +275,8 @@ function sheetValue(dir, kernel, path, symbol) {
 const eqCache = new Map();
 /**
  * The default bands of an EQ with `count` bands, by omx-contract's own rule: its C render,
- * omx_eq_default_centres() and omx_eq_default_type() of omx-dsp's <omxdsp/omx_eq_defaults.h> (from omx-dsp 0.25.0;
- * <omxdsp/omxdsp_definitions.h> before it, and omx-contract's own until 2.15.0)
+ * omx_eq_default_centres() and omx_eq_default_type() of omx-dsp's <omx-dsp/eq_defaults.h> (from omx-dsp 0.25.0;
+ * <omx-dsp/definitions.h> before it, and omx-contract's own until 2.15.0)
  * (the package installs no JavaScript), run through a small probe built once into build/; gain and Q
  * are EQ_BAND_DEFAULTS of the render at `dir`. `[{ type, freqHz, gainDb, q }]`.
  */
@@ -320,10 +320,10 @@ function buildEqProbe(out) {
   const src = `${out}.c`;
   writeFileSync(src, `#include <stdio.h>
 #include <stdlib.h>
-#if __has_include(<omxdsp/omx_eq_defaults.h>)
-#include <omxdsp/omx_eq_defaults.h>
+#if __has_include(<omx-dsp/eq_defaults.h>)
+#include <omx-dsp/eq_defaults.h>
 #else
-#include <omxdsp/omxdsp_definitions.h>
+#include <omx-dsp/definitions.h>
 #endif
 int main(int argc, char **argv) {
   static float hz[1024];
@@ -336,9 +336,9 @@ int main(int argc, char **argv) {
   let cflags;
   try {
     // the rule is omx-dsp's definitions header, which reads omx-contract's own
-    cflags = execFileSync(PKG_CONFIG(), ['--cflags', 'omxdsp', 'omx-contract'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim().split(/\s+/).filter(Boolean);
+    cflags = execFileSync(PKG_CONFIG(), ['--cflags', 'omx-dsp', 'omx-contract'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim().split(/\s+/).filter(Boolean);
   } catch (e) {
-    throw new Error(`the EQ default rule is omx-dsp's C render, and \`${PKG_CONFIG()} --cflags omxdsp omx-contract\` failed: ${String(e.stderr ?? e.message).trim()}`);
+    throw new Error(`the EQ default rule is omx-dsp's C render, and \`${PKG_CONFIG()} --cflags omx-dsp omx-contract\` failed: ${String(e.stderr ?? e.message).trim()}`);
   }
   execFileSync(process.env.CC || 'cc', ['-O1', '-o', out, src, ...cflags, '-lm'], { stdio: ['ignore', 'ignore', 'inherit'] });
 }

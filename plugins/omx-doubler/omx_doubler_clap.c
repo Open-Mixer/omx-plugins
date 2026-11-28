@@ -4,13 +4,13 @@
 /*
  * omx_doubler_clap.c — the CLAP face of omx-doubler: lib/omx_clap_face.c, the face every plugin shares, over
  * this plugin's descriptor. Every number comes from generated/omx_doubler_params.h (tools/gen.mjs, from
- * omx-doubler.decl.json); the DSP is omx-dsp's doubler kernel, reached through omx_doubler_core.h's vtable.
+ * omx-doubler.decl.json); the DSP is omx-dsp's doubler kernel, reached through doubler_core.h's vtable.
  */
-#include "omx_clap_face.h"
+#include <omx-plugins/clap_face.h>
 
 /* The generated table FIRST: its guard is omx-dsp's own, so the instance header reads this table. */
-#include "omx_doubler_params.h"
-#include "omx_doubler_core.h"
+#include "doubler_params.h"
+#include "doubler_core.h"
 
 static const char *G_FEATURES[] = {OMX_DOUBLER_CLAP_FEATURES, NULL};
 

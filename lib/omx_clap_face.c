@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /*
  * omx_clap_face.c — the CLAP face of every plugin, in plain C over our CLAP ABI (the released
- * omx-clap-host's <omx-clap-host/omx_clap_ext.h> for the openmixer extensions), over one plugin's
- * struct omx_face (include/omx_plugin_face.h): its numbers are its generated/omx_<kernel>_params.h's,
+ * omx-clap-host's <omx-clap/ext.h> for the openmixer extensions), over one plugin's
+ * struct omx_face (include/omx-plugins/face.h): its numbers are its generated/omx_<kernel>_params.h's,
  * its DSP omx-dsp's kernel reached through its omx_<kernel>_core.h's vtable. This file adds no
  * arithmetic on the audio path: drain the events, resolve, run.
  *
@@ -12,7 +12,7 @@
  * clap.track-info (a placement's defaults, the contract's per-kind ones, on every parameter the host
  * or a state has not set); org.openmixer.resource-hints.draft/0 (the declaration's resource hints).
  * clap.meters/1, for a plugin that declares meters: every one coherent: after each block the face publishes
- * all their values at once through include/omx_meter_ring.h, and a read copies one block's (docs/meters.md).
+ * all their values at once through include/omx-plugins/meter_ring.h, and a read copies one block's (docs/meters.md).
  * A gain reduction is the kernel's own reading after the block, 0 while bypassed. A level the kernel reads
  * (its detector's) is its own reading after the block, the display minimum while bypassed. An input level is
  * the block's peak at the inputs, in dBFS, measured here before the kernel runs (the kernel keeps no level of
@@ -48,16 +48,16 @@
 #include "clap/process.h"
 #include "clap/stream.h"
 
-#include "omx_clap_face.h"
-#include "omx_plugin_face_ids.h"    /* the host bypass's permanent CLAP id, rendered from contract/plugin-face.json */
-#include <omx-clap-host/omx_clap_ext.h>
-#include <omx-clap-host/clap_meters.h>
-#include "omx_meter_ring.h"
+#include <omx-plugins/clap_face.h>
+#include <omx-plugins/face_ids.h>    /* the host bypass's permanent CLAP id, rendered from contract/plugin-face.json */
+#include <omx-clap/ext.h>
+#include <omx-clap/meters.h>
+#include <omx-plugins/meter_ring.h>
 
-#include <omx-clap-host/clap_host.h>  /* OMX_CLAP_METER_IS_HELD and OMX_CLAP_METER_HAS_CLIP, the flags its host reads */
-#include "omx_preset_file.h"
-#include <omxdsp/omx_denormal.h>    /* omx_denormals_off, per callback */
-#include "omx_face_meters.h"         /* one block's meter values, the LV2 face's too */
+#include <omx-clap/host.h>  /* OMX_CLAP_METER_IS_HELD and OMX_CLAP_METER_HAS_CLIP, the flags its host reads */
+#include <omx-plugins/preset_file.h>
+#include <omx-dsp/denormal.h>    /* omx_denormals_off, per callback */
+#include <omx-plugins/face_meters.h>         /* one block's meter values, the LV2 face's too */
 
 _Static_assert((int)OMX_FACE_METER_KIND_GAIN_REDUCTION == (int)CLAP_METER_KIND_GAIN_REDUCTION &&
                    (int)OMX_FACE_METER_KIND_LEVEL == (int)CLAP_METER_KIND_LEVEL,
@@ -660,7 +660,7 @@ static bool g_meters_info(const clap_plugin_t *p, uint32_t index, clap_meter_inf
 /** Meter `id`'s values since the host's last read: each channel's largest (a gain reduction's deepest) since then,
  * as docs/meters.md rules, all of the same block's publication; nothing before a block since activation. From any
  * thread but the audio role, one reader per instance. A meter with a clip word writes it as one more value after its
- * channels when the host gave room for it (omx-clap's <omx-clap-host/clap_host.h>, OMX_CLAP_METER_HAS_CLIP): 1 if a run of
+ * channels when the host gave room for it (omx-clap's <omx-clap/host.h>, OMX_CLAP_METER_HAS_CLIP): 1 if a run of
  * samples over full scale ran since the last read, else 0; the count returned includes it. */
 static uint32_t g_meters_values(const clap_plugin_t *p, clap_id id, double *values, uint32_t capacity) {
   G *g = G_OF(p);

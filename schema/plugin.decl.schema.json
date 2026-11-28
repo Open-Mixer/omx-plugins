@@ -149,7 +149,7 @@
             "chain"
           ],
           "title": "Binding",
-          "description": "`instance`: the plugin runs omx-dsp's instance face of its kernel (<omxdsp/fx/omx_<kernel>_instance.h>), and tools/gen.mjs generates the kernel binding, the kernel-identity test, both faces and the Makefile from this declaration; each parameter binds to the `resolve` argument named after its contract control. `chain`: a composite, its parameters generated from `chain`: each element binds to its own kernel's instance face exactly as `instance` does, and the binding runs them in order. Left out, those files are the plugin's own (a composite, a face omx-dsp does not have)."
+          "description": "`instance`: the plugin runs omx-dsp's instance face of its kernel (<omx-dsp/fx/omx_<kernel>_instance.h>), and tools/gen.mjs generates the kernel binding, the kernel-identity test, both faces and the Makefile from this declaration; each parameter binds to the `resolve` argument named after its contract control. `chain`: a composite, its parameters generated from `chain`: each element binds to its own kernel's instance face exactly as `instance` does, and the binding runs them in order. Left out, those files are the plugin's own (a composite, a face omx-dsp does not have)."
         },
         "held": {
           "$ref": "#/$defs/held"
@@ -332,7 +332,7 @@
           "type": "array",
           "minItems": 1,
           "title": "Meters",
-          "description": "The meters the CLAP face reports through clap.meters/1 (docs/meters.md), in order: the CLAP meter id is the index, append-only once released. Every one is coherent: the face publishes all their values after each block at once (include/omx_meter_ring.h), and a read never mixes two blocks; the identity test holds every channel to a reference computed from the same block, at every declared rate. Left out, the face has no meters.",
+          "description": "The meters the CLAP face reports through clap.meters/1 (docs/meters.md), in order: the CLAP meter id is the index, append-only once released. Every one is coherent: the face publishes all their values after each block at once (include/omx-plugins/meter_ring.h), and a read never mixes two blocks; the identity test holds every channel to a reference computed from the same block, at every declared rate. Left out, the face has no meters.",
           "items": {
             "$ref": "#/$defs/meter"
           }
@@ -1392,7 +1392,7 @@
           "type": "string",
           "pattern": "^[a-z][a-z0-9_]*$",
           "title": "Kernel",
-          "description": "The omx-contract kernel, whose omx-dsp instance face <omxdsp/fx/omx_<kernel>_instance.h> the element runs."
+          "description": "The omx-contract kernel, whose omx-dsp instance face <omx-dsp/fx/omx_<kernel>_instance.h> the element runs."
         },
         "name": {
           "type": "string",

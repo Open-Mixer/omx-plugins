@@ -28,7 +28,7 @@
 
 #include <clap/clap.h>
 
-#include "omx_test_sine_voice_decl.h"
+#include "test_sine_voice_decl.h"
 
 #define VOICES ((uint32_t)OMX_TEST_SINE_VOICE_VOICES)
 

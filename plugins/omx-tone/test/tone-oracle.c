@@ -33,10 +33,10 @@
 #include <clap/clap.h>
 #include <lilv/lilv.h>
 
-#include "omx_tone_params.h"
+#include "tone_params.h"
 
-#include <omxdsp/fx/omx_tone_instance.h>
-#include <omxdsp/omx_denormal.h>
+#include <omx-dsp/fx/tone_instance.h>
+#include <omx-dsp/denormal.h>
 
 #define NP OMX_TONE_PARAM_COUNT
 /* 1 when the face takes a sidechain key. */

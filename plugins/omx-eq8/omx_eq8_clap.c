@@ -4,13 +4,13 @@
 /*
  * omx_eq8_clap.c — the CLAP face of omx-eq8: lib/omx_clap_face.c, the face every plugin shares, over
  * this plugin's descriptor. Every number comes from generated/omx_eq8_params.h (tools/gen.mjs, from
- * omx-eq8.decl.json); the DSP is omx-dsp's eq8 kernel, reached through omx_eq8_core.h's vtable.
+ * omx-eq8.decl.json); the DSP is omx-dsp's eq8 kernel, reached through eq8_core.h's vtable.
  */
-#include "omx_clap_face.h"
+#include <omx-plugins/clap_face.h>
 
 /* The generated table FIRST: its guard is omx-dsp's own, so the instance header reads this table. */
-#include "omx_eq8_params.h"
-#include "omx_eq8_core.h"
+#include "eq8_params.h"
+#include "eq8_core.h"
 
 static const char *G_FEATURES[] = {OMX_EQ8_CLAP_FEATURES, NULL};
 

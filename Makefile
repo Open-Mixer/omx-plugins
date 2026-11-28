@@ -10,7 +10,7 @@
 #   make test-heavy the built plugins through a host: oracles, host-check.sh, the round trip, the curve proof; CI runs
 #                   it on every pull request in slices (OMX_HEAVY_SHARD=i/n); tools/test/test-split.json lists both
 #   make units      the declared units' contract codes (tools/param-contract.mjs) are omx-clap's header's
-#                   (OMX_PARAM_CONTRACT_UNITS, omx-clap-host/omx_param_units.h), its vendor block is dbfs, dbu, ratio, lufs, a unit
+#                   (OMX_PARAM_CONTRACT_UNITS, omx-clap/param_units.h), its vendor block is dbfs, dbu, ratio, lufs, a unit
 #                   changed on either side red (tools/test/param-units-check.mjs)
 #   make lv2-units  every unit a declaration uses has an LV2 unit, and every port states the unit it declares
 #                   (tools/test/lv2-units-check.mjs, with its sabotage arms; part of `make test`)
@@ -31,7 +31,7 @@
 #                   sabotage arms; part of `make test-heavy`, in its first slice)
 #   make contract-union  parallel make targets render omx-contract's union into private directories and read it whole
 #                   (tools/test/contract-union-race-test.mjs; part of `make test` and `make test-faces`)
-#   make face-header  include/omx_plugin_face_ids.h is contract/plugin-face.json's render, byte for byte with the omx-contract
+#   make face-header  include/omx-plugins/face_ids.h is contract/plugin-face.json's render, byte for byte with the omx-contract
 #                   command (tools/test/face-header-check.mjs; part of `make test`)
 #   make face-ids   the host's bypass and LV2 enabled and latency sit at the permanent ids of contract/plugin-face.json (OMX_PLUGIN_FACE_IDS), none
 #                   moved by an appended parameter (tools/test/face-ids-test.mjs, with its self-test; part of `make test`)
@@ -79,9 +79,9 @@
 #                   (part of `make test`) the descriptors' held, clip and measurement (omx-contract's descriptorMeter)
 #   make meters-abi  the clap.meters/1 header omx-clap installs has the id, enums, sizeof and offsetof the
 #                    plugins are built for (tools/test/meters-abi-test.c, compile and run; part of `make test`)
-#   make param-contract-abi  include/omx_param_contract.h's extension table and entry are the layout omx-clap's
+#   make param-contract-abi  include/omx-plugins/param_contract.h's extension table and entry are the layout omx-clap's
 #                    omx_clap_ext.h reads (tools/test/param-contract-abi-test.c, compile and run; part of `make test`)
-#   make panel-abi   include/omx_panel_description.h's structures, codes and omx_panel_get read-back are the layout
+#   make panel-abi   include/omx-plugins/panel_description.h's structures, codes and omx_panel_get read-back are the layout
 #                    omx-clap's installed omx_clap_ext.h declares (tools/test/panel-abi-test.c, compile and run;
 #                    part of `make test`)
 #   make comp-published-scan  omx-comp.clap as built, read by omx-clap-scan: its four meters and four contract rows by
@@ -129,11 +129,11 @@
 #   make contract-dir  the installed tree carries one descriptor per shipped plugin that has one, byte for byte, and
 #                   omx-contract's reader reads it (tools/test/contract-dir-check.sh, with its sabotage arms; part of `make test`)
 #   make lib        build/lib/libomxplugins.a: every shipped plugin's CLAP face and the table of their
-#                   entries (include/omx_clap_static.h), for a host that runs them in-process
+#                   entries (include/omx-plugins/clap_static.h), for a host that runs them in-process
 #   make lib-test   a C host linked against the archive opens every face through the table, then
-#                   again through the installed omxplugins.pc (part of `make test`)
+#                   again through the installed omx-plugins.pc (part of `make test`)
 #   make install-devel   the public headers other projects include: $(INCLUDEDIR)/omx-plugins/*.h,
-#                   and $(LIBDIR)/libomxplugins.a with $(LIBDIR)/pkgconfig/omxplugins.pc
+#                   and $(LIBDIR)/libomxplugins.a with $(LIBDIR)/pkgconfig/omx-plugins.pc
 #   make clap-validate  clap-validator on every built .clap (tools/clap-validate.sh): one JSON report each in build/clap-validator;
 #                   the factory presets must be installed (make install-presets); in CI a failed test fails the job, except the one
 #                   accepted failure (activate refusing a rate outside the nine oracle rates; tools/clap-validate-summary.mjs), which is printed as `accepted`
@@ -170,16 +170,16 @@ CLAPDIR    ?= $(PREFIX)/lib/clap
 # is installed with them, and so is its generated generated/omx_<kernel>_decl.h: the constants a
 # proof predicts from (and the CLAP id) have one home, the declaration, not a hardcoded second copy
 # in the host that reads it. Neither declares anything a picker lists: macros only.
-HEADERS := include/omx_plugin_param.h include/omx_panel_description.h include/omx_param_contract.h include/omx_preset_file.h include/omx_clap_static.h include/omx_plugin_face.h include/omx_plugin_face_ids.h $(foreach p,$(SHIP_PLUGINS),$(wildcard $(p)*.h) $(wildcard $(p)generated/*.h)) $(foreach p,$(TEST_PLUGINS),$(wildcard $(p)*.h) $(wildcard $(p)generated/*.h))
+HEADERS := include/omx-plugins/param.h include/omx-plugins/panel_description.h include/omx-plugins/param_contract.h include/omx-plugins/preset_file.h include/omx-plugins/clap_static.h include/omx-plugins/face.h include/omx-plugins/face_ids.h $(foreach p,$(SHIP_PLUGINS),$(wildcard $(p)*.h) $(wildcard $(p)generated/*.h)) $(foreach p,$(TEST_PLUGINS),$(wildcard $(p)*.h) $(wildcard $(p)generated/*.h))
 
 # libomxplugins.a: each shipped plugin's CLAP face built with -DOMX_CLAP_STATIC (no `clap_entry`;
 # its `omx_clap_entry_<kernel>` stays) and lib/omx_clap_static.c, the table of those entries by CLAP
 # id that tools/gen.mjs fills. Position-independent, so a shared object (the console's engine) can
-# link it. omxplugins.pc requires omx-dsp, whose archive the faces call.
+# link it. omx-plugins.pc requires omx-dsp, whose archive the faces call.
 B          := build
 LIB_B      := $(B)/lib
 LIB        := $(LIB_B)/libomxplugins.a
-LIB_PC     := $(LIB_B)/omxplugins.pc
+LIB_PC     := $(LIB_B)/omx-plugins.pc
 CLAP_FACES := $(foreach p,$(PLUGINS),$(wildcard $(p)omx_*_clap.c))
 LIB_OBJS   := $(LIB_B)/omx_clap_static.o $(LIB_B)/omx_clap_face.o $(patsubst %.c,$(LIB_B)/%.o,$(notdir $(CLAP_FACES)))
 # What this tree builds against is what is installed: the packaging names each dependency with no version
@@ -194,7 +194,7 @@ CFLAGS     ?= -O2 -g
 LIB_WARN   := -std=gnu11 -Wall -Wextra -Werror
 LIB_FLAGS  := -fPIC -fvisibility=hidden -DOMX_CLAP_STATIC -Iinclude
 # read only by the targets that build the archive, so `make version` and the rest need no omx-dsp
-lib_cflags = $(call dep_check,omxdsp)$(call dep_check,omx-contract)$(shell $(PKG_CONFIG) --cflags omxdsp omx-contract omx-clap clap)
+lib_cflags = $(call dep_check,omx-dsp)$(call dep_check,omx-contract)$(shell $(PKG_CONFIG) --cflags omx-dsp omx-contract omx-clap clap)
 
 .PHONY: test-checks graph-enum oracle-rates comp-published-scan schema-urls face-header role-meanings plugin-labels catalogs-gate install-catalogs install-labels-domain print-install-contract-dir meter-binding meanings meter-binding summary-numbers param-tie own-units presets presets-figures test-role all lib lib-test test test-faces units panel-words panel-layout descriptor-view descriptor-features choice-units placement-strips lv2-units round-trip-loss-units lv2-deprecated lv2-maintainer no-modgui release-version resource-hints format-tables contract-union probe-checks face-ids comp-release-mode eq-probe-race band-groups strip-visible-when strip-pages-follow phaser-depth geq-widgets round-trip hints manual install install-test package-lists install-devel install-contract contract-dir lv2bench-ran ci-scope no-ci-bridge deb-cells clean version recipe-test completeness selftest params-doc check-params-doc docs-site strip-crosscheck strip-bands strip-bands-bench meters-abi panel-abi meter-level dsp-copies panel-copies meter-ring meter-held meter-rows meter-words clap-validate face-dirty-order core-init-answers lv2-refuse-rate param-contract-abi host-contract curve-proof test-split test-heavy debt-base selftest-shards decl-schema-panel-ref filter-response artifact-retention release-same-pass from-channel panel-abi-refuses plugin-category
 all: lib
@@ -268,7 +268,7 @@ panel-words:
 # schema/*.json names the project's own domain, never a code host (tools/test/schema-urls-check.mjs, with its sabotage arms)
 schema-urls:
 	node tools/test/schema-urls-check.mjs --self-test
-# include/omx_plugin_face_ids.h is contract/plugin-face.json's render (tools/test/face-header-check.mjs, with its sabotage arms)
+# include/omx-plugins/face_ids.h is contract/plugin-face.json's render (tools/test/face-header-check.mjs, with its sabotage arms)
 face-header:
 	node tools/test/face-header-check.mjs
 	node tools/test/face-header-check.mjs --self-test
@@ -496,7 +496,7 @@ panel-abi:
 curve-proof:
 	@for p in $$(node tools/test/curve-proof.mjs --stems); do $(MAKE) -s -C plugins/$$p build/$$p.clap || exit 1; done
 	@mkdir -p build
-	$(CC) -std=gnu11 -O2 -Wall -Wextra -Werror $(shell $(PKG_CONFIG) --cflags omx-clap clap omxdsp omx-contract) -o build/curve-proof tools/test/curve-proof.c $(shell $(PKG_CONFIG) --libs omx-clap omxdsp) -lm
+	$(CC) -std=gnu11 -O2 -Wall -Wextra -Werror $(shell $(PKG_CONFIG) --cflags omx-clap clap omx-dsp omx-contract) -o build/curve-proof tools/test/curve-proof.c $(shell $(PKG_CONFIG) --libs omx-clap omx-dsp) -lm
 	node tools/test/curve-proof.mjs build/curve-proof --self-test
 	node tools/test/curve-proof.mjs build/curve-proof
 host-contract: all
@@ -512,7 +512,7 @@ METER_GR_FACES := omx-keyed-gate omx-limiter
 meter-level:
 	@mkdir -p build
 	@for f in $(METER_LEVEL_FACES) $(METER_GR_FACES); do $(MAKE) -s -C plugins/$$f all || exit 1; done
-	$(CC) -std=gnu11 -Wall -Wextra -Werror $(shell $(PKG_CONFIG) --cflags omxdsp omx-clap clap) -o build/meter-level-digest tools/test/meter-level-digest.c -ldl -lm
+	$(CC) -std=gnu11 -Wall -Wextra -Werror $(shell $(PKG_CONFIG) --cflags omx-dsp omx-clap clap) -o build/meter-level-digest tools/test/meter-level-digest.c -ldl -lm
 	node tools/test/meter-values-check.mjs --self-test
 	@tol=$$(build/meter-level-digest --tolerance) || exit 1; \
 	for f in $(METER_LEVEL_FACES); do \
@@ -642,8 +642,8 @@ install-devel: lib install-contract
 	install -m644 $(HEADERS) $(DESTDIR)$(INCLUDEDIR)/omx-plugins/
 	install -m644 $(LIB) $(DESTDIR)$(LIBDIR)/
 	sed -e 's,@PREFIX@,$(PREFIX),' -e 's,@LIBDIR@,$(LIBDIR),' -e 's,@INCLUDEDIR@,$(INCLUDEDIR),' $(LIB_PC) \
-	  > $(DESTDIR)$(LIBDIR)/pkgconfig/omxplugins.pc
-	chmod 644 $(DESTDIR)$(LIBDIR)/pkgconfig/omxplugins.pc
+	  > $(DESTDIR)$(LIBDIR)/pkgconfig/omx-plugins.pc
+	chmod 644 $(DESTDIR)$(LIBDIR)/pkgconfig/omx-plugins.pc
 clean:
 	@for p in $(PLUGINS); do $(MAKE) -C $$p clean; done
 	rm -rf $(LIB_B)
@@ -652,29 +652,29 @@ $(LIB): $(LIB_OBJS)
 	rm -f $@
 	$(AR) rcs $@ $^
 
-$(LIB_B)/omx_clap_static.o: lib/omx_clap_static.c include/omx_clap_static.h | $(LIB_B)
+$(LIB_B)/omx_clap_static.o: lib/omx_clap_static.c include/omx-plugins/clap_static.h | $(LIB_B)
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LIB_WARN) $(LIB_FLAGS) $(lib_cflags) -c -o $@ $<
 
 # The CLAP face every plugin's descriptor file names, once in the archive.
-$(LIB_B)/omx_clap_face.o: lib/omx_clap_face.c include/omx_clap_face.h include/omx_plugin_face.h include/omx_meter_ring.h include/omx_preset_file.h | $(LIB_B)
+$(LIB_B)/omx_clap_face.o: lib/omx_clap_face.c include/omx-plugins/clap_face.h include/omx-plugins/face.h include/omx-plugins/meter_ring.h include/omx-plugins/preset_file.h | $(LIB_B)
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LIB_WARN) $(LIB_FLAGS) $(lib_cflags) -c -o $@ $<
 
 # One rule per face: its generated headers sit in its own folder.
 define face_rule
-$(LIB_B)/$(notdir $(1:.c=.o)): $(1) $(wildcard $(dir $(1))*.h $(dir $(1))generated/*.h) include/omx_panel_description.h include/omx_param_contract.h include/omx_preset_file.h include/omx_plugin_face.h include/omx_clap_face.h | $(LIB_B)
+$(LIB_B)/$(notdir $(1:.c=.o)): $(1) $(wildcard $(dir $(1))*.h $(dir $(1))generated/*.h) include/omx-plugins/panel_description.h include/omx-plugins/param_contract.h include/omx-plugins/preset_file.h include/omx-plugins/face.h include/omx-plugins/clap_face.h | $(LIB_B)
 	$$(CC) $$(CPPFLAGS) $$(CFLAGS) $$(LIB_WARN) $$(LIB_FLAGS) -I$(dir $(1))generated $$(lib_cflags) -c -o $$@ $$<
 endef
 $(foreach f,$(CLAP_FACES),$(eval $(call face_rule,$(f))))
 
 # The prefix, libdir and includedir are filled at install; the version here.
-$(LIB_PC): lib/omxplugins.pc.in Makefile $(SPEC) | $(LIB_B)
+$(LIB_PC): lib/omx-plugins.pc.in Makefile $(SPEC) | $(LIB_B)
 	sed -e 's,@VERSION@,$(VERSION),' $< > $@
 
 $(LIB_B):
 	@mkdir -p $@
 
 # The consumer's proof: install-devel into a stage, then a C host built only from the staged
-# omxplugins.pc (no -ldl, and dlopen must not be among its symbols) opens every face through the
+# omx-plugins.pc (no -ldl, and dlopen must not be among its symbols) opens every face through the
 # table. The ids it expects are each plugin folder's CLAP_ID, in folder order: the plugins' own; the
 # test plugins' after `--test`, in their own table.
 LIB_STAGE := $(abspath $(LIB_B)/stage)
@@ -684,10 +684,10 @@ lib-test: lib
 	rm -rf $(LIB_STAGE)
 	$(MAKE) -s install-devel DESTDIR= PREFIX=$(LIB_STAGE) LIBDIR=$(LIB_STAGE)/lib
 	PKG_CONFIG_PATH=$(LIB_STAGE)/lib/pkgconfig$${PKG_CONFIG_PATH:+:$$PKG_CONFIG_PATH} && export PKG_CONFIG_PATH && \
-	  $(CC) $(CPPFLAGS) $(CFLAGS) $(LIB_WARN) $$($(PKG_CONFIG) --cflags omxplugins) -o $(LIB_B)/static-table-host \
-	    tools/test/static-table-host.c $(LDFLAGS) $$($(PKG_CONFIG) --libs omxplugins)
+	  $(CC) $(CPPFLAGS) $(CFLAGS) $(LIB_WARN) $$($(PKG_CONFIG) --cflags omx-plugins) -o $(LIB_B)/static-table-host \
+	    tools/test/static-table-host.c $(LDFLAGS) $$($(PKG_CONFIG) --libs omx-plugins)
 	@if nm -u $(LIB_B)/static-table-host | grep -qw dlopen; then echo "FAIL static-table-host calls dlopen"; exit 1; fi
-	@echo "PASS static-table-host links libomxplugins through omxplugins.pc, without dlopen"
+	@echo "PASS static-table-host links libomxplugins through omx-plugins.pc, without dlopen"
 	$(LIB_B)/static-table-host $(CLAP_IDS) --test $(TEST_IDS)
 version:
 	@echo $(VERSION)

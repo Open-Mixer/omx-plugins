@@ -4,7 +4,7 @@
 /*
  * omx_comp_lv2.c — the LV2 face of omx-comp: lib/omx_lv2_face.c, the face every plugin shares, over
  * this plugin's descriptor: the generated declaration (generated/omx_comp_params.h) over omx-dsp's
- * comp kernel, reached through omx_comp_core.h's vtable.
+ * comp kernel, reached through comp_core.h's vtable.
  *
  * Ports: in_l, in_r, out_l, out_r, then the declared parameters in order, then `enabled`
  * (lv2:enabled; 0 is the bypass) and `latency`, then one output control port per channel of each
@@ -13,12 +13,12 @@
  * The sidechain `key` (lv2:isSideChain, connectionOptional) follows in_l and in_r; an
  * unconnected key is the kernel's own detector.
  */
-#include "omx_lv2_face.h"
+#include <omx-plugins/lv2_face.h>
 
 /* The generated table FIRST: its guard is omx-dsp's own, so the instance header reads this table. */
-#include "omx_comp_params.h"
-#include "omx_comp_core.h"
-#include "omx_meter_ring.h"
+#include "comp_params.h"
+#include "comp_core.h"
+#include <omx-plugins/meter_ring.h>
 
 /* The declaration's meters, in order, as the CLAP face lists them: each one's channels sit at `at` among the
  * 6 values the face writes after a block, the output control ports from OMX_COMP_LV2_PORT_FIRST_METER on. */

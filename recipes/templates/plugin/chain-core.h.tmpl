@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /*
- * omx_{{kernel}}_core.h — {{stem}}'s binding to its chain of omx-dsp instance faces, {{sequence}}: the ONE
+ * {{kernel}}_core.h — {{stem}}'s binding to its chain of omx-dsp instance faces, {{sequence}}: the ONE
  * place both faces (omx_{{kernel}}_clap.c, omx_{{kernel}}_lv2.c) reach the DSP. It holds no DSP of its
  * own: it copies in to out once, then runs each element's face in place on out, in the chosen order.
  * Each element's parameters go, by name, to its own face's resolve(); its switch off, or the host's
@@ -14,18 +14,18 @@
 {{/renames}}{{#fixed}} * {{id}}: `{{control}}` is not a parameter; it is passed at {{at}}.
 {{/fixed}}{{#heldArgs}} * {{id}}: `{{arg}}` is no parameter: the declaration holds it at its kernel's declared default, {{at}}.
 {{/heldArgs}}{{/elements}} */
-#ifndef OMX_{{K}}_CORE_H
-#define OMX_{{K}}_CORE_H
+#ifndef OMX_PLUGINS_{{K}}_CORE_H
+#define OMX_PLUGINS_{{K}}_CORE_H
 
 #include <math.h>
 #include <stdint.h>
 #include <string.h>
 
 /* The generated table FIRST, then the faces. */
-#include "omx_{{kernel}}_params.h"
-#include "omx_plugin_face.h"
+#include "{{kernel}}_params.h"
+#include <omx-plugins/face.h>
 
-{{#faces}}#include <omxdsp/fx/omx_{{face}}_instance.h>
+{{#faces}}#include <omx-dsp/fx/{{face}}_instance.h>
 {{/faces}}{{#elements}}{{#arrays}}_Static_assert({{count}} == {{extent}}, "the declaration names one {{id}} {{arg}} parameter per band of the face");
 {{/arrays}}{{/elements}}
 /* The elements, in declared order, and every order they may run in{{#permutable}} (the `order` parameter's value is
@@ -91,4 +91,4 @@ static inline void omx_{{kernel}}_core_run(Omx{{Kernel}}Core *c, {{#keyed}}const
 {{/keyed}}  for (uint32_t k = 0; k < OMX_{{K}}_CHAIN_LENGTH; k++) omx_{{kernel}}_core_element(c, OMX_{{K}}_CHAIN_ORDER[c->order][k], key, out_l, out_r, frames);
 }
 
-{{vtable}}#endif /* OMX_{{K}}_CORE_H */
+{{vtable}}#endif /* OMX_PLUGINS_{{K}}_CORE_H */

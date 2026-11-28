@@ -4,13 +4,13 @@
 /*
  * omx_spring_clap.c — the CLAP face of omx-spring: lib/omx_clap_face.c, the face every plugin shares, over
  * this plugin's descriptor. Every number comes from generated/omx_spring_params.h (tools/gen.mjs, from
- * omx-spring.decl.json); the DSP is omx-dsp's spring kernel, reached through omx_spring_core.h's vtable.
+ * omx-spring.decl.json); the DSP is omx-dsp's spring kernel, reached through spring_core.h's vtable.
  */
-#include "omx_clap_face.h"
+#include <omx-plugins/clap_face.h>
 
 /* The generated table FIRST: its guard is omx-dsp's own, so the instance header reads this table. */
-#include "omx_spring_params.h"
-#include "omx_spring_core.h"
+#include "spring_params.h"
+#include "spring_core.h"
 
 static const char *G_FEATURES[] = {OMX_SPRING_CLAP_FEATURES, NULL};
 

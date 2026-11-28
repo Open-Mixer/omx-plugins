@@ -34,13 +34,13 @@
 #include <clap/clap.h>
 #include <lilv/lilv.h>
 
-#include "omx_strip_params.h"
+#include "strip_params.h"
 
-#include <omxdsp/fx/omx_trim_instance.h>
-#include <omxdsp/fx/omx_eq_instance.h>
-#include <omxdsp/fx/omx_gate_instance.h>
-#include <omxdsp/fx/omx_comp_instance.h>
-#include <omxdsp/omx_denormal.h>
+#include <omx-dsp/fx/trim_instance.h>
+#include <omx-dsp/fx/eq_instance.h>
+#include <omx-dsp/fx/gate_instance.h>
+#include <omx-dsp/fx/comp_instance.h>
+#include <omx-dsp/denormal.h>
 
 #define NP OMX_STRIP_PARAM_COUNT
 /* 1 when the face takes a sidechain key. */

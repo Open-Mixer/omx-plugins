@@ -19,25 +19,25 @@
 #include <string.h>
 
 #if defined(FIG_EQ) && FIG_EQ == 8
-#include "omx_eq8_params.h"
+#include "eq8_params.h"
 #define TABLE OMX_EQ8_PARAMS
 #define COUNT OMX_EQ8_PARAM_COUNT
-#include <omxdsp/fx/omx_eq_instance.h>
+#include <omx-dsp/fx/eq_instance.h>
 #elif defined(FIG_EQ) && FIG_EQ == 16
-#include "omx_eq16_params.h"
+#include "eq16_params.h"
 #define TABLE OMX_EQ16_PARAMS
 #define COUNT OMX_EQ16_PARAM_COUNT
-#include <omxdsp/fx/omx_eq_instance.h>
+#include <omx-dsp/fx/eq_instance.h>
 #elif defined(FIG_DRIVE)
-#include "omx_drive_params.h"
+#include "drive_params.h"
 #define TABLE OMX_DRIVE_PARAMS
 #define COUNT OMX_DRIVE_PARAM_COUNT
-#include <omxdsp/fx/omx_drive_instance.h>
+#include <omx-dsp/fx/drive_instance.h>
 #elif defined(FIG_CHORUS)
-#include "omx_chorus_params.h"
+#include "chorus_params.h"
 #define TABLE OMX_CHORUS_PARAMS
 #define COUNT OMX_CHORUS_PARAM_COUNT
-#include <omxdsp/fx/omx_chorus_instance.h>
+#include <omx-dsp/fx/chorus_instance.h>
 #else
 #error "build with -DFIG_EQ=8, -DFIG_EQ=16, -DFIG_DRIVE or -DFIG_CHORUS"
 #endif

@@ -50,11 +50,11 @@
 #include <clap/clap.h>
 #include <lilv/lilv.h>
 
-#include "omx_transient_params.h"
+#include "transient_params.h"
 
-#include <omxdsp/fx/omx_transient.h>
-#include <omxdsp/omx_denormal.h>
-#include <omxdsp/omx_units.h>
+#include <omx-dsp/fx/transient.h>
+#include <omx-dsp/denormal.h>
+#include <omx-dsp/units.h>
 
 #define NP OMX_TRANSIENT_PARAM_COUNT
 #define BLOCK 512u

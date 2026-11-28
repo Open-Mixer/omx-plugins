@@ -4,7 +4,7 @@
 #
 # omx-test-note-echo, a TEST plugin (its declaration says "role": "test"): a CLAP face only, linked into
 # libomxplugins.a by the top Makefile and installed by no target. Written by hand; tools/gen.mjs writes
-# generated/omx_test_note_echo_decl.h from the declaration.
+# generated/test_note_echo_decl.h from the declaration.
 #
 #   make            build/omx-test-note-echo.clap (for the oracle; never installed)
 #   make test       the generated header is fresh, the echo oracle at every oracle rate
@@ -18,7 +18,7 @@ B          := build
 
 PKG_CONFIG ?= pkg-config
 ABI_CFLAGS := $(shell $(PKG_CONFIG) --cflags clap 2>/dev/null)
-DSP_CFLAGS := $(shell $(PKG_CONFIG) --cflags omxdsp 2>/dev/null)
+DSP_CFLAGS := $(shell $(PKG_CONFIG) --cflags omx-dsp 2>/dev/null)
 
 CC      ?= cc
 CFLAGS  ?= -O2 -g
@@ -27,10 +27,10 @@ PLUGIN  := -fPIC -shared -Wl,-z,defs -fvisibility=hidden -I$(GEN)
 
 all: $(B)/$(NAME).clap
 
-$(B)/$(NAME).clap: omx_test_note_echo_clap.c $(GEN)/omx_test_note_echo_decl.h | $(B)
+$(B)/$(NAME).clap: omx_test_note_echo_clap.c $(GEN)/test_note_echo_decl.h | $(B)
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(WARN) $(PLUGIN) $(ABI_CFLAGS) -o $@ $< $(LDFLAGS) -lm
 
-$(B)/note-echo-oracle: test/note-echo-oracle.c $(GEN)/omx_test_note_echo_decl.h | $(B)
+$(B)/note-echo-oracle: test/note-echo-oracle.c $(GEN)/test_note_echo_decl.h | $(B)
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(WARN) -I$(GEN) $(ABI_CFLAGS) $(DSP_CFLAGS) -o $@ $< -ldl -lm
 
 $(B):

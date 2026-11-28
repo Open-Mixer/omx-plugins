@@ -4,17 +4,17 @@
 /*
  * omx_eq8_lv2.c — the LV2 face of omx-eq8: lib/omx_lv2_face.c, the face every plugin shares, over
  * this plugin's descriptor: the generated declaration (generated/omx_eq8_params.h) over omx-dsp's
- * eq8 kernel, reached through omx_eq8_core.h's vtable.
+ * eq8 kernel, reached through eq8_core.h's vtable.
  *
  * Ports: in_l, in_r, out_l, out_r, then the declared parameters in order, then `enabled`
  * (lv2:enabled; 0 is the bypass) and `latency`. A parameter port the host left unconnected reads
  * its declared default.
  */
-#include "omx_lv2_face.h"
+#include <omx-plugins/lv2_face.h>
 
 /* The generated table FIRST: its guard is omx-dsp's own, so the instance header reads this table. */
-#include "omx_eq8_params.h"
-#include "omx_eq8_core.h"
+#include "eq8_params.h"
+#include "eq8_core.h"
 
 static const struct omx_face G_FACE = {
     OMX_FACE_TABLES(EQ8), .core = &OMX_EQ8_CORE,

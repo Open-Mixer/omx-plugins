@@ -4,13 +4,13 @@
 /*
  * omx_glue_clap.c — the CLAP face of omx-glue: lib/omx_clap_face.c, the face every plugin shares, over
  * this plugin's descriptor. Every number comes from generated/omx_glue_params.h (tools/gen.mjs, from
- * omx-glue.decl.json); the DSP is omx-dsp's glue kernel, reached through omx_glue_core.h's vtable.
+ * omx-glue.decl.json); the DSP is omx-dsp's glue kernel, reached through glue_core.h's vtable.
  */
-#include "omx_clap_face.h"
+#include <omx-plugins/clap_face.h>
 
 /* The generated table FIRST: its guard is omx-dsp's own, so the instance header reads this table. */
-#include "omx_glue_params.h"
-#include "omx_glue_core.h"
+#include "glue_params.h"
+#include "glue_core.h"
 
 static const char *G_FEATURES[] = {OMX_GLUE_CLAP_FEATURES, NULL};
 

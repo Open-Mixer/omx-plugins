@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /*
- * meter-ring-stress.c — include/omx_meter_ring.h under contention: one audio thread publishing, many
+ * meter-ring-stress.c — include/omx-plugins/meter_ring.h under contention: one audio thread publishing, many
  * readers copying, and every value of one publication equal to that publication's number, so a read
  * that mixes two blocks is seen at once (its values differ), and so is a read older than one the same
  * reader already had (its number went down).
@@ -34,7 +34,7 @@
 #ifdef OMX_METER_RING_H_PATH
 #include OMX_METER_RING_H_PATH
 #else
-#include "omx_meter_ring.h"
+#include <omx-plugins/meter_ring.h>
 #endif
 
 #define N OMX_METER_RING_MAX

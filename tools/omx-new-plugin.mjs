@@ -117,10 +117,10 @@ export function kernelSources(kernel, { root = ROOT } = {}) {
   const inc = omxdspInclude();
   const header = instanceHeader(inc, kernel);
   let face;
-  if (!header) refusals.push({ field: 'omx-dsp', reason: `omx-dsp has no <omxdsp/fx/omx_${kernel}_instance.h>${inc ? '' : ' (no omx-dsp found: pkg-config omxdsp, or OMXDSP_INCLUDE)'}: the instance face is omx-dsp's work first` });
+  if (!header) refusals.push({ field: 'omx-dsp', reason: `omx-dsp has no <omx-dsp/fx/${kernel}_instance.h>${inc ? '' : ' (no omx-dsp found: pkg-config omx-dsp, or OMXDSP_INCLUDE)'}: the instance face is omx-dsp's work first` });
   else {
     face = parseFace(readFileSync(header, 'utf8'), kernel);
-    if (face.error) refusals.push({ field: 'omx-dsp', reason: `<omxdsp/fx/omx_${kernel}_instance.h>: ${face.error}; a plugin over it keeps a hand-written binding, or omx-dsp gives it a face of the generated shape` });
+    if (face.error) refusals.push({ field: 'omx-dsp', reason: `<omx-dsp/fx/${kernel}_instance.h>: ${face.error}; a plugin over it keeps a hand-written binding, or omx-dsp gives it a face of the generated shape` });
   }
   return { refusals, contract: where.dir, release: where.version, face: face?.error ? undefined : face, header };
 }
@@ -533,7 +533,7 @@ async function main(argv) {
 
   const src = kernelSources(kernel, { root });
   if (src.refusals.length) refused(src.refusals);
-  console.log(`omx-contract ${locateContract(root).version}: data/kernels/${kernel}.json; omx-dsp: <omxdsp/fx/omx_${kernel}_instance.h> (${src.header})`);
+  console.log(`omx-contract ${locateContract(root).version}: data/kernels/${kernel}.json; omx-dsp: <omx-dsp/fx/${kernel}_instance.h> (${src.header})`);
 
   if (!existsSync(declPath)) {
     const draft = draftDeclaration(kernel, src, { root, recipe, stem });

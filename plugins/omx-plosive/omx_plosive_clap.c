@@ -4,13 +4,13 @@
 /*
  * omx_plosive_clap.c — the CLAP face of omx-plosive: lib/omx_clap_face.c, the face every plugin shares, over
  * this plugin's descriptor. Every number comes from generated/omx_plosive_params.h (tools/gen.mjs, from
- * omx-plosive.decl.json); the DSP is omx-dsp's plosive kernel, reached through omx_plosive_core.h's vtable.
+ * omx-plosive.decl.json); the DSP is omx-dsp's plosive kernel, reached through plosive_core.h's vtable.
  */
-#include "omx_clap_face.h"
+#include <omx-plugins/clap_face.h>
 
 /* The generated table FIRST: its guard is omx-dsp's own, so the instance header reads this table. */
-#include "omx_plosive_params.h"
-#include "omx_plosive_core.h"
+#include "plosive_params.h"
+#include "plosive_core.h"
 
 static const char *G_FEATURES[] = {OMX_PLOSIVE_CLAP_FEATURES, NULL};
 

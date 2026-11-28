@@ -4,15 +4,15 @@
 /*
  * omx_deesser_clap.c — the CLAP face of omx-deesser: lib/omx_clap_face.c, the face every plugin shares, over
  * this plugin's descriptor. Every number comes from generated/omx_deesser_params.h (tools/gen.mjs, from
- * omx-deesser.decl.json); the DSP is omx-dsp's deesser kernel, reached through omx_deesser_core.h's vtable.
+ * omx-deesser.decl.json); the DSP is omx-dsp's deesser kernel, reached through deesser_core.h's vtable.
  */
-#include "omx_clap_face.h"
+#include <omx-plugins/clap_face.h>
 
 /* The generated table FIRST: its guard is omx-dsp's own, so the instance header reads this table. */
-#include "omx_deesser_params.h"
-#include "omx_deesser_core.h"
-#include <omx-clap-host/clap_meters.h>
-#include "omx_meter_ring.h"
+#include "deesser_params.h"
+#include "deesser_core.h"
+#include <omx-clap/meters.h>
+#include <omx-plugins/meter_ring.h>
 
 static const char *G_FEATURES[] = {OMX_DEESSER_CLAP_FEATURES, NULL};
 

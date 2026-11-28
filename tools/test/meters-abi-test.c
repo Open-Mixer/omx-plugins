@@ -2,12 +2,12 @@
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /*
  * meters-abi-test.c — the clap.meters/1 declarations omx-clap installs as
- * <omx-clap-host/clap_meters.h> are the layout the plugins here are built for: the extension id, the
+ * <omx-clap/meters.h> are the layout the plugins here are built for: the extension id, the
  * enum values, and sizeof/offsetof of every structure they use. A change in omx-clap, or in the
  * SDK header it prefers once the SDK has one, stops this compiling (FreeMixer/omx-plugins#119).
  * Compile-only: `make meters-abi`, part of `make test`.
  */
-#include <omx-clap-host/clap_meters.h>
+#include <omx-clap/meters.h>
 
 #include <stddef.h>
 #include <string.h>

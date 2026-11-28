@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /*
- * panel-abi-test.c — org.openmixer.panel-description/1 is omx-clap's <omx-clap-host/omx_clap_ext.h>,
- * which owns the layout; what this tree keeps is include/omx_panel_description.h, whose omx_clap_panel_*
+ * panel-abi-test.c — org.openmixer.panel-description/1 is omx-clap's <omx-clap/ext.h>,
+ * which owns the layout; what this tree keeps is include/omx-plugins/panel_description.h, whose omx_clap_panel_*
  * structures a face serves and whose omx_panel_*_row structures omx_panel_get() fills them from. Held to the
  * installed header: the id, every code's value, the size and every member's offset of the five table
  * structures and of the extension, at compile time; then each table's row filled by omx_panel_get and read
@@ -14,9 +14,9 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "omx_panel_description.h"
+#include <omx-plugins/panel_description.h>
 
-#include <omx-clap-host/omx_clap_ext.h>
+#include <omx-clap/ext.h>
 
 /* mine: this tree's omx_panel_description.h; owner: omx-clap's omx_clap_ext.h */
 #define SAME(mine, owner) _Static_assert(sizeof(mine) == sizeof(owner), "the size of " #mine " is " #owner "'s")
@@ -69,7 +69,7 @@ _Static_assert(OMX_CLAP_PANEL_DESCRIPTION_NAME_SIZE == OMX_CLAP_PANEL_NAME_SIZE,
 
 #define CODE(prefix, code, id) _Static_assert(prefix##id == code, #prefix #id " is " #code);
 #define TABLE(code, name, id) CODE(OMX_CLAP_PANEL_, code, id)
-/* the panel words are omx-panel's lists, X(code, WORD) (omxdomain/panel_codes.h, which omx_clap_ext.h re-exports) */
+/* the panel words are omx-panel's lists, X(code, WORD) (omx-panel/codes.h, which omx_clap_ext.h re-exports) */
 #define FAMILY(code, id) CODE(OMX_CLAP_FAMILY_, code, id)
 #define WIDGET(code, id) CODE(OMX_CLAP_WIDGET_, code, id)
 #define DISPLAY_SOURCE(code, id) CODE(OMX_CLAP_DISPLAY_FROM_, code, id)

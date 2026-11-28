@@ -33,10 +33,10 @@
 #include <clap/clap.h>
 #include <lilv/lilv.h>
 
-#include "omx_glue_params.h"
+#include "glue_params.h"
 
-#include <omxdsp/fx/omx_glue_instance.h>
-#include <omxdsp/omx_denormal.h>
+#include <omx-dsp/fx/glue_instance.h>
+#include <omx-dsp/denormal.h>
 
 #define NP OMX_GLUE_PARAM_COUNT
 /* 1 when the face takes a sidechain key. */

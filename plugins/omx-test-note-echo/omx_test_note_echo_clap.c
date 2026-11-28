@@ -17,7 +17,7 @@
 
 #include <clap/clap.h>
 
-#include "omx_test_note_echo_decl.h"
+#include "test_note_echo_decl.h"
 
 typedef struct {
   clap_plugin_t plugin;

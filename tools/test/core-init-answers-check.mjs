@@ -79,11 +79,11 @@ function check(root) {
 }
 
 function selfTest() {
-  const strip = readFileSync(join(ROOT, 'plugins/omx-strip/omx_strip_core.h'), 'utf8');
+  const strip = readFileSync(join(ROOT, 'plugins/omx-strip/strip_core.h'), 'utf8');
   const arms = [];
   for (const el of ['trim', 'filter', 'gate', 'eq', 'comp'])
     arms.push([`omx-strip: the ${el} element's answer discarded`, strip.replace(new RegExp(`ok &= (omx_\\w+_instance_init\\(&c->${el},[^;]*?\\)) != 0;`), '(void)$1;')]);
-  const trim = readFileSync(join(ROOT, 'plugins/omx-trim/omx_trim_core.h'), 'utf8');
+  const trim = readFileSync(join(ROOT, 'plugins/omx-trim/trim_core.h'), 'utf8');
   arms.push(['omx-trim: its answer discarded', trim.replace(/return (omx_trim_instance_init\([^;]*\));/, '(void)$1; return 1;')]);
   arms.push(['omx-strip: the chain returns 1', strip.replace('return ok;', 'return 1;')]);
   arms.push(['omx-strip: ok overwritten just before `return ok;`', strip.replace('  return ok;', '  ok = 1;\n  return ok;')]);

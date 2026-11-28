@@ -4,19 +4,19 @@
 /*
  * omx_limiter_lv2.c — the LV2 face of omx-limiter: lib/omx_lv2_face.c, the face every plugin shares, over
  * this plugin's descriptor: the generated declaration (generated/omx_limiter_params.h) over omx-dsp's
- * limiter kernel, reached through omx_limiter_core.h's vtable.
+ * limiter kernel, reached through limiter_core.h's vtable.
  *
  * Ports: in_l, in_r, out_l, out_r, then the declared parameters in order, then `enabled`
  * (lv2:enabled; 0 is the bypass) and `latency`, then one output control port per channel of each
  * declared meter, written after every block. A parameter port the host left unconnected reads
  * its declared default.
  */
-#include "omx_lv2_face.h"
+#include <omx-plugins/lv2_face.h>
 
 /* The generated table FIRST: its guard is omx-dsp's own, so the instance header reads this table. */
-#include "omx_limiter_params.h"
-#include "omx_limiter_core.h"
-#include "omx_meter_ring.h"
+#include "limiter_params.h"
+#include "limiter_core.h"
+#include <omx-plugins/meter_ring.h>
 
 /* The declaration's meters, in order, as the CLAP face lists them: each one's channels sit at `at` among the
  * 1 values the face writes after a block, the output control ports from OMX_LIMITER_LV2_PORT_FIRST_METER on. */

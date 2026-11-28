@@ -19,8 +19,8 @@
 
 #include <clap/clap.h>
 
-#include "omx_test_transport_probe.h"
-#include "omx_test_transport_probe_decl.h"
+#include "test_transport_probe.h"
+#include "test_transport_probe_decl.h"
 
 typedef struct {
   clap_plugin_t plugin;

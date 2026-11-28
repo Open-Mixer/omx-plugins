@@ -6,9 +6,9 @@
 
 | What | Fedora | Debian | Used for |
 |---|---|---|---|
-| omx-dsp ≥ 0.34.0 (`pkg-config omxdsp`) | `omx-dsp-devel` (channel) | `libomxdsp-dev` (channel) | the DSP: every kernel lives there, none here (since 0.26.0: the dynamic EQ, the multiband's controls and readouts, the compressor's key) |
+| omx-dsp ≥ 0.34.0 (`pkg-config omx-dsp`) | `omx-dsp-devel` (channel) | `libomxdsp-dev` (channel) | the DSP: every kernel lives there, none here (since 0.26.0: the dynamic EQ, the multiband's controls and readouts, the compressor's key) |
 | omx-contract ≥ 3.12.0 (`pkg-config omx-contract`) | `omx-contract-devel` (channel) | `libomx-contract-dev` (channel) | the declarations: every parameter's travel, read from its installed `omx-contract.json`, and the EQ default rule (its C render; the generators build a small probe, so they need the C compiler too) |
-| openmixer CLAP extensions | `omx-clap-devel` (channel) | `libomx-clap-dev` (channel) | `<omx-clap-host/omx_clap_ext.h>` |
+| openmixer CLAP extensions | `omx-clap-devel` (channel) | `libomx-clap-dev` (channel) | `<omx-clap/ext.h>` |
 | the omx-contract command ≥ 3.12.0 | `omx-contract` (channel) | `omx-contract` (channel) | the generators: the union of the contract directory, read through `omx-contract render --installed` |
 | CLAP 1.2 headers | `clap-devel` | `clap-headers` (built from the pinned CLAP, see Open-Mixer/.github) | the CLAP face |
 | LV2 headers | `lv2-devel` | `lv2-dev` | the LV2 face |
@@ -48,7 +48,7 @@ make                      # every plugin: plugins/<name>/build/
 make test                 # the fast set the package builds run: declaration checks, in-process probes, lib-test
 make test-heavy           # the built faces through a host: oracles, host-check, round trip (CI, every PR)
 make install DESTDIR=/tmp/stage LIBDIR=/usr/lib64   # <CLAPDIR>/*.clap (default /usr/lib/clap, any LIBDIR), <LIBDIR>/lv2/*.lv2/
-make install-devel DESTDIR=/tmp/stage LIBDIR=/usr/lib64   # headers, <LIBDIR>/libomxplugins.a, <LIBDIR>/pkgconfig/omxplugins.pc, and each plugin's descriptor
+make install-devel DESTDIR=/tmp/stage LIBDIR=/usr/lib64   # headers, <LIBDIR>/libomxplugins.a, <LIBDIR>/pkgconfig/omx-plugins.pc, and each plugin's descriptor
                                                          # in <DATADIR>/omx-contract/contract.d/omx-plugins/ (make install-contract, CONTRACTDIR=)
 make version              # the release version
 ```
@@ -56,15 +56,15 @@ make version              # the release version
 `make` also builds `build/lib/libomxplugins.a`: every shipped plugin's CLAP face, compiled with
 `-DOMX_CLAP_STATIC` (the face then defines only its `omx_clap_entry_<kernel>`, not CLAP's
 `clap_entry`, so all of them link into one program), and `lib/omx_clap_static.c`, the table of those
-entries by CLAP id that `include/omx_clap_static.h` declares. A host links it through
-`pkg-config omxplugins` and opens any plugin in-process, with no `.clap` file and no `dlopen`.
+entries by CLAP id that `include/omx-plugins/clap_static.h` declares. A host links it through
+`pkg-config omx-plugins` and opens any plugin in-process, with no `.clap` file and no `dlopen`.
 `make lib-test` installs the devel files into `build/lib/stage`, builds
-`tools/test/static-table-host.c` from the staged `omxplugins.pc` alone and runs it: every plugin's
+`tools/test/static-table-host.c` from the staged `omx-plugins.pc` alone and runs it: every plugin's
 CLAP id is in the table once, and each one is created through its factory, activated and run.
 
 Before the plugins, `make test` runs `make units` (the param-contract units are the header's), `make panel-words`
-(`tools/test/panel-words-check.mjs`: the five panel enums of `include/omx_panel_description.h` are omx-panel's panel
-domain, expanded from its render `omxdomain/panel_codes.h` with no code spelled, and the table enum is omx-clap's list) and
+(`tools/test/panel-words-check.mjs`: the five panel enums of `include/omx-plugins/panel_description.h` are omx-panel's panel
+domain, expanded from its render `omx-panel/codes.h` with no code spelled, and the table enum is omx-clap's list) and
 `make panel-layout` (`tools/test/panel-layout-test.mjs`: our plugins' descriptors state no unknown word, and
 omx-panel's layout of each finds the declared family and roles; the layout's own rules are omx-panel's
 [docs/panel-layout.md](https://github.com/Open-Mixer/omx-panel/blob/main/docs/panel-layout.md)) and `make descriptor-view`
@@ -153,7 +153,7 @@ include/                  shared C shapes (no DSP): omx_panel_description.h and 
                           omx_clap_face.h and omx_lv2_face.h, the faces' entry points
 contract/                 the definitions installed beside the descriptors in omx-contract's contract
                           directory
-lib/                      omx_clap_static.c (the table's rows are generated), omxplugins.pc.in, and the
+lib/                      omx_clap_static.c (the table's rows are generated), omx-plugins.pc.in, and the
                           two faces every plugin shares: omx_clap_face.c (one object in libomxplugins.a)
                           and omx_lv2_face.c, each built beside the plugin's descriptor file
 tools/                    gen.mjs (header + TTL), descriptor.mjs (a declaration as its plugin
@@ -189,7 +189,7 @@ declaration. The release read is the installed one, through its JSON render (`om
 `pkg-config --variable=datadir omx-contract`), and its version must lie in the spec's range;
 `$OMX_CONTRACT_DIR`, a directory holding an `omx-contract.json`, stands in for it (the perturbation
 proofs point it at a moved copy). The kernel must
-have its instance face in omx-dsp (`<omxdsp/fx/omx_<kernel>_instance.h>`): each parameter binds to
+have its instance face in omx-dsp (`<omx-dsp/fx/omx_<kernel>_instance.h>`): each parameter binds to
 the `resolve()` argument named after its contract control, and `"binding": "instance"` makes
 `tools/gen.mjs` write the binding, the kernel-identity test, both faces and the Makefile. A kernel
 missing from omx-contract, or without a face of that shape, is refused with the work named.
@@ -220,7 +220,7 @@ keeps its generated files fresh.
 
 `packaging/omx-plugins.spec` builds `omx-plugins-clap`, `omx-plugins-lv2`, the `omx-plugins`
 metapackage that requires both, `omx-plugins-devel` (the headers, `libomxplugins.a` and
-`omxplugins.pc`), `omx-plugins-contract` (noarch; each plugin's descriptor, the param-contract units
+`omx-plugins.pc`), `omx-plugins-contract` (noarch; each plugin's descriptor, the param-contract units
 and the manifest in omx-contract's contract directory, which a host and the console read at run time; `omx-plugins` and
 `omx-plugins-devel` require it at their own version) and `omx-plugins-test` (the test instruments, in `/usr/libexec/omx-plugins/test`,
 outside every CLAP search path, for host tests and for measuring them on a console), and runs `make test` in `%check`; `debian/` builds the same packages for bookworm

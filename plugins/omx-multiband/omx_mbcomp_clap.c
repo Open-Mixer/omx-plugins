@@ -4,15 +4,15 @@
 /*
  * omx_mbcomp_clap.c — the CLAP face of omx-multiband: lib/omx_clap_face.c, the face every plugin shares, over
  * this plugin's descriptor. Every number comes from generated/omx_mbcomp_params.h (tools/gen.mjs, from
- * omx-multiband.decl.json); the DSP is omx-dsp's mbcomp kernel, reached through omx_mbcomp_core.h's vtable.
+ * omx-multiband.decl.json); the DSP is omx-dsp's mbcomp kernel, reached through mbcomp_core.h's vtable.
  */
-#include "omx_clap_face.h"
+#include <omx-plugins/clap_face.h>
 
 /* The generated table FIRST: its guard is omx-dsp's own, so the instance header reads this table. */
-#include "omx_mbcomp_params.h"
-#include "omx_mbcomp_core.h"
-#include <omx-clap-host/clap_meters.h>
-#include "omx_meter_ring.h"
+#include "mbcomp_params.h"
+#include "mbcomp_core.h"
+#include <omx-clap/meters.h>
+#include <omx-plugins/meter_ring.h>
 
 static const char *G_FEATURES[] = {OMX_MBCOMP_CLAP_FEATURES, NULL};
 

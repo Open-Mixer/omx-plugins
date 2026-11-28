@@ -4,15 +4,15 @@
 /*
  * omx_dyneq_clap.c — the CLAP face of omx-dyneq: lib/omx_clap_face.c, the face every plugin shares, over
  * this plugin's descriptor. Every number comes from generated/omx_dyneq_params.h (tools/gen.mjs, from
- * omx-dyneq.decl.json); the DSP is omx-dsp's dyneq kernel, reached through omx_dyneq_core.h's vtable.
+ * omx-dyneq.decl.json); the DSP is omx-dsp's dyneq kernel, reached through dyneq_core.h's vtable.
  */
-#include "omx_clap_face.h"
+#include <omx-plugins/clap_face.h>
 
 /* The generated table FIRST: its guard is omx-dsp's own, so the instance header reads this table. */
-#include "omx_dyneq_params.h"
-#include "omx_dyneq_core.h"
-#include <omx-clap-host/clap_meters.h>
-#include "omx_meter_ring.h"
+#include "dyneq_params.h"
+#include "dyneq_core.h"
+#include <omx-clap/meters.h>
+#include <omx-plugins/meter_ring.h>
 
 static const char *G_FEATURES[] = {OMX_DYNEQ_CLAP_FEATURES, NULL};
 

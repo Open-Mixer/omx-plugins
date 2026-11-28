@@ -4,13 +4,13 @@
 /*
  * omx_clipper_clap.c — the CLAP face of omx-clipper: lib/omx_clap_face.c, the face every plugin shares, over
  * this plugin's descriptor. Every number comes from generated/omx_clipper_params.h (tools/gen.mjs, from
- * omx-clipper.decl.json); the DSP is omx-dsp's clipper kernel, reached through omx_clipper_core.h's vtable.
+ * omx-clipper.decl.json); the DSP is omx-dsp's clipper kernel, reached through clipper_core.h's vtable.
  */
-#include "omx_clap_face.h"
+#include <omx-plugins/clap_face.h>
 
 /* The generated table FIRST: its guard is omx-dsp's own, so the instance header reads this table. */
-#include "omx_clipper_params.h"
-#include "omx_clipper_core.h"
+#include "clipper_params.h"
+#include "clipper_core.h"
 
 static const char *G_FEATURES[] = {OMX_CLIPPER_CLAP_FEATURES, NULL};
 

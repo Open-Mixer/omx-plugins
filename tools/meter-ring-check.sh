@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 #
-# meter-ring-check.sh — include/omx_meter_ring.h, the copies behind every coherent meter, under
+# meter-ring-check.sh — include/omx-plugins/meter_ring.h, the copies behind every coherent meter, under
 # tools/test/meter-ring-stress.c: an audio thread publishing against readers copying, no read may
 # mix two blocks. It is built under UndefinedBehaviorSanitizer, which stops it at the first undefined
 # operation (a shift past a policy mask's width, with every value of the 64 the stress test publishes).
@@ -33,7 +33,7 @@ build() { # <header> <out>
 }
 
 if [ "${1:-}" = --self-test ]; then
-  h="$HERE/include/omx_meter_ring.h"
+  h="$HERE/include/omx-plugins/meter_ring.h"
   sed 's/^#define OMX_METER_RING_COPIES 3u$/#define OMX_METER_RING_COPIES 2u/' "$h" > "$scratch/two-copies.h"
   sed 's/^    if (again != 0u && .* return n;$/    (void)again; return n;/' "$h" > "$scratch/no-recheck.h"
   # the word's store moved ahead of the fill loop
@@ -63,5 +63,5 @@ if [ "${1:-}" = --self-test ]; then
   exit 0
 fi
 
-build "$HERE/include/omx_meter_ring.h" "$scratch/stress"
+build "$HERE/include/omx-plugins/meter_ring.h" "$scratch/stress"
 "$scratch/stress" "$SECONDS_PER_PHASE"

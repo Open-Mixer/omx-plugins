@@ -9,7 +9,7 @@ How a plugin over an omx-dsp effect kernel is born, and what a person writes.
 | Input | Where | Who writes it |
 |---|---|---|
 | The kernel's controls: names, travels, choices | the installed omx-contract, read only through its JSON render (`omx-contract.json` in `pkg-config --variable=datadir omx-contract`) | omx-contract |
-| The kernel's instance face: `init`, `resolve`, `run`, latency | omx-dsp, `<omxdsp/fx/omx_<kernel>_instance.h>` | omx-dsp |
+| The kernel's instance face: `init`, `resolve`, `run`, latency | omx-dsp, `<omx-dsp/fx/omx_<kernel>_instance.h>` | omx-dsp |
 | The plugin: identity, design choices, `panel`, `console` | `plugins/<stem>/<stem>.decl.json`, the folder's ONE hand-written file | a person, from the wizard's draft |
 
 There is no answers file. The declaration is the wizard's input and its output.

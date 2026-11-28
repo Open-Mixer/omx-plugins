@@ -4,13 +4,13 @@
 /*
  * omx_phaser_clap.c — the CLAP face of omx-phaser: lib/omx_clap_face.c, the face every plugin shares, over
  * this plugin's descriptor. Every number comes from generated/omx_phaser_params.h (tools/gen.mjs, from
- * omx-phaser.decl.json); the DSP is omx-dsp's phaser kernel, reached through omx_phaser_core.h's vtable.
+ * omx-phaser.decl.json); the DSP is omx-dsp's phaser kernel, reached through phaser_core.h's vtable.
  */
-#include "omx_clap_face.h"
+#include <omx-plugins/clap_face.h>
 
 /* The generated table FIRST: its guard is omx-dsp's own, so the instance header reads this table. */
-#include "omx_phaser_params.h"
-#include "omx_phaser_core.h"
+#include "phaser_params.h"
+#include "phaser_core.h"
 
 static const char *G_FEATURES[] = {OMX_PHASER_CLAP_FEATURES, NULL};
 

@@ -4,17 +4,17 @@
 /*
  * omx_loudlevel_lv2.c — the LV2 face of omx-loudlevel: lib/omx_lv2_face.c, the face every plugin shares, over
  * this plugin's descriptor: the generated declaration (generated/omx_loudlevel_params.h) over omx-dsp's
- * loudlevel kernel, reached through omx_loudlevel_core.h's vtable.
+ * loudlevel kernel, reached through loudlevel_core.h's vtable.
  *
  * Ports: in_l, in_r, out_l, out_r, then the declared parameters in order, then `enabled`
  * (lv2:enabled; 0 is the bypass) and `latency`. A parameter port the host left unconnected reads
  * its declared default.
  */
-#include "omx_lv2_face.h"
+#include <omx-plugins/lv2_face.h>
 
 /* The generated table FIRST: its guard is omx-dsp's own, so the instance header reads this table. */
-#include "omx_loudlevel_params.h"
-#include "omx_loudlevel_core.h"
+#include "loudlevel_params.h"
+#include "loudlevel_core.h"
 
 static const struct omx_face G_FACE = {
     OMX_FACE_TABLES(LOUDLEVEL), .core = &OMX_LOUDLEVEL_CORE,

@@ -37,8 +37,8 @@
  * at -5 dB, the duck at -11 dB, the de-ess threshold moved past the sine) and must go red, so a check that cannot
  * see its control is not mistaken for one that passes.
  */
-#include <omxdsp/fx/omx_reverb_instance.h>
-#include "omx_reverb_params.h"
+#include <omx-dsp/fx/reverb_instance.h>
+#include "reverb_params.h"
 #include "face-driver.h"
 
 #define NP OMX_REVERB_PARAM_COUNT

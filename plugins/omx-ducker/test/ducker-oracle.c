@@ -39,10 +39,10 @@
 #include <clap/clap.h>
 #include <lilv/lilv.h>
 
-#include "omx_ducker_params.h"
+#include "ducker_params.h"
 
-#include <omxdsp/fx/omx_comp_instance.h>
-#include <omxdsp/omx_denormal.h>
+#include <omx-dsp/fx/comp_instance.h>
+#include <omx-dsp/denormal.h>
 
 #define NP OMX_DUCKER_PARAM_COUNT
 /* 1 when the face takes a sidechain key. */

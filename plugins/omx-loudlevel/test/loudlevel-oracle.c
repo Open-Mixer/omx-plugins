@@ -34,10 +34,10 @@
 #include <clap/clap.h>
 #include <lilv/lilv.h>
 
-#include "omx_loudlevel_params.h"
+#include "loudlevel_params.h"
 
-#include <omxdsp/fx/omx_loudlevel_instance.h>
-#include <omxdsp/omx_denormal.h>
+#include <omx-dsp/fx/loudlevel_instance.h>
+#include <omx-dsp/denormal.h>
 
 #define NP OMX_LOUDLEVEL_PARAM_COUNT
 /* 1 when the face takes a sidechain key. */

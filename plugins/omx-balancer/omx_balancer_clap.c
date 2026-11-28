@@ -4,13 +4,13 @@
 /*
  * omx_balancer_clap.c — the CLAP face of omx-balancer: lib/omx_clap_face.c, the face every plugin shares, over
  * this plugin's descriptor. Every number comes from generated/omx_balancer_params.h (tools/gen.mjs, from
- * omx-balancer.decl.json); the DSP is omx-dsp's balancer kernel, reached through omx_balancer_core.h's vtable.
+ * omx-balancer.decl.json); the DSP is omx-dsp's balancer kernel, reached through balancer_core.h's vtable.
  */
-#include "omx_clap_face.h"
+#include <omx-plugins/clap_face.h>
 
 /* The generated table FIRST: its guard is omx-dsp's own, so the instance header reads this table. */
-#include "omx_balancer_params.h"
-#include "omx_balancer_core.h"
+#include "balancer_params.h"
+#include "balancer_core.h"
 
 static const char *G_FEATURES[] = {OMX_BALANCER_CLAP_FEATURES, NULL};
 

@@ -4,7 +4,7 @@
 /*
  * omx_ducker_lv2.c — the LV2 face of omx-ducker: lib/omx_lv2_face.c, the face every plugin shares, over
  * this plugin's descriptor: the generated declaration (generated/omx_ducker_params.h) over omx-dsp's
- * ducker kernel, reached through omx_ducker_core.h's vtable.
+ * ducker kernel, reached through ducker_core.h's vtable.
  *
  * Ports: in_l, in_r, out_l, out_r, then the declared parameters in order, then `enabled`
  * (lv2:enabled; 0 is the bypass) and `latency`. A parameter port the host left unconnected reads
@@ -12,11 +12,11 @@
  * The sidechain `key` (lv2:isSideChain, connectionOptional) follows in_l and in_r; an
  * unconnected key is the kernel's own detector.
  */
-#include "omx_lv2_face.h"
+#include <omx-plugins/lv2_face.h>
 
 /* The generated table FIRST: its guard is omx-dsp's own, so the instance header reads this table. */
-#include "omx_ducker_params.h"
-#include "omx_ducker_core.h"
+#include "ducker_params.h"
+#include "ducker_core.h"
 
 static const struct omx_face G_FACE = {
     OMX_FACE_TABLES(DUCKER), .core = &OMX_DUCKER_CORE,

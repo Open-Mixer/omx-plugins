@@ -3,7 +3,7 @@
 /*
  * param-units-check.mjs — the units tools/param-contract.mjs writes are the ones omx-clap declares (the code sheet
  * OMX_PARAM_CONTRACT_UNITS of its domain omx-param-contract, <contractdir>/omx-param-contract/omx-param-contract.json,
- * rendered to <omx-clap-host/omx_param_units.h>; sorting row V23d): each unit's token is the LV2 unit its face writes
+ * rendered to <omx-clap/param_units.h>; sorting row V23d): each unit's token is the LV2 unit its face writes
  * (plugin-hostd's LV2 table read backwards) and names an OMX_CLAP_UNIT_<TOKEN>; the units the declarations shipped with
  * before the table was read keep their token and value; and the vendor block is the one openmixer's CONTRACT_UNITS ends
  * with (dbfs, dbu, ratio, lufs, dbPerOct, dbPerS, dbTp and lu from 0x100, append-only: omx-contract 3.21.0, clap#163). `make units`, part of `make test`.
@@ -29,7 +29,7 @@ import { contractUnits, declaredUnits, headerUnits, oldUnitIncludes, PARAM_CONTR
 import { installedContractDir, locateContract } from '../omx-contract.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const HEADER = 'include/omx_param_contract.h';
+const HEADER = 'include/omx-plugins/param_contract.h';
 const headerFile = process.env.OMX_PARAM_CONTRACT_H ?? PARAM_CONTRACT_H;
 const VENDOR = ['dbfs', 'dbu', 'ratio', 'lufs', 'dbPerOct', 'dbPerS', 'dbtp', 'lu'];
 /** The table tools/param-contract.mjs held before it read plugin-hostd's (FreeMixer/omx-plugins#210): unchanged, keyed by
@@ -48,10 +48,10 @@ const GOLDEN_CODES = {
 };
 /** The domain and the header the codes are read from, omx-clap's (sorting row V23d). */
 const DOMAIN = 'omx-param-contract';
-const OWNER_HEADER = 'omx-clap-host/omx_param_units.h';
+const OWNER_HEADER = 'omx-clap/param_units.h';
 /** The scale codes are omx-clap's too (sorting row V21b): its sheet OMX_CLAP_SCALE_CODES (domain omx-clap-scale),
- * rendered to <omx-clap-host/omx_param_scales.h> as OMX_CLAP_SCALE_<WORD> defines; golden as the plugins shipped them. */
-const SCALES_HEADER = 'omx-clap-host/omx_param_scales.h';
+ * rendered to <omx-clap/param_scales.h> as OMX_CLAP_SCALE_<WORD> defines; golden as the plugins shipped them. */
+const SCALES_HEADER = 'omx-clap/param_scales.h';
 const GOLDEN_SCALES = [['linear', 0], ['log', 1], ['stepped', 2]];
 /** The scale codes a rendered scales header defines, `[[word, code]]` in code order. */
 export const scaleCodesOf = (text) => [...text.matchAll(/^#define OMX_CLAP_SCALE_([A-Z0-9_]+) (\d+)u\b/gm)].map((m) => [m[1].toLowerCase(), Number(m[2])]).sort((a, b) => a[1] - b[1]);
@@ -89,7 +89,7 @@ function ownerHeader(name = OWNER_HEADER) {
 const renderedHeader = ownerHeader();
 const errors = [];
 // omx-contract's old copy of the unit codes is read nowhere: no file of include/, lib/, tools/ or plugins/ includes it
-for (const at of oldUnitIncludes(root)) errors.push(`${at}: includes <omxcontract/omx_param_units.h>; the codes are omx-clap's <omx-clap-host/omx_param_units.h>`);
+for (const at of oldUnitIncludes(root)) errors.push(`${at}: includes <omxcontract/omx_param_units.h>; the codes are omx-clap's <omx-clap/param_units.h>`);
 const units = declaredUnits();
 if (!renderedHeader) errors.push(`${OWNER_HEADER}: not found; install omx-clap-devel >= 0.35.0`);
 const headerText = renderedHeader ? readFileSync(renderedHeader, 'utf8') : '';

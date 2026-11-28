@@ -34,10 +34,10 @@
 #include <clap/clap.h>
 #include <lilv/lilv.h>
 
-#include "omx_balancer_params.h"
+#include "balancer_params.h"
 
-#include <omxdsp/fx/omx_balancer_instance.h>
-#include <omxdsp/omx_denormal.h>
+#include <omx-dsp/fx/balancer_instance.h>
+#include <omx-dsp/denormal.h>
 
 #define NP OMX_BALANCER_PARAM_COUNT
 /* 1 when the face takes a sidechain key. */

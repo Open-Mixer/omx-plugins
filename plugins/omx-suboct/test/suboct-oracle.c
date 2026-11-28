@@ -33,10 +33,10 @@
 #include <clap/clap.h>
 #include <lilv/lilv.h>
 
-#include "omx_suboct_params.h"
+#include "suboct_params.h"
 
-#include <omxdsp/fx/omx_suboct_instance.h>
-#include <omxdsp/omx_denormal.h>
+#include <omx-dsp/fx/suboct_instance.h>
+#include <omx-dsp/denormal.h>
 
 #define NP OMX_SUBOCT_PARAM_COUNT
 /* 1 when the face takes a sidechain key. */

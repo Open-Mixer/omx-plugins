@@ -31,9 +31,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <omx-clap-host/clap_meters.h>
-#include <omxdsp/omx_fastmath.h>
-#include <omxdsp/omxdsp_definitions.h>
+#include <omx-clap/meters.h>
+#include <omx-dsp/fastmath.h>
+#include <omx-dsp/definitions.h>
 
 #include "clap/entry.h"
 #include "clap/factory/plugin-factory.h"

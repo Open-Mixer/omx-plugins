@@ -4,13 +4,13 @@
 /*
  * omx_rotary_clap.c — the CLAP face of omx-rotary: lib/omx_clap_face.c, the face every plugin shares, over
  * this plugin's descriptor. Every number comes from generated/omx_rotary_params.h (tools/gen.mjs, from
- * omx-rotary.decl.json); the DSP is omx-dsp's rotary kernel, reached through omx_rotary_core.h's vtable.
+ * omx-rotary.decl.json); the DSP is omx-dsp's rotary kernel, reached through rotary_core.h's vtable.
  */
-#include "omx_clap_face.h"
+#include <omx-plugins/clap_face.h>
 
 /* The generated table FIRST: its guard is omx-dsp's own, so the instance header reads this table. */
-#include "omx_rotary_params.h"
-#include "omx_rotary_core.h"
+#include "rotary_params.h"
+#include "rotary_core.h"
 
 static const char *G_FEATURES[] = {OMX_ROTARY_CLAP_FEATURES, NULL};
 

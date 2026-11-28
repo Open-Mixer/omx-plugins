@@ -164,9 +164,9 @@ const wobbleControls = (rearms) => ({
 /** A stand-in omx-dsp: the real headers, plus a wobble instance face of the generated shape. */
 function fakeOmxdsp(dst, args = 'float rate_hz, float depth, float mix, int mode') {
   const real = omxdspInclude();
-  if (!real) throw new Error('no omx-dsp headers (pkg-config omxdsp, or OMXDSP_INCLUDE)');
+  if (!real) throw new Error('no omx-dsp headers (pkg-config omx-dsp, or OMXDSP_INCLUDE)');
   if (!existsSync(dst)) cpSync(real, dst, { recursive: true });
-  const fx = join(dst, existsSync(join(dst, 'omxdsp')) ? 'omxdsp' : '', 'fx', 'omx_wobble_instance.h');
+  const fx = join(dst, existsSync(join(dst, 'omx-dsp')) ? 'omx-dsp' : '', 'fx', 'wobble_instance.h');
   writeFileSync(fx, `#ifndef OMX_WOBBLE_INSTANCE_H
 #define OMX_WOBBLE_INSTANCE_H
 #include <stdint.h>
@@ -381,7 +381,7 @@ async function main() {
   };
   const dspName = (() => {
     const inc = realInc;
-    const h = readFileSync(join(inc, 'omxdsp', 'omx_lfo.h'), 'utf8');
+    const h = readFileSync(join(inc, 'omx-dsp', 'lfo.h'), 'utf8');
     return h.match(/static inline \w+ (omx_lfo_[a-z_]+)\s*\(/)[1];
   })();
   const SABOTAGE = [
@@ -569,7 +569,7 @@ async function main() {
   };
   sourceRefused('a kernel omx-contract lacks', 'nosuch', 'omx-contract', 'has no data/kernels/nosuch.json');
   // balance: a contract kernel omx-dsp gives no instance face (delay, chorus and the rest have one now)
-  sourceRefused('a kernel with no instance face', 'balance', 'omx-dsp', 'has no <omxdsp/fx/omx_balance_instance.h>');
+  sourceRefused('a kernel with no instance face', 'balance', 'omx-dsp', 'has no <omx-dsp/fx/omx_balance_instance.h>');
   {
     // A face whose init is handed the rings, the shape the faces had before the generator's: written
     // here, so the arm does not depend on which of omx-dsp's faces still has it.
