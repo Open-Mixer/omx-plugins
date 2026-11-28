@@ -35,7 +35,9 @@
  *
  * Usage: `node tools/gen.mjs [--check] [plugins/<stem> ...]` — `--check` writes nothing and fails on a
  * stale, missing or changed file. Named plugins are generated alone; with none, every plugin and
- * the shared files. No clock and no absolute path reach the output.
+ * the shared files. No clock and no absolute path reach the output. A file is compared by its content
+ * (descriptor.mjs contentOf): a link's provenance version alone, `omx-dsp@<version>`, never makes it stale
+ * nor rewrites it, so a release of omx-dsp with the same values regenerates nothing here.
  */
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -44,7 +46,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { releaseVersion } from './release-version.mjs';
 import { faceBinding } from './instance-face.mjs';
-import { contractFormat, descriptorFile, descriptorOf, descriptorText, isWhole, panelDescription, portGroupsOf, travelUnit, viewOf } from './descriptor.mjs';
+import { contractFormat, descriptorFile, descriptorOf, descriptorText, isWhole, panelDescription, portGroupsOf, sameContent, travelUnit, viewOf } from './descriptor.mjs';
 import { declaredDesignation, lv2Designation, lv2UnitNames, lv2UnitRef, ownLv2Units, ownUnitOf, ownUnitRefusals, standardUnitOf, unitSymbol } from './format-tables.mjs';
 import { DISPLAY_KINDS, DISPLAY_SOURCES, FAMILIES, PLACEMENTS, WIDGETS, pagesOf, panelFingerprint } from './omx-panel.mjs';
 import { contractFingerprint, contractOf, contractVersionOf, faceIds } from './param-contract.mjs';
@@ -1709,7 +1711,9 @@ function main(argv) {
     if (path.endsWith('.ttl') && /inPlaceBroken/.test(text))
       throw new Error(`gen: ${shown} declares lv2:inPlaceBroken; every plugin's oracle proves it runs in place (its in-place arm)`);
     const now = existsSync(path) ? readFileSync(path, 'utf8') : null;
-    if (now === text) return;
+    // the content, not the dependency releases it was read at: a file whose only difference is a link's
+    // provenance version (an omx-dsp release with the same values) is fresh and is left as committed (contentOf)
+    if (sameContent(now, text)) return;
     if (check) {
       console.error(`gen: STALE ${shown} (run \`${how}\`)`);
       stale++;
