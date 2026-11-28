@@ -9,6 +9,16 @@ URL: https://github.com/Open-Mixer/omx-plugins
 
 Source0: %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
 
+# A shipped plugin's bytes are its pin (plugin-qualify keeps a record while they are unchanged), so the package's own
+# version-release never reaches them: no build id seeded with it, no debuginfo name carrying it (each tested for being
+# defined, so undefined, never 0), no package note (.note.package, the NVR in every ELF), and no dwz multifile, which
+# ties every plugin's .gnu_debuglink CRC to every other plugin's debug info (BUILDING.md, "The same sources, the same bytes")
+%undefine _unique_build_ids
+%undefine _unique_debug_names
+%undefine _unique_debug_srcs
+%undefine _package_note_flags
+%global _find_debuginfo_dwz_opts %{nil}
+
 BuildRequires: gcc
 BuildRequires: make
 BuildRequires: pkgconf-pkg-config
