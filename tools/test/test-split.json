@@ -53,7 +53,7 @@
       "core-init-answers",
       "selftest-shards",
       "meter-words",
-      "artifact-retention", "test-no-host-nproc", "release-same-pass", "release-publish-gate", "from-channel", "debt-base",
+      "artifact-retention", "test-no-host-nproc", "release-same-pass", "release-publish-gate", "from-channel", "chain-positions", "debt-base",
       "test-split"
     ],
     "steps": [
