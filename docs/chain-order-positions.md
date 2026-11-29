@@ -4,7 +4,7 @@
 
 Status: draft. Design spec, not built (owner, 2026-11-29: *"we need a way to reorder not depending on tables"*; the
 owner chose per-element positions and asked for the spec first). It replaces `"order": "permutable"` for every
-`binding: chain` plugin, and carries one open ruling point for the owner (section 10). Issue: omx-plugins#262.
+`binding: chain` plugin; its ruling point is RULED (section 10, owner 2026-11-29: B). Issue: omx-plugins#262.
 Cross-reference: omx-panel `docs/panel-layout.md` "Order displays" (omx-panel#317).
 
 ## 1. What is wrong with `order` today
@@ -201,23 +201,18 @@ Each step is one PR in its owner repository, red first.
    presets and the docs, in the way the ruling of section 10 says.
 4. Later: openmixer's processing chain and Zynthian chains (section 7), each its own spec.
 
-## 10. RULING POINT for the owner
+## 10. RULED 2026-11-29: `order` is replaced in the same coordinated change
 
-**Does omx-strip's existing `order` parameter (id 50, `0 .. 119`) stay alongside the positions for one release, or is
-it replaced in the same coordinated change?**
+The question put to the owner: does omx-strip's existing `order` parameter (id 50, `0 .. 119`) stay alongside the
+positions for one release (A), or is it replaced in the same coordinated change (B)?
 
-- **A. Keep `order` for one release.** Hosts and saved shows that set `order` keep working. Two parameters then say
-  one fact, so a combining rule is needed: while every position is at its default, `order`'s row runs; once any
-  position moves, the positions run and the writer of a move also writes `order = 0`. The table stays for one more
-  release (120 rows), and removing `order` afterwards is a second parameter-list change.
-- **B. Replace it in the same coordinated change.** By the append-only rule id 50 stays declared-but-unused (no id
-  moves) and the positions are appended. A saved value of `order` other than 0 is lost unless migrated: the CLAP
-  face's state is `symbol=value` lines, so its state load can translate a retired `order=r` line into the positions
-  once (unranking `r` over the five elements, a function, no table); LV2 hosts and Zynthian snapshots restore by port
-  symbol and drop a symbol the plugin no longer has, so a non-zero `order` there needs a migration in those stores;
-  an automation lane on `order` is lost. The factory presets all hold `order = 0`, so they lose nothing.
+**Ruling (owner, 2026-11-29): B, with no automatic conversion.**
 
-**Recommendation: B**, in one coordinated devel wave, with the CLAP state-load translation and a note in the release
-naming the loss for LV2 and Zynthian shows that set a non-zero `order`. One fact in one parameter set is the house
-rule, the version line is 0.x, and A pays a combining rule now and a second list change later to protect a value
-that no factory preset uses. The owner decides.
+- `order` is replaced in one coordinated devel wave. By the append-only rule id 50 stays declared but unused (no id
+  moves), and the position parameters are appended after every shipped parameter.
+- Nothing converts a saved `order`: no CLAP state-load translation, no migration in a console, LV2 or Zynthian
+  store. A show that set `order` to a value other than 0 comes back in the declared order; the owner migrates their
+  own shows by hand. An automation lane on `order` is lost.
+- The factory presets all hold `order = 0`, the declared order, so they are unaffected.
+
+Option A (both parameters for one release, with a combining rule and a second list change later) is not taken.
