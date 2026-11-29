@@ -974,15 +974,16 @@ static inline float omx_wobble_instance_level_db(const OmxWobbleInstance *s) { r
     for (const p of comp.params.filter((x) => x.ref === 'DETECTOR_TOPOLOGY')) p.values = ['Feedforward', 'Feedback'];
     // each parameter's role, a person's reading (the draft marks every one REVIEW), by the contract control it reads
     for (const el of settled.chain) for (const p of el.params) p.meaning = CHAIN_MEANINGS[p.symbol.slice(el.id.length).replace(/^\d+/, '').toLowerCase()] ?? p.meaning;
-    settled.order = 'permutable';
+    settled.order = 'positions';
     settled.panel = defaultPanel(settled); // the settled elements' parameters, one section each
     const plan = await planChain(settled, csrc, { root: ct, recipe });
     expect(plan.ok, `chain: the settled chain is accepted${plan.ok ? '' : `: ${plan.refusals.map((r) => `${r.field} ${r.reason}`).join('; ')}`}`);
     if (!plan.ok) return;
     const symbols = plan.resolved.map((p) => p.symbol);
     expect(symbols[0] === 'eqOn' && symbols[symbols.indexOf('gateOn') - 1] === 'eq8BandOn' && symbols[symbols.indexOf('gateOn') + 1] === 'gateThresholdDb' &&
-      symbols[symbols.indexOf('compOn') + 1] === 'compThresholdDb' && symbols.at(-1) === 'order' && plan.resolved.at(-1).max === 5,
-      `chain: the flattened list is each element's switch then its parameters, then order over 3! orders (${symbols.length} parameters)`);
+      symbols[symbols.indexOf('compOn') + 1] === 'compThresholdDb' && !symbols.includes('order') &&
+      symbols.slice(-3).join(',') === 'eqPosition,gatePosition,compPosition' && plan.resolved.at(-1).max === 2 && plan.resolved.at(-1).def === 2,
+      `chain: the flattened list is each element's switch then its parameters, then one position per element, 0..2 (${symbols.length} parameters)`);
     const written = writePlugin(plan, { root: ct });
     for (const f of ['Makefile', 'omx_chainproof_core.h', 'omx_chainproof_clap.c', 'omx_chainproof_lv2.c', 'test/chainproof-oracle.c', 'generated/omx_chainproof_params.h'])
       expect(written.includes(`${CP}/${f}`), `chain: the wizard wrote ${CP}/${f}`);

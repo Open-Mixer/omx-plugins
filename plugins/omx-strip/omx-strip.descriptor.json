@@ -1302,11 +1302,9 @@
         "default": 0,
         "scale": "stepped"
       },
-      "group": [
-        "Order"
-      ],
       "meaning": "order",
-      "automatable": true,
+      "hidden": true,
+      "automatable": false,
       "source": {
         "impl": "plugins/omx-strip/omx_strip_clap.c#clap_entry"
       }
@@ -5251,6 +5249,116 @@
           "link": "data/kernels/eq.json#EQ_BAND_ONS",
           "at": "omx-dsp@0.34.6"
         }
+      }
+    },
+    {
+      "id": 192,
+      "symbol": "trimPosition",
+      "name": "Input Position",
+      "kind": "travel",
+      "travel": {
+        "min": 0,
+        "max": 4,
+        "step": 1,
+        "unit": "none",
+        "default": 0,
+        "scale": "stepped"
+      },
+      "group": [
+        "Order"
+      ],
+      "meaning": "position",
+      "automatable": true,
+      "source": {
+        "impl": "plugins/omx-strip/omx_strip_clap.c#clap_entry"
+      }
+    },
+    {
+      "id": 193,
+      "symbol": "filterPosition",
+      "name": "Filters Position",
+      "kind": "travel",
+      "travel": {
+        "min": 0,
+        "max": 4,
+        "step": 1,
+        "unit": "none",
+        "default": 1,
+        "scale": "stepped"
+      },
+      "group": [
+        "Order"
+      ],
+      "meaning": "position",
+      "automatable": true,
+      "source": {
+        "impl": "plugins/omx-strip/omx_strip_clap.c#clap_entry"
+      }
+    },
+    {
+      "id": 194,
+      "symbol": "gatePosition",
+      "name": "Gate Position",
+      "kind": "travel",
+      "travel": {
+        "min": 0,
+        "max": 4,
+        "step": 1,
+        "unit": "none",
+        "default": 2,
+        "scale": "stepped"
+      },
+      "group": [
+        "Order"
+      ],
+      "meaning": "position",
+      "automatable": true,
+      "source": {
+        "impl": "plugins/omx-strip/omx_strip_clap.c#clap_entry"
+      }
+    },
+    {
+      "id": 195,
+      "symbol": "eqPosition",
+      "name": "EQ Position",
+      "kind": "travel",
+      "travel": {
+        "min": 0,
+        "max": 4,
+        "step": 1,
+        "unit": "none",
+        "default": 3,
+        "scale": "stepped"
+      },
+      "group": [
+        "Order"
+      ],
+      "meaning": "position",
+      "automatable": true,
+      "source": {
+        "impl": "plugins/omx-strip/omx_strip_clap.c#clap_entry"
+      }
+    },
+    {
+      "id": 196,
+      "symbol": "compPosition",
+      "name": "Comp Position",
+      "kind": "travel",
+      "travel": {
+        "min": 0,
+        "max": 4,
+        "step": 1,
+        "unit": "none",
+        "default": 4,
+        "scale": "stepped"
+      },
+      "group": [
+        "Order"
+      ],
+      "meaning": "position",
+      "automatable": true,
+      "source": {
+        "impl": "plugins/omx-strip/omx_strip_clap.c#clap_entry"
       }
     }
   ],

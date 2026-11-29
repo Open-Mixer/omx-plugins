@@ -215,7 +215,12 @@ enum {
   OMX_STRIP_PARAM_EQ32_GAIN = 189,
   OMX_STRIP_PARAM_EQ32_Q = 190,
   OMX_STRIP_PARAM_EQ32_ON = 191,
-  OMX_STRIP_PARAM_COUNT = 192
+  OMX_STRIP_PARAM_TRIM_POSITION = 192,
+  OMX_STRIP_PARAM_FILTER_POSITION = 193,
+  OMX_STRIP_PARAM_GATE_POSITION = 194,
+  OMX_STRIP_PARAM_EQ_POSITION = 195,
+  OMX_STRIP_PARAM_COMP_POSITION = 196,
+  OMX_STRIP_PARAM_COUNT = 197
 };
 
 static const omx_plugin_param OMX_STRIP_PARAMS[OMX_STRIP_PARAM_COUNT] = {
@@ -269,7 +274,7 @@ static const omx_plugin_param OMX_STRIP_PARAMS[OMX_STRIP_PARAM_COUNT] = {
   { "compKind", "Comp Kind", "", 0.0f, 1.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER | OMX_PLUGIN_PARAM_CHOICE },
   { "compMix", "Comp Mix", "%", 0.0f, 100.0f, 100.0f, OMX_PLUGIN_PARAM_INTEGER },
   { "compDetectorOversampling", "Comp Detector Oversampling", "", 0.0f, 2.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER | OMX_PLUGIN_PARAM_CHOICE },
-  { "order", "Order", "", 0.0f, 119.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER },
+  { "order", "Order", "", 0.0f, 119.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER | OMX_PLUGIN_PARAM_UNUSED },
   { "eqBands", "EQ Bands", "", 1.0f, 32.0f, 4.0f, OMX_PLUGIN_PARAM_INTEGER },
   { "eq5Type", "EQ 5 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER | OMX_PLUGIN_PARAM_CHOICE },
   { "eq5Freq", "EQ 5 Freq", "Hz", 20.0f, 20000.0f, 50.0f, OMX_PLUGIN_PARAM_INTEGER },
@@ -411,6 +416,11 @@ static const omx_plugin_param OMX_STRIP_PARAMS[OMX_STRIP_PARAM_COUNT] = {
   { "eq32Gain", "EQ 32 Gain", "dB", -15.0f, 15.0f, 0.0f, 0u },
   { "eq32Q", "EQ 32 Q", "", 0.3f, 116.0f, 1.0f, 0u },
   { "eq32On", "EQ 32", "", 0.0f, 1.0f, 0.0f, OMX_PLUGIN_PARAM_TOGGLE },
+  { "trimPosition", "Input Position", "", 0.0f, 4.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER },
+  { "filterPosition", "Filters Position", "", 0.0f, 4.0f, 1.0f, OMX_PLUGIN_PARAM_INTEGER },
+  { "gatePosition", "Gate Position", "", 0.0f, 4.0f, 2.0f, OMX_PLUGIN_PARAM_INTEGER },
+  { "eqPosition", "EQ Position", "", 0.0f, 4.0f, 3.0f, OMX_PLUGIN_PARAM_INTEGER },
+  { "compPosition", "Comp Position", "", 0.0f, 4.0f, 4.0f, OMX_PLUGIN_PARAM_INTEGER },
 };
 
 /* Each parameter's CLAP module (clap_param_info.module): its descriptor control's group as a module path, "" for a
@@ -466,7 +476,7 @@ static const char *const OMX_STRIP_PARAM_MODULES[OMX_STRIP_PARAM_COUNT] = {
   "Comp",
   "Comp",
   "Comp",
-  "Order",
+  "",
   "EQ",
   "EQ/EQ 5",
   "EQ/EQ 5",
@@ -608,6 +618,11 @@ static const char *const OMX_STRIP_PARAM_MODULES[OMX_STRIP_PARAM_COUNT] = {
   "EQ/EQ 32",
   "EQ/EQ 32",
   "EQ/EQ 32",
+  "Order",
+  "Order",
+  "Order",
+  "Order",
+  "Order",
 };
 
 /* Each parameter's value texts, one per whole step from its min: a choice's labels (OMX_PLUGIN_PARAM_CHOICE), what the
@@ -835,6 +850,11 @@ static const char *const *const OMX_STRIP_PARAM_LABELS[OMX_STRIP_PARAM_COUNT] = 
   NULL,
   NULL,
   OMX_STRIP_PARAM_EQ32_TYPE_LABELS,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
   NULL,
   NULL,
   NULL,
@@ -1418,6 +1438,21 @@ static const char *const *const OMX_STRIP_PARAM_LABELS[OMX_STRIP_PARAM_COUNT] = 
 #define OMX_STRIP_PARAM_EQ32_ON_MIN 0.0f
 #define OMX_STRIP_PARAM_EQ32_ON_MAX 1.0f
 #define OMX_STRIP_PARAM_EQ32_ON_DEFAULT 0.0f
+#define OMX_STRIP_PARAM_TRIM_POSITION_MIN 0.0f
+#define OMX_STRIP_PARAM_TRIM_POSITION_MAX 4.0f
+#define OMX_STRIP_PARAM_TRIM_POSITION_DEFAULT 0.0f
+#define OMX_STRIP_PARAM_FILTER_POSITION_MIN 0.0f
+#define OMX_STRIP_PARAM_FILTER_POSITION_MAX 4.0f
+#define OMX_STRIP_PARAM_FILTER_POSITION_DEFAULT 1.0f
+#define OMX_STRIP_PARAM_GATE_POSITION_MIN 0.0f
+#define OMX_STRIP_PARAM_GATE_POSITION_MAX 4.0f
+#define OMX_STRIP_PARAM_GATE_POSITION_DEFAULT 2.0f
+#define OMX_STRIP_PARAM_EQ_POSITION_MIN 0.0f
+#define OMX_STRIP_PARAM_EQ_POSITION_MAX 4.0f
+#define OMX_STRIP_PARAM_EQ_POSITION_DEFAULT 3.0f
+#define OMX_STRIP_PARAM_COMP_POSITION_MIN 0.0f
+#define OMX_STRIP_PARAM_COMP_POSITION_MAX 4.0f
+#define OMX_STRIP_PARAM_COMP_POSITION_DEFAULT 4.0f
 
 /* The eq element's band count, read from the values the faces resolve: the word rounded into its travel, a
  * non-finite word its default. Its bands from this one on are passed switched off: out of the face's bank. */
@@ -1437,13 +1472,13 @@ static inline uint32_t omx_strip_eq_band_count(const float *values) {
 #define OMX_STRIP_CLAP_FEATURES "audio-effect", "mixing", "stereo"
 #define OMX_STRIP_LV2_URI "urn:openmixer:strip"
 /* org.openmixer.declaration/1: the declaration's plain description and the digest of its parameters. */
-#define OMX_STRIP_DECL_SOURCE "omx strip: Input 0 to 1, Trim -24 to 24 dB, Filters 0 to 1, HPF 0 to 1, HPF Freq 20 to 1000 Hz, HPF Slope 12 to 24 dB/oct, LPF 0 to 1, LPF Freq 1000 to 20000 Hz, LPF Slope 12 to 24 dB/oct, Gate 0 to 1, Gate Threshold -80 to 0 dB, Gate Ratio 1 to 100, Gate Range -90 to 0 dB, Gate Attack 0 to 500 ms, Gate Release 0 to 5000 ms, Gate Knee Start -80 to 0 dB, Gate Knee End -80 to 0 dB, Gate Hold 0 to 2000 ms, Gate Hysteresis 0 to 24 dB, EQ 0 to 1, EQ 1 Type 0 to 5, EQ 1 Freq 20 to 20000 Hz, EQ 1 Gain -15 to 15 dB, EQ 1 Q 0.3 to 116, EQ 1 0 to 1, EQ 2 Type 0 to 5, EQ 2 Freq 20 to 20000 Hz, EQ 2 Gain -15 to 15 dB, EQ 2 Q 0.3 to 116, EQ 2 0 to 1, EQ 3 Type 0 to 5, EQ 3 Freq 20 to 20000 Hz, EQ 3 Gain -15 to 15 dB, EQ 3 Q 0.3 to 116, EQ 3 0 to 1, EQ 4 Type 0 to 5, EQ 4 Freq 20 to 20000 Hz, EQ 4 Gain -15 to 15 dB, EQ 4 Q 0.3 to 116, EQ 4 0 to 1, Comp 0 to 1, Comp Threshold -60 to 0 dB, Comp Ratio 1 to 20, Comp Knee 0 to 24 dB, Comp Attack 0.1 to 100 ms, Comp Release 5 to 3000 ms, Comp Makeup 0 to 24 dB, Comp Kind 0 to 1, Comp Mix 0 to 100 %, Comp Detector Oversampling 0 to 2, Order 0 to 119, EQ Bands 1 to 32, EQ 5 Type 0 to 5, EQ 5 Freq 20 to 20000 Hz, EQ 5 Gain -15 to 15 dB, EQ 5 Q 0.3 to 116, EQ 5 0 to 1, EQ 6 Type 0 to 5, EQ 6 Freq 20 to 20000 Hz, EQ 6 Gain -15 to 15 dB, EQ 6 Q 0.3 to 116, EQ 6 0 to 1, EQ 7 Type 0 to 5, EQ 7 Freq 20 to 20000 Hz, EQ 7 Gain -15 to 15 dB, EQ 7 Q 0.3 to 116, EQ 7 0 to 1, EQ 8 Type 0 to 5, EQ 8 Freq 20 to 20000 Hz, EQ 8 Gain -15 to 15 dB, EQ 8 Q 0.3 to 116, EQ 8 0 to 1, EQ 9 Type 0 to 5, EQ 9 Freq 20 to 20000 Hz, EQ 9 Gain -15 to 15 dB, EQ 9 Q 0.3 to 116, EQ 9 0 to 1, EQ 10 Type 0 to 5, EQ 10 Freq 20 to 20000 Hz, EQ 10 Gain -15 to 15 dB, EQ 10 Q 0.3 to 116, EQ 10 0 to 1, EQ 11 Type 0 to 5, EQ 11 Freq 20 to 20000 Hz, EQ 11 Gain -15 to 15 dB, EQ 11 Q 0.3 to 116, EQ 11 0 to 1, EQ 12 Type 0 to 5, EQ 12 Freq 20 to 20000 Hz, EQ 12 Gain -15 to 15 dB, EQ 12 Q 0.3 to 116, EQ 12 0 to 1, EQ 13 Type 0 to 5, EQ 13 Freq 20 to 20000 Hz, EQ 13 Gain -15 to 15 dB, EQ 13 Q 0.3 to 116, EQ 13 0 to 1, EQ 14 Type 0 to 5, EQ 14 Freq 20 to 20000 Hz, EQ 14 Gain -15 to 15 dB, EQ 14 Q 0.3 to 116, EQ 14 0 to 1, EQ 15 Type 0 to 5, EQ 15 Freq 20 to 20000 Hz, EQ 15 Gain -15 to 15 dB, EQ 15 Q 0.3 to 116, EQ 15 0 to 1, EQ 16 Type 0 to 5, EQ 16 Freq 20 to 20000 Hz, EQ 16 Gain -15 to 15 dB, EQ 16 Q 0.3 to 116, EQ 16 0 to 1, EQ 17 Type 0 to 5, EQ 17 Freq 20 to 20000 Hz, EQ 17 Gain -15 to 15 dB, EQ 17 Q 0.3 to 116, EQ 17 0 to 1, EQ 18 Type 0 to 5, EQ 18 Freq 20 to 20000 Hz, EQ 18 Gain -15 to 15 dB, EQ 18 Q 0.3 to 116, EQ 18 0 to 1, EQ 19 Type 0 to 5, EQ 19 Freq 20 to 20000 Hz, EQ 19 Gain -15 to 15 dB, EQ 19 Q 0.3 to 116, EQ 19 0 to 1, EQ 20 Type 0 to 5, EQ 20 Freq 20 to 20000 Hz, EQ 20 Gain -15 to 15 dB, EQ 20 Q 0.3 to 116, EQ 20 0 to 1, EQ 21 Type 0 to 5, EQ 21 Freq 20 to 20000 Hz, EQ 21 Gain -15 to 15 dB, EQ 21 Q 0.3 to 116, EQ 21 0 to 1, EQ 22 Type 0 to 5, EQ 22 Freq 20 to 20000 Hz, EQ 22 Gain -15 to 15 dB, EQ 22 Q 0.3 to 116, EQ 22 0 to 1, EQ 23 Type 0 to 5, EQ 23 Freq 20 to 20000 Hz, EQ 23 Gain -15 to 15 dB, EQ 23 Q 0.3 to 116, EQ 23 0 to 1, EQ 24 Type 0 to 5, EQ 24 Freq 20 to 20000 Hz, EQ 24 Gain -15 to 15 dB, EQ 24 Q 0.3 to 116, EQ 24 0 to 1, EQ 25 Type 0 to 5, EQ 25 Freq 20 to 20000 Hz, EQ 25 Gain -15 to 15 dB, EQ 25 Q 0.3 to 116, EQ 25 0 to 1, EQ 26 Type 0 to 5, EQ 26 Freq 20 to 20000 Hz, EQ 26 Gain -15 to 15 dB, EQ 26 Q 0.3 to 116, EQ 26 0 to 1, EQ 27 Type 0 to 5, EQ 27 Freq 20 to 20000 Hz, EQ 27 Gain -15 to 15 dB, EQ 27 Q 0.3 to 116, EQ 27 0 to 1, EQ 28 Type 0 to 5, EQ 28 Freq 20 to 20000 Hz, EQ 28 Gain -15 to 15 dB, EQ 28 Q 0.3 to 116, EQ 28 0 to 1, EQ 29 Type 0 to 5, EQ 29 Freq 20 to 20000 Hz, EQ 29 Gain -15 to 15 dB, EQ 29 Q 0.3 to 116, EQ 29 0 to 1, EQ 30 Type 0 to 5, EQ 30 Freq 20 to 20000 Hz, EQ 30 Gain -15 to 15 dB, EQ 30 Q 0.3 to 116, EQ 30 0 to 1, EQ 31 Type 0 to 5, EQ 31 Freq 20 to 20000 Hz, EQ 31 Gain -15 to 15 dB, EQ 31 Q 0.3 to 116, EQ 31 0 to 1, EQ 32 Type 0 to 5, EQ 32 Freq 20 to 20000 Hz, EQ 32 Gain -15 to 15 dB, EQ 32 Q 0.3 to 116, EQ 32 0 to 1"
-#define OMX_STRIP_DECL_DIGEST "9b8186549c1de6c26b8a32927251e7d443a401534cccc47a6d11ae86be2e8145"
+#define OMX_STRIP_DECL_SOURCE "omx strip: Input 0 to 1, Trim -24 to 24 dB, Filters 0 to 1, HPF 0 to 1, HPF Freq 20 to 1000 Hz, HPF Slope 12 to 24 dB/oct, LPF 0 to 1, LPF Freq 1000 to 20000 Hz, LPF Slope 12 to 24 dB/oct, Gate 0 to 1, Gate Threshold -80 to 0 dB, Gate Ratio 1 to 100, Gate Range -90 to 0 dB, Gate Attack 0 to 500 ms, Gate Release 0 to 5000 ms, Gate Knee Start -80 to 0 dB, Gate Knee End -80 to 0 dB, Gate Hold 0 to 2000 ms, Gate Hysteresis 0 to 24 dB, EQ 0 to 1, EQ 1 Type 0 to 5, EQ 1 Freq 20 to 20000 Hz, EQ 1 Gain -15 to 15 dB, EQ 1 Q 0.3 to 116, EQ 1 0 to 1, EQ 2 Type 0 to 5, EQ 2 Freq 20 to 20000 Hz, EQ 2 Gain -15 to 15 dB, EQ 2 Q 0.3 to 116, EQ 2 0 to 1, EQ 3 Type 0 to 5, EQ 3 Freq 20 to 20000 Hz, EQ 3 Gain -15 to 15 dB, EQ 3 Q 0.3 to 116, EQ 3 0 to 1, EQ 4 Type 0 to 5, EQ 4 Freq 20 to 20000 Hz, EQ 4 Gain -15 to 15 dB, EQ 4 Q 0.3 to 116, EQ 4 0 to 1, Comp 0 to 1, Comp Threshold -60 to 0 dB, Comp Ratio 1 to 20, Comp Knee 0 to 24 dB, Comp Attack 0.1 to 100 ms, Comp Release 5 to 3000 ms, Comp Makeup 0 to 24 dB, Comp Kind 0 to 1, Comp Mix 0 to 100 %, Comp Detector Oversampling 0 to 2, Order 0 to 119, EQ Bands 1 to 32, EQ 5 Type 0 to 5, EQ 5 Freq 20 to 20000 Hz, EQ 5 Gain -15 to 15 dB, EQ 5 Q 0.3 to 116, EQ 5 0 to 1, EQ 6 Type 0 to 5, EQ 6 Freq 20 to 20000 Hz, EQ 6 Gain -15 to 15 dB, EQ 6 Q 0.3 to 116, EQ 6 0 to 1, EQ 7 Type 0 to 5, EQ 7 Freq 20 to 20000 Hz, EQ 7 Gain -15 to 15 dB, EQ 7 Q 0.3 to 116, EQ 7 0 to 1, EQ 8 Type 0 to 5, EQ 8 Freq 20 to 20000 Hz, EQ 8 Gain -15 to 15 dB, EQ 8 Q 0.3 to 116, EQ 8 0 to 1, EQ 9 Type 0 to 5, EQ 9 Freq 20 to 20000 Hz, EQ 9 Gain -15 to 15 dB, EQ 9 Q 0.3 to 116, EQ 9 0 to 1, EQ 10 Type 0 to 5, EQ 10 Freq 20 to 20000 Hz, EQ 10 Gain -15 to 15 dB, EQ 10 Q 0.3 to 116, EQ 10 0 to 1, EQ 11 Type 0 to 5, EQ 11 Freq 20 to 20000 Hz, EQ 11 Gain -15 to 15 dB, EQ 11 Q 0.3 to 116, EQ 11 0 to 1, EQ 12 Type 0 to 5, EQ 12 Freq 20 to 20000 Hz, EQ 12 Gain -15 to 15 dB, EQ 12 Q 0.3 to 116, EQ 12 0 to 1, EQ 13 Type 0 to 5, EQ 13 Freq 20 to 20000 Hz, EQ 13 Gain -15 to 15 dB, EQ 13 Q 0.3 to 116, EQ 13 0 to 1, EQ 14 Type 0 to 5, EQ 14 Freq 20 to 20000 Hz, EQ 14 Gain -15 to 15 dB, EQ 14 Q 0.3 to 116, EQ 14 0 to 1, EQ 15 Type 0 to 5, EQ 15 Freq 20 to 20000 Hz, EQ 15 Gain -15 to 15 dB, EQ 15 Q 0.3 to 116, EQ 15 0 to 1, EQ 16 Type 0 to 5, EQ 16 Freq 20 to 20000 Hz, EQ 16 Gain -15 to 15 dB, EQ 16 Q 0.3 to 116, EQ 16 0 to 1, EQ 17 Type 0 to 5, EQ 17 Freq 20 to 20000 Hz, EQ 17 Gain -15 to 15 dB, EQ 17 Q 0.3 to 116, EQ 17 0 to 1, EQ 18 Type 0 to 5, EQ 18 Freq 20 to 20000 Hz, EQ 18 Gain -15 to 15 dB, EQ 18 Q 0.3 to 116, EQ 18 0 to 1, EQ 19 Type 0 to 5, EQ 19 Freq 20 to 20000 Hz, EQ 19 Gain -15 to 15 dB, EQ 19 Q 0.3 to 116, EQ 19 0 to 1, EQ 20 Type 0 to 5, EQ 20 Freq 20 to 20000 Hz, EQ 20 Gain -15 to 15 dB, EQ 20 Q 0.3 to 116, EQ 20 0 to 1, EQ 21 Type 0 to 5, EQ 21 Freq 20 to 20000 Hz, EQ 21 Gain -15 to 15 dB, EQ 21 Q 0.3 to 116, EQ 21 0 to 1, EQ 22 Type 0 to 5, EQ 22 Freq 20 to 20000 Hz, EQ 22 Gain -15 to 15 dB, EQ 22 Q 0.3 to 116, EQ 22 0 to 1, EQ 23 Type 0 to 5, EQ 23 Freq 20 to 20000 Hz, EQ 23 Gain -15 to 15 dB, EQ 23 Q 0.3 to 116, EQ 23 0 to 1, EQ 24 Type 0 to 5, EQ 24 Freq 20 to 20000 Hz, EQ 24 Gain -15 to 15 dB, EQ 24 Q 0.3 to 116, EQ 24 0 to 1, EQ 25 Type 0 to 5, EQ 25 Freq 20 to 20000 Hz, EQ 25 Gain -15 to 15 dB, EQ 25 Q 0.3 to 116, EQ 25 0 to 1, EQ 26 Type 0 to 5, EQ 26 Freq 20 to 20000 Hz, EQ 26 Gain -15 to 15 dB, EQ 26 Q 0.3 to 116, EQ 26 0 to 1, EQ 27 Type 0 to 5, EQ 27 Freq 20 to 20000 Hz, EQ 27 Gain -15 to 15 dB, EQ 27 Q 0.3 to 116, EQ 27 0 to 1, EQ 28 Type 0 to 5, EQ 28 Freq 20 to 20000 Hz, EQ 28 Gain -15 to 15 dB, EQ 28 Q 0.3 to 116, EQ 28 0 to 1, EQ 29 Type 0 to 5, EQ 29 Freq 20 to 20000 Hz, EQ 29 Gain -15 to 15 dB, EQ 29 Q 0.3 to 116, EQ 29 0 to 1, EQ 30 Type 0 to 5, EQ 30 Freq 20 to 20000 Hz, EQ 30 Gain -15 to 15 dB, EQ 30 Q 0.3 to 116, EQ 30 0 to 1, EQ 31 Type 0 to 5, EQ 31 Freq 20 to 20000 Hz, EQ 31 Gain -15 to 15 dB, EQ 31 Q 0.3 to 116, EQ 31 0 to 1, EQ 32 Type 0 to 5, EQ 32 Freq 20 to 20000 Hz, EQ 32 Gain -15 to 15 dB, EQ 32 Q 0.3 to 116, EQ 32 0 to 1, Input Position 0 to 4, Filters Position 0 to 4, Gate Position 0 to 4, EQ Position 0 to 4, Comp Position 0 to 4"
+#define OMX_STRIP_DECL_DIGEST "4a92f1eb3a61f1d3f2677fe47a559b00eef07291dba02d633d3c2bad483b6496"
 
 /* org.openmixer.param-contract/1 (tools/param-contract.mjs): each parameter's unit, scale and step, in
  * id order; the host's bypass, CLAP id OMX_PLUGIN_FACE_BYPASS_CLAP_ID (contract/plugin-face.json), is the face's. */
-#define OMX_STRIP_PARAM_CONTRACT_VERSION 5u
-#define OMX_STRIP_PARAM_CONTRACT_FINGERPRINT "aa5ac28a16cdd7688801f69228f0f50d71939426ffebd8811b9b7dd4368da8d3"
+#define OMX_STRIP_PARAM_CONTRACT_VERSION 6u
+#define OMX_STRIP_PARAM_CONTRACT_FINGERPRINT "f8bdf9dc2a1f3c280cf3c5c57b8df7cba3fe6f10b41c96ad70874c37440bb26e"
 static const struct omx_param_contract_row OMX_STRIP_PARAM_CONTRACT[OMX_STRIP_PARAM_COUNT] = {
   { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* trimOn none */
   { 13u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* trimDb db */
@@ -1637,6 +1672,11 @@ static const struct omx_param_contract_row OMX_STRIP_PARAM_CONTRACT[OMX_STRIP_PA
   { 13u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* eq32Gain db */
   { 0u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* eq32Q none */
   { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* eq32On none */
+  { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* trimPosition none */
+  { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* filterPosition none */
+  { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* gatePosition none */
+  { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* eqPosition none */
+  { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* compPosition none */
 };
 
 /* org.openmixer.resource-hints.draft/0 (omx-contract RESOURCE_HINTS, tools/resource-hints.mjs): the hints the
@@ -1650,7 +1690,7 @@ static const omx_resource_hints_t OMX_STRIP_RESOURCE_HINTS = {
 
 /* org.openmixer.panel-description/1 (tools/panel-description.mjs): the declaration's panel as the rows
  * include/omx_panel_description.h serves, parameter ids the declaration's. Family none. */
-#define OMX_STRIP_PANEL_FINGERPRINT "5e6c841c4cc1dbdc88760e11566c7b6b415ccbd3ce21fb051a0173a98ec7f545"
+#define OMX_STRIP_PANEL_FINGERPRINT "3bccdfdc49868a97a44d0ad656f47380284b410f1926ebab15a12e16ddb5df5d"
 static const struct omx_panel_section_row OMX_STRIP_PANEL_SECTIONS[] = {
   { "trim", "fx.strip.section.trim", "Input" },
   { "filter", "fx.strip.section.filter", "Filters" },
@@ -1851,7 +1891,11 @@ static const struct omx_panel_control_row OMX_STRIP_PANEL_CONTROLS[] = {
   { 47u, 4u, OMX_CLAP_WIDGET_AUTO, "fx.strip.comp_kind", "Comp Kind", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
   { 48u, 4u, OMX_CLAP_WIDGET_KNOB, "fx.strip.comp_mix", "Comp Mix", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
   { 49u, 4u, OMX_CLAP_WIDGET_AUTO, "fx.strip.comp_detector_oversampling", "Comp Detector Oversampling", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
-  { 50u, 5u, OMX_CLAP_WIDGET_KNOB, "fx.strip.order", "Order", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 192u, 5u, OMX_CLAP_WIDGET_KNOB, "fx.strip.trim_position", "Input Position", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 193u, 5u, OMX_CLAP_WIDGET_KNOB, "fx.strip.filter_position", "Filters Position", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 194u, 5u, OMX_CLAP_WIDGET_KNOB, "fx.strip.gate_position", "Gate Position", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 195u, 5u, OMX_CLAP_WIDGET_KNOB, "fx.strip.eq_position", "EQ Position", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 196u, 5u, OMX_CLAP_WIDGET_KNOB, "fx.strip.comp_position", "Comp Position", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
 };
 /* clap.remote-controls/2: the pages of the page rule over the sections, every control's id in its slot; a face blanks the
  * slot of a control its governing values hide (lib/omx_clap_face.c). */
@@ -1895,13 +1939,13 @@ static const struct omx_panel_page_row OMX_STRIP_PANEL_PAGES[] = {
   { "EQ", "EQ: EQ 32", { 187u, 188u, 189u, 190u, 191u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
   { "Comp", "Comp", { 40u, 41u, 42u, 43u, 44u, 45u, 46u, 47u } },
   { "Comp", "Comp 2/2", { 48u, 49u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
-  { "Order", "Order", { 50u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
+  { "Order", "Order", { 192u, 193u, 194u, 195u, 196u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
 };
 #define OMX_STRIP_PANEL_PAGE_COUNT 40u
 static const struct omx_panel_rows OMX_STRIP_PANEL = {
   OMX_STRIP_PANEL_FINGERPRINT, OMX_CLAP_FAMILY_NONE,
   OMX_STRIP_PANEL_SECTIONS, 6u,
-  OMX_STRIP_PANEL_CONTROLS, 192u,
+  OMX_STRIP_PANEL_CONTROLS, 196u,
   NULL, 0u,
   NULL, 0u,
   NULL, 0u,
@@ -1917,7 +1961,7 @@ static const struct omx_panel_rows OMX_STRIP_PANEL = {
 #define OMX_STRIP_LV2_PORT_OUT_R 5u
 #define OMX_STRIP_LV2_PORT_FIRST_PARAM 6u
 /* The meters' output control ports, one per channel in the order their values are published, from here on. */
-#define OMX_STRIP_LV2_PORT_FIRST_METER 198u
-#define OMX_STRIP_LV2_PORT_COUNT 198u
+#define OMX_STRIP_LV2_PORT_FIRST_METER 203u
+#define OMX_STRIP_LV2_PORT_COUNT 203u
 
 #endif /* OMX_STRIP_PARAMS_H */

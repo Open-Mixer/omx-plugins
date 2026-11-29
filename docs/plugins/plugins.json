@@ -3650,7 +3650,7 @@
       "doc": "The OpenMixer console's channel strip in one plugin: input trim, high- and low-pass filters, gate, a parametric EQ of as many bands as its Bands control says, and compressor, in the console's order or any other. No DSP of its own: each stage is omx-dsp's instance face of the console's kernel, called in order.",
       "clapId": "org.openmixer.strip",
       "lv2Uri": "urn:openmixer:strip",
-      "parameters": 192,
+      "parameters": 197,
       "image": "images/panels/omx-strip.png",
       "sections": [
         {
@@ -5401,12 +5401,48 @@
           "label": "Order",
           "controls": [
             {
-              "symbol": "order",
-              "name": "Order",
+              "symbol": "trimPosition",
+              "name": "Input Position",
               "unit": "",
               "min": "0",
-              "max": "119",
+              "max": "4",
               "default": "0",
+              "values": "whole steps"
+            },
+            {
+              "symbol": "filterPosition",
+              "name": "Filters Position",
+              "unit": "",
+              "min": "0",
+              "max": "4",
+              "default": "1",
+              "values": "whole steps"
+            },
+            {
+              "symbol": "gatePosition",
+              "name": "Gate Position",
+              "unit": "",
+              "min": "0",
+              "max": "4",
+              "default": "2",
+              "values": "whole steps"
+            },
+            {
+              "symbol": "eqPosition",
+              "name": "EQ Position",
+              "unit": "",
+              "min": "0",
+              "max": "4",
+              "default": "3",
+              "values": "whole steps"
+            },
+            {
+              "symbol": "compPosition",
+              "name": "Comp Position",
+              "unit": "",
+              "min": "0",
+              "max": "4",
+              "default": "4",
               "values": "whole steps"
             }
           ]

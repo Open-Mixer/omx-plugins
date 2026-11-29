@@ -275,8 +275,10 @@ export const CHECKERS = {
       if (o.clapId && o.clapId === facts.clapId) errs.push(`/clap/id: '${facts.clapId}' is also ${other}'s`);
       if (o.uri && o.uri === facts.uri) errs.push(`/lv2/uri: '${facts.uri}' is also ${other}'s`);
     }
-    // a chain's generated switches, `order` and band counts are parameters too
-    const generated = [...(facts.decl.chain ?? []).flatMap((el) => [`${el.id}On`, ...(el.bandCount ? [el.bandCount.symbol] : [])]), ...(facts.decl.order === 'permutable' ? ['order'] : [])];
+    // a chain's generated switches, band counts, positions and unused `order` slot are parameters too
+    // (docs/chain-order-positions.md: tools/gen.mjs positionSymbols, read here without the generator)
+    const positions = facts.decl.order === 'positions' ? (facts.decl.chain ?? []).filter((el) => el.reorderable !== false).map((el) => `${el.id}Position`) : [];
+    const generated = [...(facts.decl.chain ?? []).flatMap((el) => [`${el.id}On`, ...(el.bandCount ? [el.bandCount.symbol] : [])]), ...positions, ...(facts.decl.unused ?? [])];
     const symbols = new Set([...declParams(facts.decl).map((p) => p.symbol), ...generated]);
     errs.push(...panelErrors(schema, facts.decl, symbols));
     errs.push(...consoleErrors(facts.decl, symbols));

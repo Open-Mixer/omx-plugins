@@ -593,7 +593,7 @@ async function chainMain(kernels, { root, recipe, stem, declPath, argv, opt }) {
     for (const n of draft.notes) console.log(`note: ${n}`);
     console.log('settle each mark, then run the same command again:');
     for (const m of reviewMarks(draft.decl)) console.log(`  [ ] ${m}`);
-    console.log('  [ ] review each parameter\'s name; add "order": "permutable", "summary", "manual", "panel" or "console" where wanted');
+    console.log('  [ ] review each parameter\'s name; add "order": "positions", "summary", "manual", "panel" or "console" where wanted');
     return;
   }
   const plan = await planChain(JSON.parse(readFileSync(declPath, 'utf8')), src, { root, recipe });

@@ -330,6 +330,16 @@ static int live(const char *path) {
   for (uint32_t i = 0; i < n; i++) {
     if (info[i].flags & CLAP_PARAM_IS_BYPASS) continue;
     checked++;
+    if (info[i].flags & CLAP_PARAM_IS_HIDDEN) {
+      /* a hidden parameter is one the plugin declared and no longer reads (docs/chain-order-positions.md): the
+       * inverse arm, it must leave the output byte-identical in every setting */
+      int moved = 0;
+      for (int setting = 0; setting < 5 && moved == 0; setting++) moved = moves(path, info, n, i, setting, 0, 0.0);
+      if (moved < 0) return 1;
+      if (moved) printf("FAIL live %s: hidden (declared but unused), yet %g moves the output\n", info[i].name, far_of(&info[i])), fails++;
+      else printf("PASS live %s: hidden (declared but unused), the output byte-identical in every setting\n", info[i].name);
+      continue;
+    }
     int setting = 0, r = 0;
     for (; setting < 5; setting++) {
       r = moves(path, info, n, i, setting, 0, 0.0);
