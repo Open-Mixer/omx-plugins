@@ -18,7 +18,10 @@
 #                                                          each go red; the plain build passes
 # Scratch lives under build/tmp/reproducible, removed on success. `make reproducible`; CI runs it beside `make test`.
 set -euo pipefail
-ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+# the physical path (pwd -P): make -C resolves each build's directory, so the compiler's working directory (DW_AT_comp_dir)
+# never carries a symlink; a logical ROOT (/home -> /var/home, a symlinked checkout) gave the self-test's map a prefix the
+# compiler never sees, and the planted build directory read 0 where it wants 1
+ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)
 SCRATCH=$ROOT/build/tmp/reproducible
 J=${J:-${OMX_JOBS:-2}}
 
