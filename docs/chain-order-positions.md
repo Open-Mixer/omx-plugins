@@ -158,6 +158,8 @@ omx-panel owns the display vocabulary (`PANEL_DISPLAY_KINDS` in its `contract.d/
   surface reorders without a touch screen.
 - **Every renderer.** The console draws it with omx-panel's renderer (its WebAssembly build in the browser), and
   Zynthian draws it with Tk and PIL from the same panel description, as it draws the other displays.
+- **Its axis.** Every display carries a `PANEL_DISPLAY_AXES` word and an order display has no value axis: omx-panel
+  gains a word for it or exempts the kind by name, decided with step 2 (section 9).
 - **A host without the display** shows the positions as plain stepped sliders, and every value it can set is still
   a valid order: the display is a convenience, never the only way in.
 
