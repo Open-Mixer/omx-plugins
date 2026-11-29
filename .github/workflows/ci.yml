@@ -210,7 +210,12 @@ jobs:
         id: handback-reproducible
         run: |
           set -euo pipefail
-          CFLAGS="$(rpm --eval '%{build_cflags}')" LDFLAGS="$(rpm --eval '%{build_ldflags}')" make reproducible
+          # the build flags are redhat-rpm-config's macros: without it rpm --eval hands back the macro's own text, and ld
+          # read "%{build_ldflags}" as a file (run 46204718396, every self-test build exit 2). dnf only when it is missing
+          rpm -q redhat-rpm-config >/dev/null || dnf install -y --setopt=install_weak_deps=False redhat-rpm-config
+          cflags=$(rpm --eval '%{build_cflags}') ldflags=$(rpm --eval '%{build_ldflags}')
+          case "$cflags $ldflags" in *'%{'*) echo "::error::the RPM build flags did not expand: $cflags $ldflags"; exit 1 ;; esac
+          CFLAGS="$cflags" LDFLAGS="$ldflags" make reproducible
 
   # the catalogs' gaps fill themselves on the organisation's own pool, where the router answers (owner ruling
   # 2026-11-20): dispatched on a lane branch that heads one open pull request of this repository, the shared workflow
