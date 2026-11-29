@@ -23,7 +23,9 @@ DSP_CFLAGS := $(shell $(PKG_CONFIG) --cflags omxdsp 2>/dev/null)
 CC      ?= cc
 CFLAGS  ?= -O2 -g
 WARN    := -std=gnu11 -Wall -Wextra -Werror
-PLUGIN  := -fPIC -shared -Wl,-z,defs -fvisibility=hidden -I$(GEN)
+# the tree's own path never reaches the binary (debug info, __FILE__): one plugin built from the same sources is the
+# same bytes wherever it was built, so its SHA-256 (its qualification pin) moves only when it does (tools/test/reproducible-check.sh)
+PLUGIN  := -fPIC -shared -Wl,-z,defs -fvisibility=hidden -ffile-prefix-map=$(ROOT)=. -I$(GEN)
 
 all: $(B)/$(NAME).clap
 

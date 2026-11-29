@@ -304,6 +304,22 @@ export function descriptorOf(d) {
 /** The descriptor file's text: what `node tools/gen.mjs` writes and `--check` holds equal. */
 export const descriptorText = (d) => `${JSON.stringify(descriptorOf(d).descriptor, null, 2)}\n`;
 
+/** A link's provenance stamp, `"at": "<package>@<version>"`, its package kept and its version taken (contentOf). */
+const AT_VERSION = /("at": "[a-z][a-z0-9]*(?:-[a-z0-9]+)*)@[A-Za-z0-9._+-]+"/g;
+
+/**
+ * A generated file's content: its text with every link's provenance version left out, `"at": "<package>@<version>"`
+ * read as `"at": "<package>@"`. The version is only the release of the link's owner the value was read at (atOf
+ * above); a release of omx-dsp (or of any owner) that leaves every linked value as it was changes nothing a plugin is
+ * made of, so the generator keeps the file as committed, stamped with the release it was last really generated at,
+ * and `--check` holds it fresh. The package is kept: a link that moves to another owner is a change of content, and so
+ * is every other byte.
+ */
+export const contentOf = (text) => text.replace(AT_VERSION, '$1@"');
+
+/** Whether two texts of a generated file say the same (contentOf); null, a missing file, is never the same. */
+export const sameContent = (a, b) => a === b || (a !== null && b !== null && contentOf(a) === contentOf(b));
+
 /**
  * The description of declaration `d` (as tools/gen.mjs loads it): its descriptor laid out by omx-panel under its
  * declared panel. Every table in published order, each parameter by its symbol and its declared id.

@@ -1,13 +1,23 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 Name: omx-plugins
-Version: 0.22.4
+Version: 0.22.5
 Release: 1%{?dist}
 License: GPL-3.0-or-later
 Summary: The OpenMixer console's delay, drive, EQ, channel strip, keyed gate and effects, as plugins for your DAW
 URL: https://github.com/Open-Mixer/omx-plugins
 
 Source0: %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
+
+# A shipped plugin's bytes are its pin (plugin-qualify keeps a record while they are unchanged), so the package's own
+# version-release never reaches them: no build id seeded with it, no debuginfo name carrying it (each tested for being
+# defined, so undefined, never 0), no package note (.note.package, the NVR in every ELF), and no dwz multifile, which
+# ties every plugin's .gnu_debuglink CRC to every other plugin's debug info (BUILDING.md, "The same sources, the same bytes")
+%undefine _unique_build_ids
+%undefine _unique_debug_names
+%undefine _unique_debug_srcs
+%undefine _package_note_flags
+%global _find_debuginfo_dwz_opts %{nil}
 
 BuildRequires: gcc
 BuildRequires: make
@@ -389,6 +399,18 @@ English source sentence.
 # END langpacks
 
 %changelog
+* Sat Nov 28 2026 Pau Aliagas <linuxnow@gmail.com> - 0.22.5-1
+- the served remote-controls pages are named by omx-panel's labels rule
+  (Gate, Gate 2/3, EQ: EQ 1)
+- ci, release: every add-openmixer step reads the wave's devel channel and
+  its base wave
+- Debian is trixie only
+- gen --check holds a generated file to its content, never to the omx-dsp
+  release its links were read at; an unchanged plugin keeps its files (#256)
+- the plugins build reproducibly: the build directory and the package's
+  version-release never reach a shipped plugin's bytes
+- docs: Open-Mixer and OpenMixer throughout (#244)
+
 * Sat Nov 28 2026 Pau Aliagas <linuxnow@gmail.com> - 0.22.4-1
 - CLAP face: a choice whose points are every whole step is an enumeration,
   its value texts the declared labels; 18 parameter contracts move (#97)

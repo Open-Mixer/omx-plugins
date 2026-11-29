@@ -171,6 +171,25 @@ recipes/                  plugin.recipe.json, the templates tools/gen.mjs writes
 schema/                   plugin.decl.schema.json, the shape of a declaration
 ```
 
+## The same sources, the same bytes
+
+A plugin's qualification pin is the SHA-256 of the files a host loads, and a qualification record applies while they
+are unchanged, so a plugin nobody changed must keep its bytes. No build directory reaches a binary: every face and
+the library are compiled with `-ffile-prefix-map=<tree>=.` (in the Makefiles' own flags, which the distribution's
+`CFLAGS` do not replace). `make reproducible` builds every plugin twice, at two directories of different names and
+depths, and fails on any `.clap` or LV2 bundle file that differs (`tools/test/reproducible-check.sh`, with its
+`--self-test`: a random build id and the build path put back each go red); CI runs it with the RPM's flags. The RPM
+spec seeds no build id with the package's version-release, names no debuginfo file with it, writes no package note
+(`.note.package`, the NVR in every ELF) and runs no dwz multifile,
+which would tie every plugin's `.gnu_debuglink` CRC to every other plugin's debug info; `debian/rules` skips `dh_dwz`
+for the same reason.
+
+What still changes every plugin's bytes at a release is its own version, which today is the package's (`VERSION`,
+stamped into each face by `make release-version`), and a dependency header whose types change the debug info and so
+the build id and the `.gnu_debuglink` CRC even when the code is the same.
+Because the tree's path is mapped to `.`, debugedit finds no source under the build directory, so the
+`-debugsource` package carries none.
+
 ## Changing a plugin
 
 Edit the declaration, run `make -C plugins/<name> gen`, commit the declaration and `generated/`
@@ -230,18 +249,25 @@ metapackage that requires both, `omx-plugins-devel` (the headers, `libomxplugins
 `omxplugins.pc`), `omx-plugins-contract` (noarch; each plugin's descriptor, the param-contract units
 and the manifest in omx-contract's contract directory, which a host and the console read at run time; `omx-plugins` and
 `omx-plugins-devel` require it at their own version) and `omx-plugins-test` (the test instruments, in `/usr/libexec/omx-plugins/test`,
-outside every CLAP search path, for host tests and for measuring them on a console), and runs `make test` in `%check`; `debian/` builds the same packages for bookworm
-and trixie (`omx-plugins-dev`, with the archive in the multiarch directory, and `omx-plugins-contract`,
+outside every CLAP search path, for host tests and for measuring them on a console), and runs `make test` in `%check`; `debian/` builds the same packages for Debian
+trixie (`omx-plugins-dev`, with the archive in the multiarch directory, and `omx-plugins-contract`,
 `Architecture: all`) and runs `make test`
 unless `nocheck` is set. The version lives in three places that CI keeps equal: the top-level
 `Makefile` (`make version`), the spec's `Version:` and the top of `debian/changelog`.
 
-A `v<version>` tag runs `.github/workflows/release.yml`: RPMs for Fedora 44 (x86_64, aarch64)
-and DEBs for bookworm and trixie (amd64, arm64), signed and published into the OpenMixer package
+A `v<version>` tag runs `.github/workflows/release.yml`: RPMs for Fedora 45 (x86_64, aarch64)
+and DEBs for Debian trixie (amd64, arm64), signed and published into the OpenMixer package
 channel and attached to the GitHub release. Beside them goes
 `omx-plugins-zynthian-<version>-arm64.tar.gz`: the files of the trixie arm64 `omx-plugins-lv2` and
 `omx-plugins-clap` packages, repacked by `tools/zynthian-bundle.sh` as `lv2/` and `clap/` directories for
 a Zynthian's plugin directories, after checking every ELF (architecture, glibc no newer than trixie's
 2.41, no library a bare trixie lacks, `clap_entry` in every CLAP) and running every LV2 plugin
-through `lv2bench` on arm64. Pull requests run the same workflow as a dry run that signs and publishes
-nothing; there the tarball is packed and checked from the amd64 build.
+through `lv2bench` on arm64. Publishing is by tagging only: pull requests and a `workflow_dispatch` run the same
+workflow as a dry run that signs and publishes nothing, the qualification and Zynthian artifacts included; there the
+tarball is packed and checked from the amd64 build.
+
+`make install-contract` stamps each descriptor it installs with `integrity { version, commit }`: the package version
+and the source commit of the build (`SOURCE_COMMIT`, the commit the RPM's tarball or the deb's checkout was made from,
+else the tree's HEAD; none refuses the install, `tools/stamp-integrity.mjs`). `tools/integrity-check.sh` reads the
+installed `<contractdir>/omx-plugins/plugins/` and refuses a descriptor that is unstamped or carries another version
+or commit; the package build runs it on every shipped descriptor.

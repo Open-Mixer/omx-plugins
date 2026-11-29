@@ -43,6 +43,13 @@ descriptor words always state it; `node tools/gen.mjs` writes those numbers from
 `node tools/gen.mjs --check` refuses a descriptor whose stated travel, default, unit or choice is not what its
 link resolves to. A number edited by hand is stale, never a declaration.
 
+A link that lies in another package carries that package and the release it was read at, `"at": "omx-dsp@0.34.4"`.
+The release is provenance, not content: `--check` compares a descriptor by what it says with that version left out
+(`contentOf`, tools/descriptor.mjs), and `node tools/gen.mjs` leaves a file whose only difference is that version as it
+is. An omx-dsp release that moves no linked value therefore regenerates nothing here and asks for no omx-plugins
+release; a release that moves a value, or a link that moves to another package, is stale until regenerated
+(`make gen-content`).
+
 ## Where each declaration field goes
 
 | Declaration field | Descriptor word | Or the extra, in `<stem>.decl.json` |
@@ -99,7 +106,7 @@ What the descriptor has no word for, found laying out our panels, and where each
 
 ## The faces, from plugin-hostd's tables read backwards
 
-One vocabulary, two directions (FreeMixer/omx-plugins#210, ruling B). plugin-hostd installs one mapping table per
+One vocabulary, two directions. plugin-hostd installs one mapping table per
 format as a domain of the contract directory, `plugin-hostd/clap` and `plugin-hostd/lv2` (named by their items' prefix,
 `PLUGIN_HOSTD_CLAP_MAP` and `PLUGIN_HOSTD_LV2_MAP`), `<contractdir>/plugin-hostd/<format>/<format>.json`: how each field a
 scan reads becomes a descriptor word. Each item is omx-contract's mapping-table kind, `x-kind: map` (sorting row V19):

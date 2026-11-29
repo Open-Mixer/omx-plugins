@@ -108,7 +108,7 @@ jobs:
       - name: Add the OpenMixer repository
         uses: Open-Mixer/.github/.github/actions/add-openmixer@openmixer-v1
         with:
-          # a pull request into devel, or a dispatch off main, in a wave reads that wave's devel channel above staging (Open-Mixer/.github#329)
+          # a pull request into devel, or a dispatch off main, in a wave reads that wave's devel channel and its base above staging
           devel-channel: ${{ ((startsWith(github.event_name, 'pull_request') && github.base_ref == 'devel') || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')) && vars.OMX_DEVEL_CHANNEL || '' }}
           devel-base: ${{ ((startsWith(github.event_name, 'pull_request') && github.base_ref == 'devel') || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')) && vars.OMX_DEVEL_BASE || '' }}
 
@@ -200,6 +200,23 @@ jobs:
           rpm -q gcc libubsan >/dev/null || dnf install -y --setopt=install_weak_deps=False gcc libubsan
           make meter-ring
 
+      # a plugin's qualification pin is the SHA-256 of its files: an unchanged plugin must keep its bytes, so its record
+      # still applies. Every plugin built twice at two paths with the flags the RPM builds with, and compared
+      - name: The parallel jobs this runner may run
+        uses: Open-Mixer/.github/.github/actions/jobs@openmixer-v1
+        with:
+          max: ${{ vars.OMX_RUNNER_CPUS || '3' }}
+      - name: Every plugin is the same bytes built twice at two paths, and a non-reproducible build goes red
+        id: handback-reproducible
+        run: |
+          set -euo pipefail
+          # the build flags are redhat-rpm-config's macros: without it rpm --eval hands back the macro's own text, and ld
+          # read "%{build_ldflags}" as a file (run 46204718396, every self-test build exit 2). dnf only when it is missing
+          rpm -q redhat-rpm-config >/dev/null || dnf install -y --setopt=install_weak_deps=False redhat-rpm-config
+          cflags=$(rpm --eval '%{build_cflags}') ldflags=$(rpm --eval '%{build_ldflags}')
+          case "$cflags $ldflags" in *'%{'*) echo "::error::the RPM build flags did not expand: $cflags $ldflags"; exit 1 ;; esac
+          CFLAGS="$cflags" LDFLAGS="$ldflags" make reproducible
+
   # the catalogs' gaps fill themselves on the organisation's own pool, where the router answers (owner ruling
   # 2026-11-20): dispatched on a lane branch that heads one open pull request of this repository, the shared workflow
   # makes the missing entries through the router, signs them and pushes them to that branch only. The gate installs the
@@ -251,7 +268,7 @@ jobs:
       - name: Add the OpenMixer repository
         uses: Open-Mixer/.github/.github/actions/add-openmixer@openmixer-v1
         with:
-          # a pull request into devel, or a dispatch off main, in a wave reads that wave's devel channel above staging (Open-Mixer/.github#329)
+          # a pull request into devel, or a dispatch off main, in a wave reads that wave's devel channel and its base above staging
           devel-channel: ${{ ((startsWith(github.event_name, 'pull_request') && github.base_ref == 'devel') || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')) && vars.OMX_DEVEL_CHANNEL || '' }}
           devel-base: ${{ ((startsWith(github.event_name, 'pull_request') && github.base_ref == 'devel') || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')) && vars.OMX_DEVEL_BASE || '' }}
 
@@ -312,7 +329,7 @@ jobs:
       - name: Add the OpenMixer repository
         uses: Open-Mixer/.github/.github/actions/add-openmixer@openmixer-v1
         with:
-          # a pull request into devel, or a dispatch off main, in a wave reads that wave's devel channel above staging (Open-Mixer/.github#329)
+          # a pull request into devel, or a dispatch off main, in a wave reads that wave's devel channel and its base above staging
           devel-channel: ${{ ((startsWith(github.event_name, 'pull_request') && github.base_ref == 'devel') || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')) && vars.OMX_DEVEL_CHANNEL || '' }}
           devel-base: ${{ ((startsWith(github.event_name, 'pull_request') && github.base_ref == 'devel') || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')) && vars.OMX_DEVEL_BASE || '' }}
 
@@ -363,7 +380,7 @@ jobs:
       - name: Add the OpenMixer repository
         uses: Open-Mixer/.github/.github/actions/add-openmixer@openmixer-v1
         with:
-          # a pull request into devel, or a dispatch off main, in a wave reads that wave's devel channel above staging (Open-Mixer/.github#329)
+          # a pull request into devel, or a dispatch off main, in a wave reads that wave's devel channel and its base above staging
           devel-channel: ${{ ((startsWith(github.event_name, 'pull_request') && github.base_ref == 'devel') || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')) && vars.OMX_DEVEL_CHANNEL || '' }}
           devel-base: ${{ ((startsWith(github.event_name, 'pull_request') && github.base_ref == 'devel') || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')) && vars.OMX_DEVEL_BASE || '' }}
 
@@ -516,8 +533,7 @@ jobs:
           retention-days: ${{ (startsWith(github.ref, 'refs/tags/')) && 7 || 2 }}
 
   # The deb job's cells, from the shared check matrix (ruling D25): the quick set while a release wave is open
-  # (OMX_RELEASE_MATRIX=quick: trixie arm64 alone, no amd64 cell), trixie on amd64 and arm64 otherwise (bookworm is dropped
-  # from the matrix, owner 2026-11-27). Each
+  # (OMX_RELEASE_MATRIX=quick: trixie arm64 alone, no amd64 cell), trixie on amd64 and arm64 otherwise. Each
   # cell runs on the runner of its own architecture (arm64 on ubuntu-24.04-arm): a container of one architecture cannot
   # install the packages of another, and the channel's development debs are trixie arm64 only (omx-plugins ci
   # 44594367073: libomxdsp-dev and libomx-clap-dev not installable in the amd64 container; omx-panel ci 44563540081).
@@ -571,7 +587,7 @@ jobs:
       - name: Take build dependencies from the OpenMixer channel
         uses: Open-Mixer/.github/.github/actions/add-openmixer@openmixer-v1
         with:
-          # a pull request into devel, or a dispatch off main, in a wave reads that wave's devel channel above staging (Open-Mixer/.github#329)
+          # a pull request into devel, or a dispatch off main, in a wave reads that wave's devel channel and its base above staging
           devel-channel: ${{ ((startsWith(github.event_name, 'pull_request') && github.base_ref == 'devel') || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')) && vars.OMX_DEVEL_CHANNEL || '' }}
           devel-base: ${{ ((startsWith(github.event_name, 'pull_request') && github.base_ref == 'devel') || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')) && vars.OMX_DEVEL_BASE || '' }}
 
@@ -673,7 +689,7 @@ jobs:
       - name: Add the OpenMixer repository
         uses: Open-Mixer/.github/.github/actions/add-openmixer@openmixer-v1
         with:
-          # a pull request into devel, or a dispatch off main, in a wave reads that wave's devel channel above staging (Open-Mixer/.github#329)
+          # a pull request into devel, or a dispatch off main, in a wave reads that wave's devel channel and its base above staging
           devel-channel: ${{ ((startsWith(github.event_name, 'pull_request') && github.base_ref == 'devel') || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')) && vars.OMX_DEVEL_CHANNEL || '' }}
           devel-base: ${{ ((startsWith(github.event_name, 'pull_request') && github.base_ref == 'devel') || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')) && vars.OMX_DEVEL_BASE || '' }}
 
