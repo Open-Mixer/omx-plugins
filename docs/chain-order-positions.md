@@ -130,6 +130,19 @@ a chain with fewer than two reorderable elements and refuses `reorderable` on a 
 They are **appended**: they take the ids after every parameter the plugin has shipped, by the append-only rule (the
 CLAP id is the parameter index, and the LV2 port index follows it), and `shippedDiff` names them.
 
+**A parameter declared but unused is hidden everywhere and drawn nowhere.** A parameter a plugin no longer reads
+keeps its id and its LV2 port (the append-only rule), and nothing may offer it to a person or an automation lane:
+its descriptor entry says `hidden: true` and `automatable: false` (omx-contract's control words, `docs/descriptors.md`),
+the CLAP face flags it `CLAP_PARAM_IS_HIDDEN` without `CLAP_PARAM_IS_AUTOMATABLE`, the LV2 port carries
+`lv2:portProperty pprops:notOnGUI , pprops:notAutomatic`, and no panel section, page, display, bar, MOD GUI or doc
+control table names it (omx-panel's readers already skip a `hidden` control). The parameters table of
+`docs/plugins/<stem>.md` lists it once, by id, as unused. omx-strip's `order` (id 50) is the first such parameter.
+
+**Where the positions are drawn.** The positions are the controls of the `Order` section, and a panel draws that
+section as the `order` display (section 6), the blocks in place of the old `Order` control; they are not drawn again
+as separate knobs. A surface that draws no display (a host's generic controls, Zynthian's controller pages of four)
+shows them as stepped controls, every value a valid order.
+
 **The generator's job.** `tools/gen.mjs` (a) flattens the position parameters as above; (b) drops `permutations()`,
 `orderRows` and `OMX_<K>_CHAIN_ORDER` from the core template and writes in their place the kept positions, the run
 array and the sort in `resolve`; (c) writes the oracle's reference order by its own computation of the same rule in
@@ -211,8 +224,11 @@ positions for one release (A), or is it replaced in the same coordinated change 
 - `order` is replaced in one coordinated devel wave. By the append-only rule id 50 stays declared but unused (no id
   moves), and the position parameters are appended after every shipped parameter.
 - Nothing converts a saved `order`: no CLAP state-load translation, no migration in a console, LV2 or Zynthian
-  store. A show that set `order` to a value other than 0 comes back in the declared order; the owner migrates their
-  own shows by hand. An automation lane on `order` is lost.
+  store; the owner migrates their own shows by hand should any need it. An automation lane on `order` is lost.
+- No conversion is needed: the owner's shows leave omx-strip at the standard order (`order = 0`), and the positions
+  default to the declared order, which is `order = 0`. A show that set another value would come back in the declared
+  order; there is none to convert.
 - The factory presets all hold `order = 0`, the declared order, so they are unaffected.
+- `order` is hidden everywhere and drawn nowhere (section 5, "A parameter declared but unused").
 
 Option A (both parameters for one release, with a combining rule and a second list change later) is not taken.
