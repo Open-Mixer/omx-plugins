@@ -288,7 +288,9 @@ static clap_process_status g_process(const clap_plugin_t *p, const clap_process_
     key = ak && ak->channel_count > 0 && ak->data32 ? ak->data32[0] : NULL;
   }
   f->core->run(g->core, key, ai->data32[0], ai->data32[1], ao->data32[0], ao->data32[1], pr->frames_count);
-  g_publish(g);
+  /* the applied values move only with the values, so a quiet block publishes nothing: every value and every page's
+   * governor already reads what it held at the last publish */
+  if (dirty) g_publish(g);
   if (f->meter_count) {
     omx_face_meter_readings(f, g->core, bypassed, mv);
     omx_face_meter_levels(f, OMX_FACE_METER_OUT, ao->data32[0], ao->data32[1], pr->frames_count, mv);
