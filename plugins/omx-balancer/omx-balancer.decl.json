@@ -20,7 +20,7 @@
     "opens-sockets": false
   },
   "panel": {
-    "$comment": "TODO: family none until the utility family lands in omx-contract and omx-panel (a four-band tone balancer fits no family today); then declare family utility.",
+    "$comment": "TODO: family none (NO_FAMILY): a four-band tone balancer; omx-panel 0.17.5 serves the utility family, and declaring it is owed.",
     "family": "none",
     "roles": {},
     "sections": [
