@@ -5,7 +5,7 @@
 /*
  * GENERATED — DO NOT EDIT BY HAND.
  * Produced by tools/gen.mjs from plugins/omx-rotary/omx-rotary.decl.json.
- * Regenerate: `make -C plugins/omx-rotary gen`, then commit the result. Order is append-only.
+ * Regenerate: `make -C plugins/omx-rotary gen`, then commit the result.
  * The include guard is omx-dsp's own <omxdsp/params/omx_rotary_params.h>: included first, this
  * table is the one the kernel's instance header reads.
  */
@@ -108,7 +108,7 @@ static const char *const *const OMX_ROTARY_PARAM_LABELS[OMX_ROTARY_PARAM_COUNT] 
 
 /* org.openmixer.param-contract/1 (tools/param-contract.mjs): each parameter's unit, scale and step, in
  * id order; the host's bypass, CLAP id OMX_PLUGIN_FACE_BYPASS_CLAP_ID (contract/plugin-face.json), is the face's. */
-#define OMX_ROTARY_PARAM_CONTRACT_VERSION 4u
+#define OMX_ROTARY_PARAM_CONTRACT_VERSION 1u
 #define OMX_ROTARY_PARAM_CONTRACT_FINGERPRINT "f83512a1f94f8151e94066b0d08f5ec8908ff4da59094ebdb947e3e05d13e899"
 static const struct omx_param_contract_row OMX_ROTARY_PARAM_CONTRACT[OMX_ROTARY_PARAM_COUNT] = {
   { 16u, OMX_CLAP_SCALE_LOG, 0.0 }, /* hornSlowHz hz */
