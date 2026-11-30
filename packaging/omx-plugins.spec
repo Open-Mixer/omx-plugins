@@ -39,9 +39,6 @@ BuildRequires: omx-panel
 # omx-clap's domains the generators read (tools/omx-contract.mjs domainDocument): omx-param-contract, the unit codes
 # (tools/param-contract.mjs), and clap, the CLAP feature terms (tools/format-tables.mjs)
 BuildRequires: omx-clap-contract
-# omx-panel recommends omx-plugins-devel: an older one installed beside this build puts its release's contract
-# package where make test reads this one's (tools/test/contract-dir-check.sh), so a build installs none
-BuildConflicts: omx-plugins-devel < %{version}
 # the panel words: omx-panel's panel domain and its render <omxdomain/panel_codes.h>, which include/omx_panel_description.h
 # expands (tools/test/panel-words-check.mjs)
 BuildRequires: omx-panel-contract
