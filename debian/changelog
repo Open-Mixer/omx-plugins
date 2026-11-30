@@ -1,3 +1,11 @@
+omx-plugins (0.22.6) unstable; urgency=medium
+
+  * omx-hrp and omx-fbs, the correctors over omx-dsp's live shells, recovered
+    (omx-plugins#141, #143): an LV2 and a CLAP face each, the CLAP worker the
+    host's main thread; their round trip measured at 48, 96 and 192 kHz
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Mon, 30 Nov 2026 21:17:37 +0100
+
 omx-plugins (0.22.5) unstable; urgency=medium
 
   * the served remote-controls pages are named by omx-panel's labels rule

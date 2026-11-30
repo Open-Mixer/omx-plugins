@@ -15,7 +15,7 @@
 #define OMX_HRP_FACE_NAME "omx hrp"
 #define OMX_HRP_FACE_VENDOR "openmixer"
 #define OMX_HRP_FACE_URL "https://github.com/Open-Mixer/omx-plugins"
-#define OMX_HRP_FACE_VERSION "0.22.5"
+#define OMX_HRP_FACE_VERSION "0.22.6"
 #define OMX_HRP_FACE_DESCRIPTION "The harmonic resonance processor: finds the resonances of a mono source from its harmonics and cuts them, reporting each cut as a band."
 #define OMX_HRP_FACE_CLAP_FEATURES "audio-effect", "equalizer", "mono"
 /** The controls a host sets (ids 0 ..), the report slots, and every parameter. */
