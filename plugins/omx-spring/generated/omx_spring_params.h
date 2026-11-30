@@ -107,9 +107,7 @@ static const omx_resource_hints_t OMX_SPRING_RESOURCE_HINTS = {
 };
 
 /* org.openmixer.panel-description/1 (tools/panel-description.mjs): the declaration's panel as the rows
- * include/omx_panel_description.h serves, parameter ids the declaration's. Family reverb.
- * Declared roles not published:
- *   damping (dampHz): the damping role takes none, percent, coef, not Hz */
+ * include/omx_panel_description.h serves, parameter ids the declaration's. Family reverb. */
 #define OMX_SPRING_PANEL_FINGERPRINT "189f3eba87d49c5aa82c3e514f0250cbba132b1f824c2610daa24f99f35fc751"
 static const struct omx_panel_section_row OMX_SPRING_PANEL_SECTIONS[] = {
   { "spring", "fx.spring.section.spring", "Spring" },
