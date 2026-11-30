@@ -42,7 +42,7 @@
  *      written whole, its parameter list flattened (each element's switch, then its parameters,
  *      then `order`), and its `make test` is green: both faces bit-identical to the chain of faces
  *      called directly at every declared rate, each parameter one step off seen. The generated
- *      core with two orders swapped makes the oracle red; restored, green. gen refuses a `key` on
+ *      core's sort turned round makes the oracle red; restored, green. gen refuses a `key` on
  *      an element whose face takes none, and a parameter of another element's kernel; held to a
  *      released tag (`shipped`), a list that differs from it is refused, each index named, unless
  *      `shippedDiff` names exactly those, and a tree with no such tag says it was not checked.
@@ -1018,9 +1018,12 @@ static inline float omx_wobble_instance_level_db(const OmxWobbleInstance *s) { r
       const r = spawnSync(join(ct, CP, 'build/chainproof-oracle'), ['clap', join(ct, CP, 'build/omx-chainproof.clap')], { encoding: 'utf8' });
       return r.stdout.split('\n').find((l) => /^ORACLE-/.test(l)) ?? `no verdict (${r.status})`;
     };
-    writeFileSync(coreFile, core.replace('    { 0, 1, 2 },\n    { 0, 2, 1 },', '    { 0, 2, 1 },\n    { 0, 1, 2 },'));
+    // the core's sort turned round, positions running from the highest: the oracle computes its reference order itself
+    const sortBy = 'place[by[j - 1]] > place[m]';
+    expect(core.includes(sortBy), `chain: the core sorts by position (${sortBy})`);
+    writeFileSync(coreFile, core.replace(sortBy, 'place[by[j - 1]] < place[m]'));
     const red = oracle();
-    expect(/^ORACLE-RED/.test(red), `sabotage chain: the core with two orders swapped makes the oracle red (${red})`);
+    expect(/^ORACLE-RED/.test(red), `sabotage chain: the core's sort turned round makes the oracle red (${red})`);
     writeFileSync(coreFile, core);
     const back = oracle();
     expect(/^ORACLE-GREEN/.test(back), `chain: restored, the oracle is green (${back})`);
