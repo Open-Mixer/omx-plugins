@@ -71,7 +71,9 @@ function failures(stem, { committed, descriptor, panel, source, ttl }) {
   if (!/lv2:optionalFeature[^;]*work:schedule/.test(ttl)) out.push('the TTL does not declare work:schedule as optional');
   if (/lv2:requiredFeature[^;]*work:schedule/.test(ttl)) out.push('the TTL requires work:schedule: a host with no worker could not load it');
   const outs = (ttl.match(/a lv2:ControlPort , lv2:OutputPort/g) ?? []).length;
-  if (outs !== reportPorts + 1) out.push(`${outs} output control ports, want ${reportPorts + 1} (the report and analysing)`);
+  if (outs !== reportPorts + 2) out.push(`${outs} output control ports, want ${reportPorts + 2} (the report, analysing and the latency)`);
+  if (!new RegExp(`lv2:index ${table.length + 2} ;\\s*lv2:symbol "latency" ;\\s*lv2:name "Latency" ;\\s*lv2:designation lv2:latency`).test(ttl)) out.push('the TTL has no lv2:latency port after the report');
+  if (!new RegExp(`#define ${f.kernel.toUpperCase()}_PORT_LATENCY \\(${f.kernel.toUpperCase()}_PORT_REPORT_BASE \\+ 4u \\* `).test(source)) out.push('the C face has no latency port after the report');
   return out;
 }
 

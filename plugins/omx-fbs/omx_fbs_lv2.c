@@ -40,7 +40,9 @@ enum {
   FBS_PORT_REPORT_BASE, /* 4 words * OMX_FBS_LV2_SLOTS, freq/depth/q/on interleaved per slot */
 };
 
-#define FBS_PORT_COUNT (FBS_PORT_REPORT_BASE + 4u * OMX_FBS_LV2_SLOTS)
+/* the latency, after the report: 0, published every run (a host cannot tell zero from never said) */
+#define FBS_PORT_LATENCY (FBS_PORT_REPORT_BASE + 4u * OMX_FBS_LV2_SLOTS)
+#define FBS_PORT_COUNT (FBS_PORT_LATENCY + 1u)
 
 typedef struct {
   OmxFbsLv2 core;
@@ -55,6 +57,7 @@ typedef struct {
   const float *ctl_merge;
   const float *ctl_cooldown;
   float *out_analysing;
+  float *out_latency;
   float *out_report[OMX_FBS_LV2_SLOTS][4];
 
   LV2_Worker_Schedule *schedule;
@@ -94,7 +97,11 @@ static void fbs_connect_port(LV2_Handle instance, uint32_t port, void *data) {
     case FBS_PORT_ANALYSING: f->out_analysing = (float *)data; return;
     default: break;
   }
-  if (port >= FBS_PORT_REPORT_BASE && port < FBS_PORT_COUNT) {
+  if (port == FBS_PORT_LATENCY) {
+    f->out_latency = (float *)data;
+    return;
+  }
+  if (port >= FBS_PORT_REPORT_BASE && port < FBS_PORT_LATENCY) {
     const uint32_t off = port - FBS_PORT_REPORT_BASE;
     f->out_report[off / 4u][off % 4u] = (float *)data;
   }
@@ -112,6 +119,7 @@ static void fbs_publish_report(OmxFbsLv2Face *f) {
     if (f->out_report[k][2]) *f->out_report[k][2] = r.q;
     if (f->out_report[k][3]) *f->out_report[k][3] = r.on;
   }
+  if (f->out_latency) *f->out_latency = OMX_FBS_LV2_LATENCY_FRAMES;
   if (f->out_analysing) *f->out_analysing = (float)omx_fbs_lv2_analysing(&f->core);
 }
 

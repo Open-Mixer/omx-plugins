@@ -857,7 +857,7 @@
     }
   },
   "latency": {
-    "reports": false
+    "reports": true
   },
   "extensions": {
     "clap": {
