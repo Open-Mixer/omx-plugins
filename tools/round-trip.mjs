@@ -36,6 +36,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { descriptorFile } from './descriptor.mjs';
+import { FACES as LIVE_FACES } from './live-faces.mjs';
 import { lookupValues, pairedOnly, tableWords } from './format-tables.mjs';
 import { compareVersions, isMain } from './omx-contract.mjs';
 
@@ -197,7 +198,10 @@ const excused = (entry, stem, where) => entry !== undefined && (entry.at === und
 /** The described plugins (a descriptor beside the declaration), and the ones outside the round trip. */
 export function described(root = ROOT) {
   const stems = readdirSync(join(root, 'plugins'), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort();
-  return { inside: stems.filter((s) => existsSync(join(root, 'plugins', s, descriptorFile(s)))), outside: stems.filter((s) => !existsSync(join(root, 'plugins', s, descriptorFile(s)))) };
+  // the two worker faces (omx-fbs, omx-hrp: hand-written over omx-dsp's live shells, tools/live-faces.mjs) are outside it:
+  // tools/test/live-faces-test.mjs holds their descriptor equal to their TTL and their C enum
+  const inside = (s) => existsSync(join(root, 'plugins', s, descriptorFile(s))) && !(s in LIVE_FACES);
+  return { inside: stems.filter(inside), outside: stems.filter((s) => !inside(s)) };
 }
 
 const f32 = (x) => (typeof x === 'number' ? Math.fround(x) : x);

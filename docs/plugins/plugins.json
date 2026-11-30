@@ -1950,6 +1950,16 @@
       ]
     },
     {
+      "stem": "omx-fbs",
+      "name": "omx fbs",
+      "doc": "The feedback corrector: finds the frequencies that ring in a mono signal and plants a notch on each, reporting each as a band.",
+      "clapId": "urn:openmixer:fbs",
+      "lv2Uri": "urn:openmixer:fbs",
+      "parameters": 103,
+      "image": null,
+      "sections": []
+    },
+    {
       "stem": "omx-flanger",
       "name": "omx flanger",
       "doc": "The console's flanger: one modulated short delay with signed feedback, swept by one oscillator and mixed with the dry signal.",
@@ -2383,6 +2393,16 @@
           ]
         }
       ]
+    },
+    {
+      "stem": "omx-hrp",
+      "name": "omx hrp",
+      "doc": "The harmonic resonance processor: finds the resonances of a mono source from its harmonics and cuts them, reporting each cut as a band.",
+      "clapId": "urn:openmixer:hrp",
+      "lv2Uri": "urn:openmixer:hrp",
+      "parameters": 38,
+      "image": null,
+      "sections": []
     },
     {
       "stem": "omx-keyed-gate",
