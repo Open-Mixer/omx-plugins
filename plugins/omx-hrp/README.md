@@ -2,7 +2,7 @@
 <!-- Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com> -->
 # omx-hrp
 
-The harmonic resonance processor as an LV2 effect, for any host (spec 7.7, 7.13, 7.16;
+The harmonic resonance processor as a CLAP and an LV2 effect, for any host (spec 7.7, 7.13, 7.16;
 FreeMixer/omx-plugins#330). `omx_hrp_lv2.c` is a hand-written LV2 face over omx-dsp's live-shell
 header, `omx_hrp_lv2.h` -- the first worker-threaded face in this tree, so it does not go through
 the generated `lib/omx_lv2_face.c` path the other plugins share (that path has no worker support
@@ -22,12 +22,27 @@ Everything a host reads is written by `tools/live-faces.mjs` and held by `tools/
 descriptor, the declared panel (the eq family, the report words as band roles, `hrp` as the origin, one exact
 `eq_response`) and the TTLs. The LV2 URI is `urn:openmixer:hrp`.
 
+## The CLAP face
+
+`omx_hrp_clap.c` puts the same shell behind `lib/omx_live_clap_face.c`, the CLAP face omx-hrp and omx-fbs share
+(`include/omx_live_face.h`); its parameter table is `generated/omx_hrp_face.h`, written by `tools/live-faces.mjs` from the
+table the descriptor and the TTL come from. CLAP gives a plugin no worker thread and the shell starts none (spec 7.13):
+`process()` asks through the thread-safe `host->request_callback`, and `on_main_thread()` answers one pass, the host's main
+thread as the worker. The CLAP id is `org.openmixer.hrp`; the face is in `libomxplugins.a` as `omx_clap_entry_hrp`.
+
+`make test` runs the job (`tools/test/live-faces-round-trip.c`): omx-dsp's live-shell ladder, its fourth harmonic ringing
+10 dB hot after six steady seconds, through both built faces at 48, 96 and 192 kHz. The ring is down 2.61 dB at 867.2 Hz
+with one band on (amount 1), the LV2 and CLAP outputs byte-identical, report mode bit-exact, and a host that never calls
+`on_main_thread` plants nothing (the sabotage arm, red). The console's own omx-hrp.lv2 (its native LV2 face over the
+same shell) over the same input gives the same bytes once its `bypass` is 0 (its default
+is 1); it has no `mode` and no report ports, and publishes a `latency` port this face does not.
+
 ## Not yet done
 
-- No CLAP face: spec 7.13 says omx-hrp's CLAP face starts no thread until omx-clap-core's worker hook exists, so it ships
-  LV2-only for now.
+- The CLAP face offers no `clap.gui` and neither face serves org.openmixer.panel-description/1: the panel is in
+  `omx-hrp.panel.json` only (no omx plugin offers `clap.gui` yet).
+- Neither face has been run in Ardour, plugin-hostd or the console; clap-validator was not installed where this was built.
 - Not gated by `omx-rt-gate` (omx-plugins#334), not qualified per class, rate and quantum, and no TSAN arm for the
   run()/work()/work_response() handoff.
-- No oracle for the drawn curve within 0.5 dB of the measured response at 48 and 96 kHz.
 - The marks of a plugin's own notches reach a surface through the host's `curve_points` reply, which carries no marks
   today: a plugin-hostd-protocol minor and a plugin-hostd change.

@@ -220,9 +220,11 @@ tools/integrity-check.sh %{buildroot}%{_datadir}/omx-contract/contract.d %{versi
 /usr/lib/clap/omx-eq8.clap
 /usr/lib/clap/omx-eq16.clap
 /usr/lib/clap/omx-eq32.clap
+/usr/lib/clap/omx-fbs.clap
 /usr/lib/clap/omx-flanger.clap
 /usr/lib/clap/omx-geq.clap
 /usr/lib/clap/omx-glue.clap
+/usr/lib/clap/omx-hrp.clap
 /usr/lib/clap/omx-keyed-gate.clap
 /usr/lib/clap/omx-limiter.clap
 /usr/lib/clap/omx-loudlevel.clap

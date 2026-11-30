@@ -1593,6 +1593,13 @@ export const ships = (d) => generatedBinding(d) || existsSync(join(d.dir, 'Makef
 const byStem = (a, b) => a.stem.localeCompare(b.stem, 'en', { numeric: true });
 
 /** Each region's lines, from the shipped plugins' declarations. */
+/** The shipped faces the static archive links, in folder order: the declared plugins' and the live faces' with a CLAP
+ * face (tools/live-faces.mjs: omx_<kernel>_clap.c over lib/omx_live_clap_face.c), each `{ stem, kernel, id }`. */
+export const staticFaces = (ds) => [
+  ...ds.map((d) => ({ stem: d.stem, kernel: d.kernel, id: d.clap.id })),
+  ...Object.entries(LIVE_FACES).filter(([, f]) => f.hasClap).map(([stem, f]) => ({ stem, kernel: f.kernel, id: f.clapId })),
+].sort((a, b) => a.stem.localeCompare(b.stem, 'en', { numeric: true }));
+
 export const SHARED = {
   'docs/catalogue.md': {
     catalogue: (ds) => [
@@ -1610,7 +1617,7 @@ export const SHARED = {
     ]).concat(['']),
   },
   'packaging/omx-plugins.spec': {
-    'clap-files': (ds) => ds.map((d) => `/usr/lib/clap/${d.stem}.clap`),
+    'clap-files': (ds) => staticFaces(ds).map((d) => `/usr/lib/clap/${d.stem}.clap`),
     // the declared plugins' bundles, and the two worker faces' (tools/live-faces.mjs: hand-written, no declaration)
     'lv2-files': (ds) => [...ds.map((d) => d.stem), ...Object.keys(LIVE_FACES)].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).map((stem) => `%{_libdir}/lv2/${stem}.lv2/`),
     // the test plugins (`"role": "test"`): omx-plugins-test, outside every CLAP search path (`make install-test`)
@@ -1626,13 +1633,13 @@ export const SHARED = {
       `teststems="${ts.map((d) => d.stem).join(' ')}"`,
     ],
   },
-  // libomxplugins: each face's entry, defined by omx_<kernel>_clap.c, listed by its CLAP id
+  // libomxplugins: each face's entry, defined by omx_<kernel>_clap.c, listed by its CLAP id; the live faces' too
   'include/omx_clap_static.h': {
-    'clap-entries': (ds) => ds.map((d) => `extern const clap_plugin_entry_t omx_clap_entry_${d.kernel};`),
+    'clap-entries': (ds) => staticFaces(ds).map((d) => `extern const clap_plugin_entry_t omx_clap_entry_${d.kernel};`),
     'clap-test-entries': (ds, ts = []) => ts.map((d) => `extern const clap_plugin_entry_t omx_clap_entry_${d.kernel};`),
   },
   'lib/omx_clap_static.c': {
-    'clap-table': (ds) => ds.map((d) => `{"${d.clap.id}", &omx_clap_entry_${d.kernel}},`),
+    'clap-table': (ds) => staticFaces(ds).map((d) => `{"${d.id}", &omx_clap_entry_${d.kernel}},`),
     // the test plugins (`"role": "test"`): linked and found by id, never listed with the shipped ones
     'clap-test-table': (ds, ts = []) => ts.map((d) => `{"${d.clap.id}", &omx_clap_entry_${d.kernel}},`),
   },

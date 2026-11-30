@@ -190,7 +190,7 @@ LIB_B      := $(B)/lib
 LIB        := $(LIB_B)/libomxplugins.a
 LIB_PC     := $(LIB_B)/omxplugins.pc
 CLAP_FACES := $(foreach p,$(PLUGINS),$(wildcard $(p)omx_*_clap.c))
-LIB_OBJS   := $(LIB_B)/omx_clap_static.o $(LIB_B)/omx_clap_face.o $(patsubst %.c,$(LIB_B)/%.o,$(notdir $(CLAP_FACES)))
+LIB_OBJS   := $(LIB_B)/omx_clap_static.o $(LIB_B)/omx_clap_face.o $(LIB_B)/omx_live_clap_face.o $(patsubst %.c,$(LIB_B)/%.o,$(notdir $(CLAP_FACES)))
 # What this tree builds against is what is installed: the packaging names each dependency with no version
 # (tools/deps-check.sh). Building the archive stops first, naming what pkg-config does not find.
 SPEC       := packaging/omx-plugins.spec
@@ -706,6 +706,10 @@ $(LIB_B)/omx_clap_static.o: lib/omx_clap_static.c include/omx_clap_static.h | $(
 
 # The CLAP face every plugin's descriptor file names, once in the archive.
 $(LIB_B)/omx_clap_face.o: lib/omx_clap_face.c include/omx_clap_face.h include/omx_plugin_face.h include/omx_meter_ring.h include/omx_preset_file.h | $(LIB_B)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LIB_WARN) $(LIB_FLAGS) $(lib_cflags) -c -o $@ $<
+
+# The CLAP face the live-shell plugins share (omx-fbs, omx-hrp: include/omx_live_face.h), once in the archive.
+$(LIB_B)/omx_live_clap_face.o: lib/omx_live_clap_face.c include/omx_live_clap_face.h include/omx_live_face.h | $(LIB_B)
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LIB_WARN) $(LIB_FLAGS) $(lib_cflags) -c -o $@ $<
 
 # One rule per face: its generated headers sit in its own folder.

@@ -6,7 +6,7 @@
 
 The harmonic resonance processor: finds the resonances of a mono source from its harmonics and cuts them, reporting each cut as a band.
 
-- CLAP id: `urn:openmixer:hrp`
+- CLAP id: `org.openmixer.hrp`
 - LV2 URI: `urn:openmixer:hrp`
 - Parameters: 38, plus the host's bypass
 

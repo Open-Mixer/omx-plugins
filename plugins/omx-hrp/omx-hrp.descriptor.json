@@ -2,8 +2,8 @@
   "$schema": "../schema/omx-contract.schema.json",
   "origin": "authored",
   "plugin": {
-    "id": "urn:openmixer:hrp",
-    "format": "lv2",
+    "id": "org.openmixer.hrp",
+    "format": "clap",
     "uri": "urn:openmixer:hrp",
     "name": "omx hrp",
     "vendor": "openmixer",
@@ -860,13 +860,20 @@
     "reports": false
   },
   "extensions": {
+    "clap": {
+      "clap_plugin_descriptor.features": [
+        "CLAP_PLUGIN_FEATURE_EQUALIZER",
+        "CLAP_PLUGIN_FEATURE_MONO"
+      ]
+    },
     "lv2": {
       "rdf:type": [
-        "lv2:Plugin"
+        "lv2:Plugin",
+        "lv2:EQPlugin"
       ]
     }
   },
   "source": {
-    "impl": "plugins/omx-hrp/omx_hrp_lv2.c#lv2_descriptor"
+    "impl": "plugins/omx-hrp/omx_hrp_clap.c#clap_entry"
   }
 }

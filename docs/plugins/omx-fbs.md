@@ -6,7 +6,7 @@
 
 The feedback corrector: finds the frequencies that ring in a mono signal and plants a notch on each, reporting each as a band.
 
-- CLAP id: `urn:openmixer:fbs`
+- CLAP id: `org.openmixer.fbs`
 - LV2 URI: `urn:openmixer:fbs`
 - Parameters: 103, plus the host's bypass
 

@@ -2,8 +2,8 @@
   "$schema": "../schema/omx-contract.schema.json",
   "origin": "authored",
   "plugin": {
-    "id": "urn:openmixer:fbs",
-    "format": "lv2",
+    "id": "org.openmixer.fbs",
+    "format": "clap",
     "uri": "urn:openmixer:fbs",
     "name": "omx fbs",
     "vendor": "openmixer",
@@ -2255,13 +2255,20 @@
     "reports": false
   },
   "extensions": {
+    "clap": {
+      "clap_plugin_descriptor.features": [
+        "CLAP_PLUGIN_FEATURE_EQUALIZER",
+        "CLAP_PLUGIN_FEATURE_MONO"
+      ]
+    },
     "lv2": {
       "rdf:type": [
-        "lv2:Plugin"
+        "lv2:Plugin",
+        "lv2:EQPlugin"
       ]
     }
   },
   "source": {
-    "impl": "plugins/omx-fbs/omx_fbs_lv2.c#lv2_descriptor"
+    "impl": "plugins/omx-fbs/omx_fbs_clap.c#clap_entry"
   }
 }

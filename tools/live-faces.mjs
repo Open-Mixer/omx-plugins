@@ -42,7 +42,9 @@ export const FACES = {
     // each control's meaning (omx-contract PARAM_MEANINGS; tools/meanings.mjs): the instrument family is a choice of type,
     // the band budget how many bands it runs
     meanings: { bypass: 'bypass', family: 'type', amount: 'amount', bands: 'number', mode: 'mode' },
-    hasClap: false,
+    // both faces: omx_hrp_clap.c over lib/omx_live_clap_face.c beside the LV2 one, the CLAP face's worker the host's main thread
+    clapId: 'org.openmixer.hrp',
+    hasClap: true,
   },
   'omx-fbs': {
     kernel: 'fbs',
@@ -57,10 +59,15 @@ export const FACES = {
     // the pool is a choice of type (a fixed notch or a live bell); the merge radius the width, in cents (an octave's
     // 1/1200), within which two finds are one band; the cooldown the window a released find's escalation is remembered
     meanings: { mode: 'mode', pool: 'type', hold: 'hold', bands: 'number', merge: 'bandwidth', cooldown: 'window' },
-    hasClap: false,
+    // both faces: omx_fbs_clap.c over lib/omx_live_clap_face.c beside the LV2 one, the CLAP face's worker the host's main thread
+    clapId: 'org.openmixer.fbs',
+    hasClap: true,
   },
 };
 
+const PROJECT_URL = 'https://github.com/Open-Mixer/omx-plugins';
+/** CLAP's feature words after audio-effect: a corrector plants EQ bands, on one channel. */
+const CLAP_FEATURES = ['equalizer', 'mono'];
 const UNIT_TTL = { Hz: 'units:hz', dB: 'units:db', s: 'units:s', cents: 'units:cent' };
 const WORKER = 'http://lv2plug.in/ns/ext/worker#';
 const kebab = (s) => s.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
@@ -146,7 +153,7 @@ export function descriptorOf(stem, dir) {
     // the relative schema every descriptor names (omx-contract >= 3.20.2), as tools/descriptor.mjs writes it
     $schema: DESCRIPTOR_SCHEMA,
     origin: 'authored',
-    plugin: { id: f.uri, format: 'lv2', uri: f.uri, name: f.title, vendor: 'openmixer', version: version(), doc: f.doc, features: ['audio-effect'] },
+    plugin: { id: f.clapId, format: 'clap', uri: f.uri, name: f.title, vendor: 'openmixer', version: version(), doc: f.doc, features: ['audio-effect'] },
     controls,
     ports: [
       { id: 0, name: 'in', kind: 'audio', direction: 'in', role: 'main', channels: 1, layout: 'mono' },
@@ -154,8 +161,8 @@ export function descriptorOf(stem, dir) {
     ],
     needs: { extensions: { optional: ['lv2:hardRTCapable', `<${WORKER}schedule>`] } },
     latency: { reports: false },
-    extensions: { lv2: { 'rdf:type': ['lv2:Plugin'] } },
-    source: { impl: `plugins/${stem}/omx_${f.kernel}_lv2.c#lv2_descriptor` },
+    extensions: { clap: { 'clap_plugin_descriptor.features': CLAP_FEATURES.map((w) => `CLAP_PLUGIN_FEATURE_${w.toUpperCase()}`) }, lv2: { 'rdf:type': ['lv2:Plugin', 'lv2:EQPlugin'] } },
+    source: { impl: `plugins/${stem}/omx_${f.kernel}_clap.c#clap_entry` },
   };
 }
 
@@ -225,7 +232,7 @@ export function ttlOf(stem, dir) {
     doap:maintainer [ a foaf:Person ; foaf:name "Pau Aliagas" ; foaf:homepage <https://github.com/linuxnow> ] .
 
 <${f.uri}>
-    a lv2:Plugin ;
+    a lv2:Plugin , lv2:EQPlugin ;
     doap:name ${ttlStr(f.title)} ;
     doap:license <https://www.gnu.org/licenses/gpl-3.0.html> ;
     lv2:project <https://github.com/FreeMixer/omx-plugins> ;
@@ -253,6 +260,75 @@ export function ttlOf(stem, dir) {
   return { [`${stem}.ttl`]: `${head}${lines.join(' ,\n')} .\n`, 'manifest.ttl': manifest };
 }
 
+const cStr = (s) => JSON.stringify(s);
+const cNum = (n) => { const t = nstr(n); return /[.e]/.test(t) ? t : `${t}.0`; };
+
+/** generated/omx_<k>_face.h: the CLAP face's parameter table (lib/omx_live_clap_face.c), the same controls in the same
+ * order as the descriptor and the LV2 ports after the audio pair, so the CLAP id of a control is its descriptor id and
+ * its LV2 index less two. Nothing in it is typed in C: the travels are the contract's, the report words this file's. */
+export function faceHeaderOf(stem, dir) {
+  const f = FACES[stem];
+  const K = f.kernel.toUpperCase();
+  const d = descriptorOf(stem, dir);
+  const { table, slots } = controlTable(stem, dir);
+  const inputs = table.filter((c) => c.port === 'in').length;
+  const labels = [];
+  const rows = d.controls.map((c, i) => {
+    const flags = [];
+    let min, max, def, lab = 'NULL';
+    if (c.kind === 'toggle') { min = 0; max = 1; def = c.default ? 1 : 0; flags.push('OMX_LIVE_PARAM_STEPPED'); }
+    else if (c.kind === 'choice') {
+      min = 0; max = c.ids.length - 1; def = c.ids.indexOf(c.default); flags.push('OMX_LIVE_PARAM_STEPPED', 'OMX_LIVE_PARAM_ENUM');
+      lab = `OMX_${K}_FACE_LABELS_${c.symbol.toUpperCase()}`;
+      labels.push(`static const char *const ${lab}[] = {${c.labels.map(cStr).join(', ')}, NULL};`);
+    } else {
+      ({ min, max, default: def } = c.travel);
+      if (c.travel.step === 1) flags.push('OMX_LIVE_PARAM_STEPPED');
+    }
+    if (c.readonly) flags.push('OMX_LIVE_PARAM_READONLY');
+    else flags.push('OMX_LIVE_PARAM_AUTOMATABLE');
+    if (c.meaning === 'bypass') flags.push('OMX_LIVE_PARAM_BYPASS');
+    const report = table[i].report ? `{${table[i].report.slot}, OMX_LIVE_REPORT_${table[i].report.word.toUpperCase()}}` : table[i].symbol === 'analysing' ? '{0, OMX_LIVE_REPORT_ANALYSING}' : '{0, OMX_LIVE_REPORT_NONE}';
+    return `    {${cStr(c.symbol)}, ${cStr(c.name)}, ${cStr(c.group.join('/'))}, ${cNum(min)}, ${cNum(max)}, ${cNum(def)}, ${flags.join(' | ')}, ${lab}, ${report}},`;
+  });
+  const modeAt = table.findIndex((c) => c.symbol === 'mode');
+  return `// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
+// GENERATED by tools/live-faces.mjs -- DO NOT EDIT BY HAND.
+/*
+ * omx_${f.kernel}_face.h -- ${stem}'s identity and parameter table for its CLAP face (omx_${f.kernel}_clap.c over
+ * lib/omx_live_clap_face.c): the descriptor's controls in its order, the inputs first, then the read-only report.
+ */
+#ifndef OMX_${K}_FACE_H
+#define OMX_${K}_FACE_H
+
+#include "omx_live_face.h"
+
+#define OMX_${K}_FACE_CLAP_ID ${cStr(d.plugin.id)}
+#define OMX_${K}_FACE_LV2_URI ${cStr(d.plugin.uri)}
+#define OMX_${K}_FACE_NAME ${cStr(d.plugin.name)}
+#define OMX_${K}_FACE_VENDOR ${cStr(d.plugin.vendor)}
+#define OMX_${K}_FACE_URL ${cStr(PROJECT_URL)}
+#define OMX_${K}_FACE_VERSION ${cStr(d.plugin.version)}
+#define OMX_${K}_FACE_DESCRIPTION ${cStr(d.plugin.doc)}
+#define OMX_${K}_FACE_CLAP_FEATURES ${['audio-effect', ...CLAP_FEATURES].map(cStr).join(', ')}
+/** The controls a host sets (ids 0 ..), the report slots, and every parameter. */
+#define OMX_${K}_FACE_INPUTS ${inputs}u
+#define OMX_${K}_FACE_SLOTS ${slots}u
+#define OMX_${K}_FACE_PARAM_COUNT ${d.controls.length}u
+/** The mode control's id: its value is the mode word the shell reads (its choice's position). */
+#define OMX_${K}_FACE_MODE_PARAM ${modeAt}u
+
+${labels.join('\n')}
+
+static const struct omx_live_param OMX_${K}_FACE_PARAMS[OMX_${K}_FACE_PARAM_COUNT] = {
+${rows.join('\n')}
+};
+
+#endif /* OMX_${K}_FACE_H */
+`;
+}
+
 /** Every file of one face: path (relative to the repository) -> text. */
 export function filesOf(stem, dir) {
   const json = (o) => `${JSON.stringify(o, null, 2)}\n`;
@@ -262,6 +338,7 @@ export function filesOf(stem, dir) {
     [`${base}/${stem}.panel.json`]: json(panelOf(stem, dir)),
   };
   for (const [name, text] of Object.entries(ttlOf(stem, dir))) out[`${base}/generated/${stem}.lv2/${name}`] = text;
+  out[`${base}/generated/omx_${FACES[stem].kernel}_face.h`] = faceHeaderOf(stem, dir);
   return out;
 }
 
