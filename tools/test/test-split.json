@@ -26,6 +26,7 @@
       "lv2-deprecated",
       "lv2-maintainer",
       "no-modgui",
+      "plugin-gui",
       "release-version",
       "resource-hints",
       "format-tables",
