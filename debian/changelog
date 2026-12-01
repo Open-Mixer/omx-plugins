@@ -1,3 +1,15 @@
+omx-plugins (0.22.12) unstable; urgency=medium
+
+  * packaging: debug sources under /usr/src/debug/omx-plugins/ with no
+    version, carried by -debugsource (#260)
+  * families: loudlevel serves dynamics, every bound role published, the
+    three none effects name their TODO (#269)
+  * Remove back-compat: BuildConflicts, shipped lists, contract ledger
+    history, append-only proofs (#271)
+  * omx leveler: the 35th plugin, CLAP and LV2 over omx-dsp's leveler (#273)
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Tue, 01 Dec 2026 22:53:35 +0100
+
 omx-plugins (0.22.11) unstable; urgency=medium
 
   * face: a quiet block publishes no applied values (#280)
