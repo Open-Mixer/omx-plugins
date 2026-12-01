@@ -44,6 +44,8 @@ export const FACES = {
     meanings: { bypass: 'bypass', family: 'type', amount: 'amount', bands: 'number', mode: 'mode' },
     // both faces: omx_hrp_clap.c over lib/omx_live_clap_face.c beside the LV2 one, the CLAP face's worker the host's main thread
     clapId: 'org.openmixer.hrp',
+    // its own version (BUILDING.md, "A plugin's own version"), raised only when its content changes, never the package's VERSION
+    version: '0.22.9',
     hasClap: true,
   },
   'omx-fbs': {
@@ -61,6 +63,8 @@ export const FACES = {
     meanings: { mode: 'mode', pool: 'type', hold: 'hold', bands: 'number', merge: 'bandwidth', cooldown: 'window' },
     // both faces: omx_fbs_clap.c over lib/omx_live_clap_face.c beside the LV2 one, the CLAP face's worker the host's main thread
     clapId: 'org.openmixer.fbs',
+    // its own version (BUILDING.md, "A plugin's own version"), raised only when its content changes, never the package's VERSION
+    version: '0.22.9',
     hasClap: true,
   },
 };
@@ -72,7 +76,6 @@ const UNIT_TTL = { Hz: 'units:hz', dB: 'units:db', s: 'units:s', cents: 'units:c
 const WORKER = 'http://lv2plug.in/ns/ext/worker#';
 const kebab = (s) => s.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
 const title = (s) => s[0].toUpperCase() + s.slice(1);
-const version = () => /^VERSION := (\S+)$/m.exec(readFileSync(join(ROOT, 'Makefile'), 'utf8'))[1];
 // a link's release is the installed owner's (no hand-kept floors, as tools/descriptor.mjs): the omx-dsp the build reads
 const dspVersion = () => execFileSync(process.env.PKG_CONFIG || 'pkg-config', ['--modversion', 'omxdsp'], { encoding: 'utf8' }).trim();
 
@@ -153,7 +156,7 @@ export function descriptorOf(stem, dir) {
     // the relative schema every descriptor names (omx-contract >= 3.20.2), as tools/descriptor.mjs writes it
     $schema: DESCRIPTOR_SCHEMA,
     origin: 'authored',
-    plugin: { id: f.clapId, format: 'clap', uri: f.uri, name: f.title, vendor: 'openmixer', version: version(), doc: f.doc, features: ['audio-effect'] },
+    plugin: { id: f.clapId, format: 'clap', uri: f.uri, name: f.title, vendor: 'openmixer', version: f.version, doc: f.doc, features: ['audio-effect'] },
     controls,
     ports: [
       { id: 0, name: 'in', kind: 'audio', direction: 'in', role: 'main', channels: 1, layout: 'mono' },
@@ -190,7 +193,7 @@ const ttlStr = (s) => JSON.stringify(s);
 export function ttlOf(stem, dir) {
   const f = FACES[stem];
   const { table } = controlTable(stem, dir);
-  const v = version().split('.');
+  const v = f.version.split('.');
   const lines = [];
   const port = (idx, ...rest) => lines.push(`    [\n        ${rest.join(' ;\n        ')}\n    ]`);
   port(0, 'a lv2:AudioPort , lv2:InputPort', `lv2:index 0`, 'lv2:symbol "in"', 'lv2:name "In"');

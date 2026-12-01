@@ -7,6 +7,7 @@
 // generated header, the descriptor and the LV2 version lines.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { FACES } from './live-faces.mjs';
 
 const SEMVER = /^\d+\.\d+\.\d+$/;
 
@@ -43,6 +44,9 @@ export function declaredVersions(root) {
     if (!isWhole(d) && existsSync(desc)) out.set(stem, { version: json(desc).plugin.version, file: `plugins/${stem}/${stem}.descriptor.json` });
     else out.set(stem, { version: d.version, file: `plugins/${stem}/${stem}.decl.json` });
   }
+  // a worker-threaded face (omx-fbs, omx-hrp) has no declaration file: tools/live-faces.mjs's FACES entry is its declaration
+  for (const [stem, f] of Object.entries(FACES))
+    if (existsSync(join(plugins, stem))) out.set(stem, { version: f.version, file: `tools/live-faces.mjs (FACES ${stem})` });
   return out;
 }
 
