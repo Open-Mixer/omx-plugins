@@ -11,17 +11,17 @@
       {
         "stem": "omx-eq8",
         "count": "eq8",
-        "version": "0.22.4"
+        "version": "0.22.7"
       },
       {
         "stem": "omx-eq16",
         "count": "eq16",
-        "version": "0.22.4"
+        "version": "0.22.7"
       },
       {
         "stem": "omx-eq32",
         "count": "eq32",
-        "version": "0.22.4"
+        "version": "0.22.7"
       }
     ]
   },
