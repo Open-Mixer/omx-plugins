@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 Name: omx-plugins
-Version: 0.22.5
+Version: 0.22.6
 Release: 1%{?dist}
 License: GPL-3.0-or-later
 Summary: The OpenMixer console's delay, drive, EQ, channel strip, keyed gate and effects, as plugins for your DAW
@@ -399,6 +399,10 @@ English source sentence.
 # END langpacks
 
 %changelog
+* Mon Nov 30 2026 Pau Aliagas <linuxnow@gmail.com> - 0.22.6-1
+- rebuilt against omx-clap 0.37.0 (ABI 23: the CLAP instance and stage
+  layouts change, omx-clap-core#278), in the devel wave that builds it
+
 * Sat Nov 28 2026 Pau Aliagas <linuxnow@gmail.com> - 0.22.5-1
 - the served remote-controls pages are named by omx-panel's labels rule
   (Gate, Gate 2/3, EQ: EQ 1)
