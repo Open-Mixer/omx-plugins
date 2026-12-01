@@ -302,6 +302,8 @@ static const Block PLAN[] = {
 
 /* One step of each parameter: what the sabotage arm moves it by. */
 static const float STEP[NP] = { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 200.0f, 200.0f, 200.0f, 200.0f, 200.0f, 200.0f, 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0.077f, 0.077f, 0.077f, 0.077f, 0.077f, 0.077f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0.6f, 0.6f, 0.6f, 0.6f, 0.6f, 0.6f, 0.19f, 0.19f, 0.19f, 0.19f, 0.19f, 0.19f, 0.36f, 0.36f, 0.36f, 0.36f, 0.36f, 0.36f, 4.975f, 4.975f, 4.975f, 4.975f, 4.975f, 4.975f, 150.0f, 150.0f, 150.0f, 150.0f, 150.0f, 150.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };
+/* The parameters declared but unused (the declaration's `unused`): read by nothing, so one step off must change nothing. */
+static const bool UNUSED[NP] = { false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false };
 
 static int failures;
 
@@ -580,6 +582,11 @@ static void rate_checks(const char *face, Driver *d, double sr) {
   if (KEYED) run_checks(face, d, sr, false, seen);
   for (int p = 0; p < (int)NP; p++) {
     char what[160];
+    if (UNUSED[p]) {
+      snprintf(what, sizeof what, "a reference with %s one step off is the same (declared but unused)", OMX_DYNEQ_PARAMS[p].symbol);
+      check(!seen[p], face, sr, what);
+      continue;
+    }
     snprintf(what, sizeof what, "a reference with %s one step off differs", OMX_DYNEQ_PARAMS[p].symbol);
     check(seen[p], face, sr, what);
   }

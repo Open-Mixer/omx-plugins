@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 Name: omx-plugins
-Version: 0.22.6
+Version: 0.22.12
 Release: 1%{?dist}
 License: GPL-3.0-or-later
 Summary: The OpenMixer console's delay, drive, EQ, channel strip, keyed gate and effects, as plugins for your DAW
@@ -21,6 +21,8 @@ Source0: %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
 
 BuildRequires: gcc
 BuildRequires: make
+# make install-debug-sources lists the sources the debug info names (debugedit -l)
+BuildRequires: debugedit
 BuildRequires: pkgconf-pkg-config
 # The releases this tree builds against: a floor each and no ceiling (floors only, as 0.8.0 ruled), once here and
 # in debian/control the same (tools/deps-check.sh).
@@ -185,6 +187,9 @@ Its documentation is on openmixer.org.
 # each installed descriptor carries the commit the source tarball was made from (git archive records it): #32
 %{__make} install-devel DESTDIR=%{buildroot} PREFIX=%{_prefix} LIBDIR=%{_libdir} SOURCE_COMMIT=$(gzip -dc %{SOURCE0} | git get-tar-commit-id)
 %{__make} install-test DESTDIR=%{buildroot} PREFIX=%{_prefix} TESTCLAPDIR=%{_libexecdir}/omx-plugins/test
+# the sources the debug info names, under /usr/src/debug/omx-plugins with no version: find-debuginfo puts them into
+# omx-plugins-debugsource (it collects only sources under the build directory, and none is there)
+%{__make} install-debug-sources DESTDIR=%{buildroot}
 
 %check
 # make test runs in the unpacked tarball, which has no git tree: it is handed the tarball's commit to stamp (#32)
@@ -220,10 +225,13 @@ tools/integrity-check.sh %{buildroot}%{_datadir}/omx-contract/contract.d %{versi
 /usr/lib/clap/omx-eq8.clap
 /usr/lib/clap/omx-eq16.clap
 /usr/lib/clap/omx-eq32.clap
+/usr/lib/clap/omx-fbs.clap
 /usr/lib/clap/omx-flanger.clap
 /usr/lib/clap/omx-geq.clap
 /usr/lib/clap/omx-glue.clap
+/usr/lib/clap/omx-hrp.clap
 /usr/lib/clap/omx-keyed-gate.clap
+/usr/lib/clap/omx-leveler.clap
 /usr/lib/clap/omx-limiter.clap
 /usr/lib/clap/omx-loudlevel.clap
 /usr/lib/clap/omx-multiband.clap
@@ -289,10 +297,13 @@ tools/integrity-check.sh %{buildroot}%{_datadir}/omx-contract/contract.d %{versi
 %{_libdir}/lv2/omx-eq8.lv2/
 %{_libdir}/lv2/omx-eq16.lv2/
 %{_libdir}/lv2/omx-eq32.lv2/
+%{_libdir}/lv2/omx-fbs.lv2/
 %{_libdir}/lv2/omx-flanger.lv2/
 %{_libdir}/lv2/omx-geq.lv2/
 %{_libdir}/lv2/omx-glue.lv2/
+%{_libdir}/lv2/omx-hrp.lv2/
 %{_libdir}/lv2/omx-keyed-gate.lv2/
+%{_libdir}/lv2/omx-leveler.lv2/
 %{_libdir}/lv2/omx-limiter.lv2/
 %{_libdir}/lv2/omx-loudlevel.lv2/
 %{_libdir}/lv2/omx-multiband.lv2/
@@ -399,6 +410,36 @@ English source sentence.
 # END langpacks
 
 %changelog
+* Tue Dec 01 2026 Pau Aliagas <linuxnow@gmail.com> - 0.22.12-1
+- packaging: debug sources under /usr/src/debug/omx-plugins/ with no
+  version, carried by -debugsource (#260)
+- families: loudlevel serves dynamics, every bound role published, the three
+  none effects name their TODO (#269)
+- Remove back-compat: BuildConflicts, shipped lists, contract ledger
+  history, append-only proofs (#271)
+- omx leveler: the 35th plugin, CLAP and LV2 over omx-dsp's leveler (#273)
+
+* Tue Dec 01 2026 Pau Aliagas <linuxnow@gmail.com> - 0.22.11-1
+- face: a quiet block publishes no applied values (#280)
+
+* Tue Dec 01 2026 Pau Aliagas <linuxnow@gmail.com> - 0.22.10-1
+- qualify-release: a record belongs to its binary by the pin digest, plugin-
+  db's (#277)
+
+* Tue Dec 01 2026 Pau Aliagas <linuxnow@gmail.com> - 0.22.9-1
+- omx-hrp and omx-fbs, the correctors over omx-dsp's live shells, recovered
+  (omx-plugins#141, #143): an LV2 and a CLAP face each, the CLAP worker the
+  host's main thread; their round trip measured at 48, 96 and 192 kHz
+
+* Tue Dec 01 2026 Pau Aliagas <linuxnow@gmail.com> - 0.22.8-1
+- Each plugin has its own version, raised only when its content changes; one
+  plugin's release leaves the rest byte-identical (#258)
+
+* Mon Nov 30 2026 Pau Aliagas <linuxnow@gmail.com> - 0.22.7-1
+- a chain's order is one position parameter per element, sorted by
+  (position, declared index), no order table; omx-strip's packed Order
+  is declared but unused and hidden everywhere (#262, #265)
+
 * Mon Nov 30 2026 Pau Aliagas <linuxnow@gmail.com> - 0.22.6-1
 - rebuilt against omx-clap 0.37.0 (ABI 23: the CLAP instance and stage
   layouts change, omx-clap-core#278), in the devel wave that builds it

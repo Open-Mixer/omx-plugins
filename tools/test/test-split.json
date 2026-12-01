@@ -27,6 +27,7 @@
       "lv2-maintainer",
       "no-modgui",
       "release-version",
+      "plugin-versions",
       "resource-hints",
       "format-tables",
       "contract-union",
@@ -40,6 +41,7 @@
       "eq-probe-race",
       "band-groups",
       "phaser-depth",
+      "live-faces",
       "geq-widgets",
       "decl-schema-panel-ref",
       "summary-numbers",
@@ -53,7 +55,13 @@
       "core-init-answers",
       "selftest-shards",
       "meter-words",
-      "artifact-retention", "test-no-host-nproc", "release-same-pass", "release-publish-gate", "from-channel", "debt-base",
+      "artifact-retention",
+      "test-no-host-nproc",
+      "release-same-pass",
+      "release-publish-gate",
+      "from-channel",
+      "chain-positions",
+      "debt-base",
       "test-split"
     ],
     "steps": [
@@ -75,7 +83,8 @@
       "meter-rows",
       "strip-bands",
       "test-role",
-      "package-lists", "panel-abi-refuses"
+      "package-lists",
+      "panel-abi-refuses"
     ]
   },
   "test-heavy": {
@@ -110,9 +119,11 @@
   },
   "elsewhere": {
     "check-params-doc": "ci.yml's make test job, beside gen --check",
+    "plugin-versions-record": "by hand: a release's own commit, once",
+    "release-identical": "ci.yml's make test job, after make reproducible: the tree built as it is and as the next release of one plugin, and compared",
     "reproducible": "ci.yml's make test job, after make test: every plugin built twice more, with the RPM's flags",
     "selftest": "ci.yml's selftest job (about 80 minutes), when tools/ci-scope.sh says the change can move it",
-    "strip-crosscheck": "by hand: needs the git history and the old commit's omx-contract and omx-dsp releases",
-    "strip-bands-bench": "by hand: a CPU measurement, not a check"
+    "strip-bands-bench": "by hand: a CPU measurement, not a check",
+    "strip-crosscheck": "by hand: needs the git history and the old commit's omx-contract and omx-dsp releases"
   }
 }

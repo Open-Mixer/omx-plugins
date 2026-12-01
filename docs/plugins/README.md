@@ -21,10 +21,13 @@ One page for each plugin: its ids, its panel as its declaration draws it, its au
 | [omx eq16](omx-eq16.md) | `org.openmixer.eq16` | `urn:openmixer:eq16` | 86 | 18 |
 | [omx eq32](omx-eq32.md) | `org.openmixer.eq32` | `urn:openmixer:eq32` | 166 | 34 |
 | [omx eq8](omx-eq8.md) | `org.openmixer.eq8` | `urn:openmixer:eq8` | 46 | 10 |
+| [omx fbs](omx-fbs.md) | `org.openmixer.fbs` | `urn:openmixer:fbs` | 103 | 0 |
 | [omx flanger](omx-flanger.md) | `org.openmixer.flanger` | `urn:openmixer:flanger` | 4 | 1 |
 | [omx geq](omx-geq.md) | `org.openmixer.geq` | `urn:openmixer:geq` | 31 | 1 |
 | [omx glue](omx-glue.md) | `org.openmixer.glue` | `urn:openmixer:glue` | 8 | 1 |
+| [omx hrp](omx-hrp.md) | `org.openmixer.hrp` | `urn:openmixer:hrp` | 38 | 0 |
 | [omx keyed-gate](omx-keyed-gate.md) | `org.openmixer.keyed-gate` | `urn:openmixer:keyed-gate` | 12 | 2 |
+| [omx leveler](omx-leveler.md) | `org.openmixer.leveler` | `urn:openmixer:leveler` | 3 | 1 |
 | [omx limiter](omx-limiter.md) | `org.openmixer.limiter` | `urn:openmixer:limiter` | 3 | 1 |
 | [omx loudlevel](omx-loudlevel.md) | `org.openmixer.loudlevel` | `urn:openmixer:loudlevel` | 5 | 1 |
 | [omx multiband](omx-multiband.md) | `org.openmixer.multiband` | `urn:openmixer:multiband` | 42 | 7 |
@@ -34,7 +37,7 @@ One page for each plugin: its ids, its panel as its declaration draws it, its au
 | [omx reverb](omx-reverb.md) | `org.openmixer.reverb` | `urn:openmixer:reverb` | 22 | 7 |
 | [omx rotary](omx-rotary.md) | `org.openmixer.rotary` | `urn:openmixer:rotary` | 8 | 1 |
 | [omx spring](omx-spring.md) | `org.openmixer.spring` | `urn:openmixer:spring` | 5 | 1 |
-| [omx strip](omx-strip.md) | `org.openmixer.strip` | `urn:openmixer:strip` | 192 | 38 |
+| [omx strip](omx-strip.md) | `org.openmixer.strip` | `urn:openmixer:strip` | 197 | 38 |
 | [omx suboct](omx-suboct.md) | `org.openmixer.suboct` | `urn:openmixer:suboct` | 5 | 1 |
 | [omx tone](omx-tone.md) | `org.openmixer.tone` | `urn:openmixer:tone` | 4 | 2 |
 | [omx transient](omx-transient.md) | `org.openmixer.transient` | `urn:openmixer:transient` | 5 | 1 |

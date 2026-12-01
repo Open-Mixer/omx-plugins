@@ -27,6 +27,7 @@ Every plugin, what it does, and its controls; the parameter pages, the factory p
 | **omx geq** | `org.openmixer.geq` | `urn:openmixer:geq` | The console's 31-band graphic EQ: one fader per ISO third-octave band, 20 Hz to 20 kHz, ±15 dB each, designed in double precision so the lowest bands hold their shape at 192 kHz. Stereo, zero latency. |
 | **omx glue** | `org.openmixer.glue` | `urn:openmixer:glue` | A bus compressor with the detents of a classic console: stepped ratio, attack and release, a key filter and a dry mix. |
 | **omx keyed-gate** | `org.openmixer.keyed-gate` | `urn:openmixer:keyed-gate` | The console's channel gate with a sidechain key: the detector listens to the key your host routes to it, or to the signal itself. One gain for both legs, so the stereo image never shifts. Real-time safe. |
+| **omx leveler** | `org.openmixer.leveler` | `urn:openmixer:leveler` | Rides a signal's level up, down or both ways, by how much and how fast you set. |
 | **omx limiter** | `org.openmixer.limiter` | `urn:openmixer:limiter` | The precision limiter: a look-ahead, true-peak, stereo-linked brickwall. |
 | **omx loudlevel** | `org.openmixer.loudlevel` | `urn:openmixer:loudlevel` | Holds a signal at a loudness target by moving its gain slowly, with a gate so pauses are left alone. |
 | **omx multiband** | `org.openmixer.multiband` | `urn:openmixer:multiband` | A multiband compressor: two to five bands split by Linkwitz-Riley crossovers, each band its own compressor with threshold, ratio, attack, release, make-up, solo and bypass, then a mix and an output gain, for in-ear mixes, vocals and playback buses. |
@@ -413,6 +414,16 @@ of latency, reported to the host; otherwise the latency is zero. Its LV2 URI, po
 are those of the keyed gate bundle the OpenMixer console used to ship, so a session saved with that
 bundle loads this one.
 
+### omx leveler
+
+| Parameter | Range | Default |
+|---|---|---|
+| Amount | 0 to 100 %, whole steps | 0 % |
+| Direction | Down / Up / Both | Both |
+| Speed | Slow / Medium / Fast | Medium |
+
+Plus the host's bypass.
+
 ### omx limiter
 
 | Parameter | Range | Default |
@@ -591,10 +602,14 @@ Five stages, each omx-dsp's instance face of the console's own kernel, run one a
 | EQ | on/off; Bands, how many bands run (1 to 32, whole steps); each band on/off, type (bell, low or high shelf, notch, all-pass 1st or 2nd order), frequency, gain, Q |
 | Comp | on/off, threshold, ratio, knee, attack, release, make-up, kind (compressor: RMS detector; limiter: peak), mix, detector oversampling (auto, off, 4x) |
 
-**Order** (0 to 119) picks the order of the five stages: 0 is the desk's input > filters > gate > EQ >
-comp, and the rest follow in lexicographic order (1 is input > filters > gate > comp > EQ, ... 119 is
-comp > EQ > gate > filters > input). Plus the host's bypass. The latency reported is the sum of the
+**Order**: each stage has its own Position, from first to last, and the stages run sorted by
+position, a tie going to the desk's own order, input > filters > gate > EQ > comp, which is also the come-up
+order: every set of positions is a valid order, so a slider, an automation lane or a MIDI knob can never make one
+the strip cannot run. A host that draws the order as blocks writes the positions a drag gives, renumbered from 0 up.
+Plus the host's bypass. The latency reported is the sum of the
 stages': the gate's and the compressor's 4x detector paths while they are engaged, else zero.
+
+The packed Order of earlier releases (one number, 0 to 119, over every permutation) is kept at its id and read by nothing: it is hidden and out of automation. A session that set it comes back in the desk's order.
 
 0.3.0 changed the parameter list (the Input and Filters switches, the gate's knee, hold and hysteresis, the compressor's kind, mix and detector oversampling, five-stage orders): a session saved with 0.2.0 does not load as it was, though at 0.2.0's settings the strip sounds the same, sample for sample.
 

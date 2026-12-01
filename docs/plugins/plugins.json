@@ -1950,6 +1950,16 @@
       ]
     },
     {
+      "stem": "omx-fbs",
+      "name": "omx fbs",
+      "doc": "The feedback corrector: finds the frequencies that ring in a mono signal and plants a notch on each, reporting each as a band.",
+      "clapId": "org.openmixer.fbs",
+      "lv2Uri": "urn:openmixer:fbs",
+      "parameters": 103,
+      "image": null,
+      "sections": []
+    },
+    {
       "stem": "omx-flanger",
       "name": "omx flanger",
       "doc": "The console's flanger: one modulated short delay with signed feedback, swept by one oscillator and mixed with the dry signal.",
@@ -2385,6 +2395,16 @@
       ]
     },
     {
+      "stem": "omx-hrp",
+      "name": "omx hrp",
+      "doc": "The harmonic resonance processor: finds the resonances of a mono source from its harmonics and cuts them, reporting each cut as a band.",
+      "clapId": "org.openmixer.hrp",
+      "lv2Uri": "urn:openmixer:hrp",
+      "parameters": 38,
+      "image": null,
+      "sections": []
+    },
+    {
       "stem": "omx-keyed-gate",
       "name": "omx keyed-gate",
       "doc": "The OpenMixer console's channel gate with an external key: the stereo signal is gated while the detector listens to the sidechain input the host routes to it, or to the signal itself with the key unconnected or set to Self. One gain drives both legs. An attack under 0.5 ms engages 4x detector oversampling, which adds 72 frames of latency, reported to the host. The DSP is omx-dsp's <omxdsp/fx/omx_gate_instance.h>, the console's own gate.",
@@ -2508,6 +2528,49 @@
               "max": "20000",
               "default": "0",
               "values": "whole steps"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "stem": "omx-leveler",
+      "name": "omx leveler",
+      "doc": "Rides a signal's level up, down or both ways, by how much and how fast you set.",
+      "clapId": "org.openmixer.leveler",
+      "lv2Uri": "urn:openmixer:leveler",
+      "parameters": 3,
+      "image": "images/panels/omx-leveler.png",
+      "sections": [
+        {
+          "label": "Leveler",
+          "controls": [
+            {
+              "symbol": "amount",
+              "name": "Amount",
+              "unit": "%",
+              "min": "0",
+              "max": "100",
+              "default": "0",
+              "values": "whole steps"
+            },
+            {
+              "symbol": "direction",
+              "name": "Direction",
+              "unit": "",
+              "min": 0,
+              "max": 2,
+              "default": "Both (2)",
+              "values": "0 Down, 1 Up, 2 Both"
+            },
+            {
+              "symbol": "speed",
+              "name": "Speed",
+              "unit": "",
+              "min": 0,
+              "max": 2,
+              "default": "Medium (1)",
+              "values": "0 Slow, 1 Medium, 2 Fast"
             }
           ]
         }
@@ -3650,7 +3713,7 @@
       "doc": "The OpenMixer console's channel strip in one plugin: input trim, high- and low-pass filters, gate, a parametric EQ of as many bands as its Bands control says, and compressor, in the console's order or any other. No DSP of its own: each stage is omx-dsp's instance face of the console's kernel, called in order.",
       "clapId": "org.openmixer.strip",
       "lv2Uri": "urn:openmixer:strip",
-      "parameters": 192,
+      "parameters": 197,
       "image": "images/panels/omx-strip.png",
       "sections": [
         {
@@ -5401,12 +5464,48 @@
           "label": "Order",
           "controls": [
             {
-              "symbol": "order",
-              "name": "Order",
+              "symbol": "trimPosition",
+              "name": "Input Position",
               "unit": "",
               "min": "0",
-              "max": "119",
+              "max": "4",
               "default": "0",
+              "values": "whole steps"
+            },
+            {
+              "symbol": "filterPosition",
+              "name": "Filters Position",
+              "unit": "",
+              "min": "0",
+              "max": "4",
+              "default": "1",
+              "values": "whole steps"
+            },
+            {
+              "symbol": "gatePosition",
+              "name": "Gate Position",
+              "unit": "",
+              "min": "0",
+              "max": "4",
+              "default": "2",
+              "values": "whole steps"
+            },
+            {
+              "symbol": "eqPosition",
+              "name": "EQ Position",
+              "unit": "",
+              "min": "0",
+              "max": "4",
+              "default": "3",
+              "values": "whole steps"
+            },
+            {
+              "symbol": "compPosition",
+              "name": "Comp Position",
+              "unit": "",
+              "min": "0",
+              "max": "4",
+              "default": "4",
               "values": "whole steps"
             }
           ]
