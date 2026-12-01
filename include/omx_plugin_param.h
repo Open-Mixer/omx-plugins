@@ -17,6 +17,10 @@
  * enumeration (CLAP_PARAM_IS_ENUM, a value text per step from the face's labels table), the LV2 face's scale points.
  * A choice with gaps (a slope's 12 and 24) carries no flag and stays a stepped travel on CLAP. */
 #define OMX_PLUGIN_PARAM_CHOICE 4u
+/** A parameter the plugin declared once and no longer reads (the declaration's `unused`): it keeps its id and its LV2
+ * port, and is hidden everywhere and drawn nowhere: the CLAP face flags it CLAP_PARAM_IS_HIDDEN and not automatable,
+ * the LV2 port is pprops:notOnGUI and pprops:notAutomatic (docs/chain-order-positions.md). */
+#define OMX_PLUGIN_PARAM_UNUSED 8u
 
 typedef struct {
   const char *symbol; /* the declared field name — the LV2 symbol, the CLAP param's identity */

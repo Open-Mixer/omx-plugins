@@ -164,8 +164,12 @@ of it a host can see. It runs at the nine rates an audio interface clocks at (`O
 order given, each element's parameters drafted as a single plugin's are and refused, naming the
 omx-dsp work, for a kernel with no instance face of the generated shape. The declaration has no
 `params`: the list is generated from `chain`, element by element, each element's switch `<id>On`
-(its default the element's `on`) and then its parameters, then `order` when the chain says
-`"order": "permutable"` (the permutations of the elements, lexicographic, 0 the declared order).
+(its default the element's `on`) and then its parameters; when the chain says `"order": "positions"`,
+one stepped `<id>Position` per reorderable element comes last of all, and the chain runs its reorderable
+elements sorted by (position, declared index), every value set a valid order, with no table
+([chain-order-positions.md](chain-order-positions.md)). An element that says `"reorderable": false`
+keeps its declared slot. A parameter the plugin no longer reads stays declared in `unused`, hidden
+everywhere and drawn nowhere (omx-strip's `order`, the packed order it shipped with).
 
 An element may declare `bands`, the key of its kernel's count sheet whose `max` is how many bands
 it exposes (`strip`), `faceBands`, the key its face is compiled at where omx-dsp's face takes no
@@ -178,13 +182,13 @@ of its `bands`, coming up at the `default` of the sheet key `default` names; eac
 count on is passed with its per-band control `gates` off, out of the face's bank, so it costs no
 processing and the output is the output without it. Parameters an element gained after its plugin
 shipped go in its `appended`: they, and its `bandCount` before them, come after every element's
-`params` and the `order`, so no id and no LV2 parameter port the plugin had moves. omx-strip's EQ
+`params` and the unused `order` slot, so no id and no LV2 parameter port the plugin had moves. omx-strip's EQ
 exposes 32 band slots on the eq32 face, the first four in `params` and the rest appended, with
 `eqBands` (EQ_BAND_COUNTS: up to `eq32`'s max, at first `strip`'s default) running the first of
 them; its filter element is the eq face with every band fixed off; its gate, which takes no key in
 a strip, has its key source fixed at `self`.
 
-The generated binding copies in to out once and runs each element's face in place in the chosen
+The generated binding copies in to out once and runs each element's face in place in the run
 order; an element's bypass is its switch off or the host's bypass; the latency is the sum. The
 oracle's reference is the same chain of faces called directly, its order computed in the test.
 A chain converted from a released plugin names that release in `shipped`; `tools/gen.mjs` then

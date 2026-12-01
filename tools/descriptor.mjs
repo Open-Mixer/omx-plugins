@@ -254,7 +254,9 @@ export function descriptorOf(d) {
     // a fixed filter's response: the parameter's own word, or (a described control) the descriptor's
     const response = responseOfControl({ symbol: p.symbol, response: p.response ?? d.descriptor?.controls[i]?.response }, `plugins/${d.stem}`, typedBand(p, d.params));
     if (response !== undefined) c.response = response;
-    c.automatable = true;
+    // a parameter declared but unused is hidden everywhere and drawn nowhere (docs/chain-order-positions.md)
+    if (p.unused) Object.assign(c, { hidden: true, automatable: false });
+    else c.automatable = true;
     c.source = p.from ? { from: atOf(p.from) ? { link: p.from, at: atOf(p.from) } : p.from } : { impl: face };
     if (p.byKind) byKind[p.symbol] = p.byKind;
     return c;

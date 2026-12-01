@@ -59,6 +59,7 @@
       "release-same-pass",
       "release-publish-gate",
       "from-channel",
+      "chain-positions",
       "debt-base",
       "test-split"
     ],
