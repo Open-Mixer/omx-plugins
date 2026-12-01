@@ -164,7 +164,9 @@ order given, each element's parameters drafted as a single plugin's are and refu
 omx-dsp work, for a kernel with no instance face of the generated shape. The declaration has no
 `params`: the list is generated from `chain`, element by element, each element's switch `<id>On`
 (its default the element's `on`) and then its parameters, then `order` when the chain says
-`"order": "permutable"` (the permutations of the elements, lexicographic, 0 the declared order).
+`"order": "permutable"` (the permutations of the elements, lexicographic, 0 the declared order). Its
+replacement, one position parameter per element and no table, is designed in
+[chain-order-positions.md](chain-order-positions.md) (draft, not built).
 
 An element may declare `bands`, the key of its kernel's count sheet whose `max` is how many bands
 it exposes (`strip`), `faceBands`, the key its face is compiled at where omx-dsp's face takes no
