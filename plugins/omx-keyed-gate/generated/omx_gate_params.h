@@ -5,7 +5,7 @@
 /*
  * GENERATED — DO NOT EDIT BY HAND.
  * Produced by tools/gen.mjs from plugins/omx-keyed-gate/omx-keyed-gate.decl.json.
- * Regenerate: `make -C plugins/omx-keyed-gate gen`, then commit the result. Order is append-only.
+ * Regenerate: `make -C plugins/omx-keyed-gate gen`, then commit the result.
  * The include guard is omx-dsp's own <omxdsp/params/omx_gate_params.h>: included first, this
  * table is the one the kernel's instance header reads.
  */
@@ -136,7 +136,7 @@ static const char *const *const OMX_GATE_PARAM_LABELS[OMX_GATE_PARAM_COUNT] = {
 
 /* org.openmixer.param-contract/1 (tools/param-contract.mjs): each parameter's unit, scale and step, in
  * id order; the host's bypass, CLAP id OMX_PLUGIN_FACE_BYPASS_CLAP_ID (contract/plugin-face.json), is the face's. */
-#define OMX_GATE_PARAM_CONTRACT_VERSION 4u
+#define OMX_GATE_PARAM_CONTRACT_VERSION 1u
 #define OMX_GATE_PARAM_CONTRACT_FINGERPRINT "1f54d249d8d8d1a89220fecb4fd02b031c5b3c58f352b50a4b07c07338597f9f"
 static const struct omx_param_contract_row OMX_GATE_PARAM_CONTRACT[OMX_GATE_PARAM_COUNT] = {
   { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* key_external none */

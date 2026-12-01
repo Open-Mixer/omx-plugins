@@ -5,7 +5,7 @@
 /*
  * GENERATED — DO NOT EDIT BY HAND.
  * Produced by tools/gen.mjs from plugins/omx-balancer/omx-balancer.decl.json.
- * Regenerate: `make -C plugins/omx-balancer gen`, then commit the result. Order is append-only.
+ * Regenerate: `make -C plugins/omx-balancer gen`, then commit the result.
  * The include guard is omx-dsp's own <omxdsp/params/omx_balancer_params.h>: included first, this
  * table is the one the kernel's instance header reads.
  */
@@ -80,7 +80,7 @@ static const char *const *const OMX_BALANCER_PARAM_LABELS[OMX_BALANCER_PARAM_COU
 
 /* org.openmixer.param-contract/1 (tools/param-contract.mjs): each parameter's unit, scale and step, in
  * id order; the host's bypass, CLAP id OMX_PLUGIN_FACE_BYPASS_CLAP_ID (contract/plugin-face.json), is the face's. */
-#define OMX_BALANCER_PARAM_CONTRACT_VERSION 5u
+#define OMX_BALANCER_PARAM_CONTRACT_VERSION 1u
 #define OMX_BALANCER_PARAM_CONTRACT_FINGERPRINT "41f57a0cdf3990db53f59ae6e8b354bb4e8dc50cd149e7d1d90ef8112ad86ed7"
 static const struct omx_param_contract_row OMX_BALANCER_PARAM_CONTRACT[OMX_BALANCER_PARAM_COUNT] = {
   { 14u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* amountPct pc */
