@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 Name: omx-plugins
-Version: 0.22.10
+Version: 0.22.11
 Release: 1%{?dist}
 License: GPL-3.0-or-later
 Summary: The OpenMixer console's delay, drive, EQ, channel strip, keyed gate and effects, as plugins for your DAW
@@ -408,6 +408,9 @@ English source sentence.
 # END langpacks
 
 %changelog
+* Tue Dec 01 2026 Pau Aliagas <linuxnow@gmail.com> - 0.22.11-1
+- face: a quiet block publishes no applied values (#280)
+
 * Tue Dec 01 2026 Pau Aliagas <linuxnow@gmail.com> - 0.22.10-1
 - qualify-release: a record belongs to its binary by the pin digest, plugin-
   db's (#277)
