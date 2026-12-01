@@ -21,7 +21,6 @@
     "family": "reverb",
     "roles": {
       "decay": "decayS",
-      "damping": "dampHz",
       "mix": "mixPct"
     },
     "sections": [

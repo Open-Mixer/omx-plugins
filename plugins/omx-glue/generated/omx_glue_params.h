@@ -134,11 +134,7 @@ static const omx_resource_hints_t OMX_GLUE_RESOURCE_HINTS = {
 };
 
 /* org.openmixer.panel-description/1 (tools/panel-description.mjs): the declaration's panel as the rows
- * include/omx_panel_description.h serves, parameter ids the declaration's. Family dynamics.
- * Declared roles not published:
- *   ratio (ratio): the ratio role takes ratio, coef, not no unit
- *   attack (attack): the attack role takes ms, s, not no unit
- *   release (release): the release role takes ms, s, not no unit */
+ * include/omx_panel_description.h serves, parameter ids the declaration's. Family dynamics. */
 #define OMX_GLUE_PANEL_FINGERPRINT "a098a41f6af316c1d8326703b9e2d1bff474c6a87e20da626d4d0c1f11f1517b"
 static const struct omx_panel_section_row OMX_GLUE_PANEL_SECTIONS[] = {
   { "glue", "fx.glue.section.glue", "Glue" },
