@@ -314,6 +314,8 @@ static bool g_params_info(const clap_plugin_t *p, uint32_t i, clap_param_info_t 
   memset(info, 0, sizeof *info);
   info->id = g_id(g, i);
   info->flags = CLAP_PARAM_IS_AUTOMATABLE;
+  /* a parameter declared but unused: hidden, and out of automation (docs/chain-order-positions.md) */
+  if (i < G_DECLARED(g) && (g->face->params[i].flags & OMX_PLUGIN_PARAM_UNUSED)) info->flags = CLAP_PARAM_IS_HIDDEN;
   if (i == G_BYPASS(g)) {
     info->flags |= CLAP_PARAM_IS_STEPPED | CLAP_PARAM_IS_BYPASS;
     snprintf(info->name, sizeof info->name, "%s", "Bypass");

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 Name: omx-plugins
-Version: 0.22.6
+Version: 0.22.8
 Release: 1%{?dist}
 License: GPL-3.0-or-later
 Summary: The OpenMixer console's delay, drive, EQ, channel strip, keyed gate and effects, as plugins for your DAW
@@ -21,6 +21,8 @@ Source0: %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
 
 BuildRequires: gcc
 BuildRequires: make
+# make install-debug-sources lists the sources the debug info names (debugedit -l)
+BuildRequires: debugedit
 BuildRequires: pkgconf-pkg-config
 # The releases this tree builds against: a floor each and no ceiling (floors only, as 0.8.0 ruled), once here and
 # in debian/control the same (tools/deps-check.sh).
@@ -185,6 +187,9 @@ Its documentation is on openmixer.org.
 # each installed descriptor carries the commit the source tarball was made from (git archive records it): #32
 %{__make} install-devel DESTDIR=%{buildroot} PREFIX=%{_prefix} LIBDIR=%{_libdir} SOURCE_COMMIT=$(gzip -dc %{SOURCE0} | git get-tar-commit-id)
 %{__make} install-test DESTDIR=%{buildroot} PREFIX=%{_prefix} TESTCLAPDIR=%{_libexecdir}/omx-plugins/test
+# the sources the debug info names, under /usr/src/debug/omx-plugins with no version: find-debuginfo puts them into
+# omx-plugins-debugsource (it collects only sources under the build directory, and none is there)
+%{__make} install-debug-sources DESTDIR=%{buildroot}
 
 %check
 # make test runs in the unpacked tarball, which has no git tree: it is handed the tarball's commit to stamp (#32)
@@ -403,10 +408,18 @@ English source sentence.
 # END langpacks
 
 %changelog
+* Tue Dec 01 2026 Pau Aliagas <linuxnow@gmail.com> - 0.22.8-1
+- Each plugin has its own version, raised only when its content changes; one
+  plugin's release leaves the rest byte-identical (#258)
+
+* Mon Nov 30 2026 Pau Aliagas <linuxnow@gmail.com> - 0.22.7-1
+- a chain's order is one position parameter per element, sorted by
+  (position, declared index), no order table; omx-strip's packed Order
+  is declared but unused and hidden everywhere (#262, #265)
+
 * Mon Nov 30 2026 Pau Aliagas <linuxnow@gmail.com> - 0.22.6-1
-- omx-hrp and omx-fbs, the correctors over omx-dsp's live shells, recovered
-  (omx-plugins#141, #143): an LV2 and a CLAP face each, the CLAP worker the
-  host's main thread; their round trip measured at 48, 96 and 192 kHz
+- rebuilt against omx-clap 0.37.0 (ABI 23: the CLAP instance and stage
+  layouts change, omx-clap-core#278), in the devel wave that builds it
 
 * Sat Nov 28 2026 Pau Aliagas <linuxnow@gmail.com> - 0.22.5-1
 - the served remote-controls pages are named by omx-panel's labels rule

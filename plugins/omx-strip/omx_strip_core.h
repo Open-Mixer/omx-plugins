@@ -3,7 +3,9 @@
 /*
  * omx_strip_core.h — omx-strip's binding to its chain of omx-dsp instance faces, Input > Filters > Gate > EQ > Comp: the ONE
  * place both faces (omx_strip_clap.c, omx_strip_lv2.c) reach the DSP. It holds no DSP of its
- * own: it copies in to out once, then runs each element's face in place on out, in the chosen order.
+ * own: it copies in to out once, then runs each element's face in place on out, in the run order: the
+ * reorderable elements sorted by (position, declared index), the others in their declared slots
+ * (docs/chain-order-positions.md), sorted again only when a position changes. No table of orders.
  * Each element's parameters go, by name, to its own face's resolve(); its switch off, or the host's
  * bypass, is that face's bypass. The latency is the sum of the elements'. Plain inline state: nothing
  * is allocated, locked or called into the system, in process or at activate.
@@ -69,137 +71,22 @@ _Static_assert(32 == OMX_EQ_INSTANCE_BANDS, "the declaration names one eq gain p
 _Static_assert(32 == OMX_EQ_INSTANCE_BANDS, "the declaration names one eq q parameter per band of the face");
 _Static_assert(32 == OMX_EQ_INSTANCE_BANDS, "the declaration names one eq band_on parameter per band of the face");
 
-/* The elements, in declared order, and every order they may run in (the `order` parameter's value is
- * the row: lexicographic, 0 the declared order). */
+/* The elements, in declared order, and the reorderable ones: each its element, and the parameter that
+ * is its position. */
 enum { OMX_STRIP_CHAIN_0_trim = 0, OMX_STRIP_CHAIN_1_filter = 1, OMX_STRIP_CHAIN_2_gate = 2, OMX_STRIP_CHAIN_3_eq = 3, OMX_STRIP_CHAIN_4_comp = 4, OMX_STRIP_CHAIN_LENGTH = 5 };
-#define OMX_STRIP_CHAIN_ORDERS 120u
-static const uint8_t OMX_STRIP_CHAIN_ORDER[OMX_STRIP_CHAIN_ORDERS][OMX_STRIP_CHAIN_LENGTH] = {
-    { 0, 1, 2, 3, 4 },
-    { 0, 1, 2, 4, 3 },
-    { 0, 1, 3, 2, 4 },
-    { 0, 1, 3, 4, 2 },
-    { 0, 1, 4, 2, 3 },
-    { 0, 1, 4, 3, 2 },
-    { 0, 2, 1, 3, 4 },
-    { 0, 2, 1, 4, 3 },
-    { 0, 2, 3, 1, 4 },
-    { 0, 2, 3, 4, 1 },
-    { 0, 2, 4, 1, 3 },
-    { 0, 2, 4, 3, 1 },
-    { 0, 3, 1, 2, 4 },
-    { 0, 3, 1, 4, 2 },
-    { 0, 3, 2, 1, 4 },
-    { 0, 3, 2, 4, 1 },
-    { 0, 3, 4, 1, 2 },
-    { 0, 3, 4, 2, 1 },
-    { 0, 4, 1, 2, 3 },
-    { 0, 4, 1, 3, 2 },
-    { 0, 4, 2, 1, 3 },
-    { 0, 4, 2, 3, 1 },
-    { 0, 4, 3, 1, 2 },
-    { 0, 4, 3, 2, 1 },
-    { 1, 0, 2, 3, 4 },
-    { 1, 0, 2, 4, 3 },
-    { 1, 0, 3, 2, 4 },
-    { 1, 0, 3, 4, 2 },
-    { 1, 0, 4, 2, 3 },
-    { 1, 0, 4, 3, 2 },
-    { 1, 2, 0, 3, 4 },
-    { 1, 2, 0, 4, 3 },
-    { 1, 2, 3, 0, 4 },
-    { 1, 2, 3, 4, 0 },
-    { 1, 2, 4, 0, 3 },
-    { 1, 2, 4, 3, 0 },
-    { 1, 3, 0, 2, 4 },
-    { 1, 3, 0, 4, 2 },
-    { 1, 3, 2, 0, 4 },
-    { 1, 3, 2, 4, 0 },
-    { 1, 3, 4, 0, 2 },
-    { 1, 3, 4, 2, 0 },
-    { 1, 4, 0, 2, 3 },
-    { 1, 4, 0, 3, 2 },
-    { 1, 4, 2, 0, 3 },
-    { 1, 4, 2, 3, 0 },
-    { 1, 4, 3, 0, 2 },
-    { 1, 4, 3, 2, 0 },
-    { 2, 0, 1, 3, 4 },
-    { 2, 0, 1, 4, 3 },
-    { 2, 0, 3, 1, 4 },
-    { 2, 0, 3, 4, 1 },
-    { 2, 0, 4, 1, 3 },
-    { 2, 0, 4, 3, 1 },
-    { 2, 1, 0, 3, 4 },
-    { 2, 1, 0, 4, 3 },
-    { 2, 1, 3, 0, 4 },
-    { 2, 1, 3, 4, 0 },
-    { 2, 1, 4, 0, 3 },
-    { 2, 1, 4, 3, 0 },
-    { 2, 3, 0, 1, 4 },
-    { 2, 3, 0, 4, 1 },
-    { 2, 3, 1, 0, 4 },
-    { 2, 3, 1, 4, 0 },
-    { 2, 3, 4, 0, 1 },
-    { 2, 3, 4, 1, 0 },
-    { 2, 4, 0, 1, 3 },
-    { 2, 4, 0, 3, 1 },
-    { 2, 4, 1, 0, 3 },
-    { 2, 4, 1, 3, 0 },
-    { 2, 4, 3, 0, 1 },
-    { 2, 4, 3, 1, 0 },
-    { 3, 0, 1, 2, 4 },
-    { 3, 0, 1, 4, 2 },
-    { 3, 0, 2, 1, 4 },
-    { 3, 0, 2, 4, 1 },
-    { 3, 0, 4, 1, 2 },
-    { 3, 0, 4, 2, 1 },
-    { 3, 1, 0, 2, 4 },
-    { 3, 1, 0, 4, 2 },
-    { 3, 1, 2, 0, 4 },
-    { 3, 1, 2, 4, 0 },
-    { 3, 1, 4, 0, 2 },
-    { 3, 1, 4, 2, 0 },
-    { 3, 2, 0, 1, 4 },
-    { 3, 2, 0, 4, 1 },
-    { 3, 2, 1, 0, 4 },
-    { 3, 2, 1, 4, 0 },
-    { 3, 2, 4, 0, 1 },
-    { 3, 2, 4, 1, 0 },
-    { 3, 4, 0, 1, 2 },
-    { 3, 4, 0, 2, 1 },
-    { 3, 4, 1, 0, 2 },
-    { 3, 4, 1, 2, 0 },
-    { 3, 4, 2, 0, 1 },
-    { 3, 4, 2, 1, 0 },
-    { 4, 0, 1, 2, 3 },
-    { 4, 0, 1, 3, 2 },
-    { 4, 0, 2, 1, 3 },
-    { 4, 0, 2, 3, 1 },
-    { 4, 0, 3, 1, 2 },
-    { 4, 0, 3, 2, 1 },
-    { 4, 1, 0, 2, 3 },
-    { 4, 1, 0, 3, 2 },
-    { 4, 1, 2, 0, 3 },
-    { 4, 1, 2, 3, 0 },
-    { 4, 1, 3, 0, 2 },
-    { 4, 1, 3, 2, 0 },
-    { 4, 2, 0, 1, 3 },
-    { 4, 2, 0, 3, 1 },
-    { 4, 2, 1, 0, 3 },
-    { 4, 2, 1, 3, 0 },
-    { 4, 2, 3, 0, 1 },
-    { 4, 2, 3, 1, 0 },
-    { 4, 3, 0, 1, 2 },
-    { 4, 3, 0, 2, 1 },
-    { 4, 3, 1, 0, 2 },
-    { 4, 3, 1, 2, 0 },
-    { 4, 3, 2, 0, 1 },
-    { 4, 3, 2, 1, 0 },
-};
+#define OMX_STRIP_CHAIN_MOVABLE 5u
+static const uint8_t OMX_STRIP_CHAIN_MOVABLE_ELEMENT[OMX_STRIP_CHAIN_MOVABLE] = { 0, 1, 2, 3, 4 };
+static const uint16_t OMX_STRIP_CHAIN_POSITION_PARAM[OMX_STRIP_CHAIN_MOVABLE] = { OMX_STRIP_PARAM_TRIM_POSITION, OMX_STRIP_PARAM_FILTER_POSITION, OMX_STRIP_PARAM_GATE_POSITION, OMX_STRIP_PARAM_EQ_POSITION, OMX_STRIP_PARAM_COMP_POSITION };
+/* 1 for an element that keeps its declared slot */
+static const uint8_t OMX_STRIP_CHAIN_PINNED[OMX_STRIP_CHAIN_LENGTH] = { 0, 0, 0, 0, 0 };
 
-/** Each element's state, and the order a block runs in. */
+/** Each element's state, and the order a block runs in: `run[k]` is the element run k-th once `sorted`,
+ * the declared order before the first resolve. */
 typedef struct {
   uint32_t rate;
-  uint32_t order;
+  uint8_t run[OMX_STRIP_CHAIN_LENGTH];
+  uint8_t place[OMX_STRIP_CHAIN_MOVABLE]; /* the positions `run` was sorted from, as read */
+  uint8_t sorted;                             /* 0 until the first resolve */
   OmxTrimInstance trim;
   OmxEqInstance filter;
   OmxGateInstance gate;
@@ -285,9 +172,29 @@ static inline void omx_strip_core_resolve(OmxStripCore *c, const float *values, 
                                   /* duck */ (int)OMX_COMP_DUCKS_DEFAULT,
                                   /* range_db */ (float)OMX_COMP_RANGE_DB_RANGE_DEFAULT,
                                   /* release_mode */ (int)OMX_COMP_RELEASE_MODES_DEFAULT);
-  const float o = values[OMX_STRIP_PARAM_ORDER];
-  const long row = o - o == 0.0f ? lrintf(o) : 0;
-  c->order = row >= 0 && row < (long)OMX_STRIP_CHAIN_ORDERS ? (uint32_t)row : 0u;
+  /* each position as read: clamped to 0..MOVABLE-1 and rounded; a NaN or an infinity reads as the element's rank */
+  uint8_t place[OMX_STRIP_CHAIN_MOVABLE];
+  int changed = !c->sorted;
+  for (uint32_t m = 0; m < OMX_STRIP_CHAIN_MOVABLE; m++) {
+    const float v = values[OMX_STRIP_CHAIN_POSITION_PARAM[m]];
+    const float top = (float)(OMX_STRIP_CHAIN_MOVABLE - 1u);
+    place[m] = v - v == 0.0f ? (uint8_t)lrintf(v < 0.0f ? 0.0f : v > top ? top : v) : (uint8_t)m;
+    changed |= place[m] != c->place[m];
+  }
+  if (changed) {
+    /* the reorderable elements sorted by (position, declared index): an insertion sort, stable, so a tie keeps the
+     * declared order; then the slots in declared order, a pinned element in its own, the sorted ones in the rest */
+    uint8_t by[OMX_STRIP_CHAIN_MOVABLE];
+    for (uint32_t m = 0; m < OMX_STRIP_CHAIN_MOVABLE; m++) {
+      uint32_t j = m;
+      for (; j > 0 && place[by[j - 1]] > place[m]; j--) by[j] = by[j - 1];
+      by[j] = (uint8_t)m;
+    }
+    for (uint32_t k = 0, m = 0; k < OMX_STRIP_CHAIN_LENGTH; k++)
+      c->run[k] = OMX_STRIP_CHAIN_PINNED[k] ? (uint8_t)k : OMX_STRIP_CHAIN_MOVABLE_ELEMENT[by[m++]];
+    memcpy(c->place, place, sizeof place);
+    c->sorted = 1;
+  }
 }
 
 /** The latency the chain adds, in samples: the sum of its elements'. */
@@ -327,7 +234,7 @@ static inline void omx_strip_core_run(OmxStripCore *c, const float *in_l, const 
   if (out_l != in_l) memmove(out_l, in_l, (size_t)frames * sizeof(float));
   if (out_r != in_r) memmove(out_r, in_r, (size_t)frames * sizeof(float));
   const float *key = NULL;
-  for (uint32_t k = 0; k < OMX_STRIP_CHAIN_LENGTH; k++) omx_strip_core_element(c, OMX_STRIP_CHAIN_ORDER[c->order][k], key, out_l, out_r, frames);
+  for (uint32_t k = 0; k < OMX_STRIP_CHAIN_LENGTH; k++) omx_strip_core_element(c, c->sorted ? c->run[k] : k, key, out_l, out_r, frames);
 }
 
 /* The core behind the vtable the shared faces call (include/omx_plugin_face.h): the same functions, untyped. */

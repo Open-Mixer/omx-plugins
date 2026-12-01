@@ -158,7 +158,7 @@
 #   make package-lists  every plugin the build makes is installed and listed by exactly the package it belongs
 #                   to, in the RPM spec and the Debian .install files: tools/package-lists-check.sh over a staged
 #                   install, with its --self-test (part of `make test`)
-VERSION := 0.22.6
+VERSION := 0.22.8
 PLUGINS := $(sort $(dir $(wildcard plugins/*/Makefile)))
 # A test plugin is built, tested and linked into libomxplugins.a like the others; `make install` never installs
 # it, and `make install-test` puts it outside the CLAP path: its declaration says `"role": "test"`
@@ -202,16 +202,18 @@ AR         ?= ar
 CFLAGS     ?= -O2 -g
 LIB_WARN   := -std=gnu11 -Wall -Wextra -Werror
 # the tree's own path never reaches the objects (plugins built from the same sources are the same bytes anywhere)
-LIB_FLAGS  := -fPIC -fvisibility=hidden -ffile-prefix-map=$(CURDIR)=. -DOMX_CLAP_STATIC -Iinclude
+# the tree written as the debug sources' path, as in every plugin's Makefile (BUILDING.md, "The same sources, the same bytes")
+DEBUG_SRC  := /usr/src/debug/omx-plugins
+LIB_FLAGS  := -fPIC -fvisibility=hidden -ffile-prefix-map=$(CURDIR)=$(DEBUG_SRC) -DOMX_CLAP_STATIC -Iinclude
 # read only by the targets that build the archive, so `make version` and the rest need no omx-dsp
 lib_cflags = $(call dep_check,omxdsp)$(call dep_check,omx-contract)$(shell $(PKG_CONFIG) --cflags omxdsp omx-contract omx-clap clap)
 
-.PHONY: control-layout reproducible test-checks graph-enum oracle-rates comp-published-scan schema-urls face-header role-meanings plugin-labels catalogs-gate install-catalogs install-labels-domain print-install-contract-dir meter-binding meanings meter-binding summary-numbers param-tie own-units presets presets-figures test-role all lib lib-test test test-faces units panel-words panel-layout descriptor-view gen-content descriptor-features choice-units placement-strips lv2-units round-trip-loss-units lv2-deprecated lv2-maintainer no-modgui release-version resource-hints format-tables contract-union probe-checks face-ids comp-release-mode eq-probe-race band-groups strip-visible-when strip-pages-follow phaser-depth live-faces geq-widgets round-trip hints manual install install-test package-lists install-devel install-contract contract-dir lv2bench-ran ci-scope no-ci-bridge deb-cells full-matrix clean version recipe-test completeness selftest params-doc check-params-doc panel-images check-panel-images docs-site strip-crosscheck strip-bands strip-bands-bench meters-abi panel-abi meter-level dsp-copies panel-copies meter-ring meter-held meter-rows meter-words clap-validate face-dirty-order core-init-answers lv2-refuse-rate param-contract-abi host-contract curve-proof test-split test-heavy debt-base selftest-shards decl-schema-panel-ref filter-response artifact-retention release-same-pass release-publish-gate from-channel panel-abi-refuses plugin-category
+.PHONY: install-debug-sources plugin-versions plugin-versions-record release-identical control-layout reproducible test-checks graph-enum oracle-rates comp-published-scan schema-urls face-header role-meanings plugin-labels catalogs-gate install-catalogs install-labels-domain print-install-contract-dir meter-binding meanings meter-binding summary-numbers param-tie own-units presets presets-figures test-role all lib lib-test test test-faces units panel-words panel-layout descriptor-view gen-content descriptor-features choice-units placement-strips lv2-units round-trip-loss-units lv2-deprecated lv2-maintainer no-modgui release-version plugin-versions resource-hints format-tables contract-union probe-checks face-ids comp-release-mode eq-probe-race band-groups strip-visible-when strip-pages-follow phaser-depth live-faces geq-widgets round-trip hints manual install install-test package-lists install-devel install-contract contract-dir lv2bench-ran ci-scope no-ci-bridge deb-cells full-matrix clean version recipe-test completeness selftest params-doc check-params-doc panel-images check-panel-images docs-site strip-crosscheck strip-bands strip-bands-bench meters-abi panel-abi meter-level dsp-copies panel-copies meter-ring meter-held meter-rows meter-words clap-validate face-dirty-order core-init-answers lv2-refuse-rate param-contract-abi host-contract curve-proof test-split test-heavy debt-base selftest-shards decl-schema-panel-ref filter-response artifact-retention release-same-pass release-publish-gate from-channel panel-abi-refuses plugin-category
 all: lib
 	@for p in $(PLUGINS); do $(MAKE) -C $$p all || exit 1; done
 lib: $(LIB) $(LIB_PC)
 # every fast check, each its own target: `make test` runs them with -k, so one red does not hide the others
-test-checks: entry-symlink units panel-words schema-urls graph-enum oracle-rates face-header role-meanings plugin-labels meanings meter-binding panel-layout descriptor-view gen-content descriptor-features filter-response choice-units placement-strips lv2-units round-trip-loss-units lv2-deprecated lv2-maintainer no-modgui release-version resource-hints format-tables contract-union contract-dir lv2bench-ran ci-scope no-ci-bridge deb-cells full-matrix probe-checks eq-probe-race band-groups phaser-depth live-faces geq-widgets decl-schema-panel-ref summary-numbers param-tie own-units face-ids comp-release-mode strip-visible-when strip-pages-follow face-dirty-order core-init-answers selftest-shards meter-words artifact-retention test-no-host-nproc release-same-pass release-publish-gate from-channel plugin-category debt-base test-split
+test-checks: entry-symlink units panel-words schema-urls graph-enum oracle-rates face-header role-meanings plugin-labels meanings meter-binding panel-layout descriptor-view gen-content descriptor-features filter-response choice-units placement-strips lv2-units round-trip-loss-units lv2-deprecated lv2-maintainer no-modgui release-version plugin-versions resource-hints format-tables contract-union contract-dir lv2bench-ran ci-scope no-ci-bridge deb-cells full-matrix probe-checks eq-probe-race band-groups phaser-depth live-faces geq-widgets decl-schema-panel-ref summary-numbers param-tie own-units face-ids comp-release-mode strip-visible-when strip-pages-follow face-dirty-order core-init-answers selftest-shards meter-words artifact-retention test-no-host-nproc release-same-pass release-publish-gate from-channel plugin-category chain-positions debt-base test-split
 # make test runs every part whatever an earlier part answered, and is red when any part was: the fast checks (-k),
 # then every plugin's test, then the steps that read the built plugins. A red check never hides a plugin's test
 # (tools/test/test-split-check.mjs holds the recipe to that).
@@ -428,6 +430,10 @@ phaser-depth:
 band-groups:
 	node tools/test/eq8-band-groups-test.mjs
 	node tools/test/band-port-groups-check.mjs --self-test
+# a chain's order is one position parameter per element, sorted by (position, declared index), and omx-strip's packed
+# order is declared but unused, hidden everywhere (docs/chain-order-positions.md; tools/test/chain-positions-test.mjs)
+chain-positions:
+	node tools/test/chain-positions-test.mjs
 strip-visible-when:
 	node tools/test/strip-visible-when-test.mjs
 # the strip's CLAP remote-control pages follow Bands: the built face and a host that offers clap.remote-controls,
@@ -608,6 +614,12 @@ LABELS_CATALOGS := catalogs
 install-catalogs:
 	install -d $(DESTDIR)$(DATADIR)/omx-plugins/catalogs
 	install -m644 $(wildcard $(LABELS_CATALOGS)/*.json) $(DESTDIR)$(DATADIR)/omx-plugins/catalogs/
+# the sources every shipped plugin's and test instrument's debug info names, under DEBUG_SRC (BUILDING.md, "The debug
+# sources"): the RPM spec's %install, before find-debuginfo makes omx-plugins-debugsource of them
+install-debug-sources:
+	@for p in $(SHIP_PLUGINS) $(TEST_PLUGINS); do $(MAKE) -s -C $$p all || exit 1; done
+	DEBUG_SRC=$(DEBUG_SRC) tools/install-debug-sources.sh $(DESTDIR) $$(for p in $(SHIP_PLUGINS) $(TEST_PLUGINS); do n=$$(basename $$p); \
+	  ls $$p/build/$$n.clap $$p/build/$$n.lv2/*.so 2>/dev/null; done)
 install-test:
 	@for p in $(TEST_PLUGINS); do $(MAKE) -C $$p all || exit 1; \
 	  n=$$(basename $$p); install -Dm755 $$p/build/$$n.clap $(DESTDIR)$(TESTCLAPDIR)/$$n.clap || exit 1; done
@@ -747,6 +759,17 @@ version:
 # every generated header, descriptor and LV2 plugin file states the release's version, the VERSION above
 release-version:
 	node tools/test/release-version-check.mjs --self-test
+# a plugin's own version rises when its content changes, and only then (BUILDING.md, "A plugin's own version"):
+# tools/plugin-versions.mjs against tools/plugin-versions.json, the record of the last release, with its self-test
+plugin-versions:
+	node tools/plugin-versions.mjs --self-test
+	node tools/plugin-versions.mjs
+# the record, at a release's own commit (refused on a tree plugin-versions is red on)
+plugin-versions-record:
+	node tools/plugin-versions.mjs --record
+# a release of one plugin leaves every other plugin byte-identical (two builds compared; CI beside make reproducible)
+release-identical:
+	tools/test/release-identical-check.sh
 
 clap-validate: all
 	tools/clap-validate.sh build/clap-validator

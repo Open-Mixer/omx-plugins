@@ -5,11 +5,7 @@
   "templates": "recipes/templates/plugin",
   "tree": {
     "pluginsDir": "plugins",
-    "decl": "plugins/{stem}/{stem}.decl.json",
-    "versionFrom": {
-      "file": "Makefile",
-      "var": "VERSION"
-    }
+    "decl": "plugins/{stem}/{stem}.decl.json"
   },
   "contract": {
     "range": "packaging/omx-plugins.spec: BuildRequires omx-contract-devel >= floor"
@@ -18,7 +14,6 @@
     "/name": "'omx ' + the stem's short name",
     "/vendor": "openmixer",
     "/url": "https://github.com/Open-Mixer/omx-plugins",
-    "/version": "the Makefile's VERSION",
     "/clap/id": "'org.openmixer.' + the short name",
     "/lv2/uri": "'urn:openmixer:' + the short name",
     "/$comment": "the declaration's standing comment"
