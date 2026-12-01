@@ -199,11 +199,13 @@ AR         ?= ar
 CFLAGS     ?= -O2 -g
 LIB_WARN   := -std=gnu11 -Wall -Wextra -Werror
 # the tree's own path never reaches the objects (plugins built from the same sources are the same bytes anywhere)
-LIB_FLAGS  := -fPIC -fvisibility=hidden -ffile-prefix-map=$(CURDIR)=. -DOMX_CLAP_STATIC -Iinclude
+# the tree written as the debug sources' path, as in every plugin's Makefile (BUILDING.md, "The same sources, the same bytes")
+DEBUG_SRC  := /usr/src/debug/omx-plugins
+LIB_FLAGS  := -fPIC -fvisibility=hidden -ffile-prefix-map=$(CURDIR)=$(DEBUG_SRC) -DOMX_CLAP_STATIC -Iinclude
 # read only by the targets that build the archive, so `make version` and the rest need no omx-dsp
 lib_cflags = $(call dep_check,omxdsp)$(call dep_check,omx-contract)$(shell $(PKG_CONFIG) --cflags omxdsp omx-contract omx-clap clap)
 
-.PHONY: control-layout reproducible test-checks graph-enum oracle-rates comp-published-scan schema-urls face-header role-meanings plugin-labels catalogs-gate install-catalogs install-labels-domain print-install-contract-dir meter-binding meanings meter-binding summary-numbers param-tie own-units presets presets-figures test-role all lib lib-test test test-faces units panel-words panel-layout descriptor-view gen-content descriptor-features choice-units placement-strips lv2-units round-trip-loss-units lv2-deprecated lv2-maintainer no-modgui release-version resource-hints format-tables contract-union probe-checks face-ids comp-release-mode eq-probe-race band-groups strip-visible-when strip-pages-follow phaser-depth geq-widgets round-trip hints manual install install-test package-lists install-devel install-contract contract-dir lv2bench-ran ci-scope no-ci-bridge deb-cells full-matrix clean version recipe-test completeness selftest params-doc check-params-doc panel-images check-panel-images docs-site strip-crosscheck strip-bands strip-bands-bench meters-abi panel-abi meter-level dsp-copies panel-copies meter-ring meter-held meter-rows meter-words clap-validate face-dirty-order core-init-answers lv2-refuse-rate param-contract-abi host-contract curve-proof test-split test-heavy debt-base selftest-shards decl-schema-panel-ref filter-response artifact-retention release-same-pass release-publish-gate from-channel panel-abi-refuses plugin-category
+.PHONY: install-debug-sources control-layout reproducible test-checks graph-enum oracle-rates comp-published-scan schema-urls face-header role-meanings plugin-labels catalogs-gate install-catalogs install-labels-domain print-install-contract-dir meter-binding meanings meter-binding summary-numbers param-tie own-units presets presets-figures test-role all lib lib-test test test-faces units panel-words panel-layout descriptor-view gen-content descriptor-features choice-units placement-strips lv2-units round-trip-loss-units lv2-deprecated lv2-maintainer no-modgui release-version resource-hints format-tables contract-union probe-checks face-ids comp-release-mode eq-probe-race band-groups strip-visible-when strip-pages-follow phaser-depth geq-widgets round-trip hints manual install install-test package-lists install-devel install-contract contract-dir lv2bench-ran ci-scope no-ci-bridge deb-cells full-matrix clean version recipe-test completeness selftest params-doc check-params-doc panel-images check-panel-images docs-site strip-crosscheck strip-bands strip-bands-bench meters-abi panel-abi meter-level dsp-copies panel-copies meter-ring meter-held meter-rows meter-words clap-validate face-dirty-order core-init-answers lv2-refuse-rate param-contract-abi host-contract curve-proof test-split test-heavy debt-base selftest-shards decl-schema-panel-ref filter-response artifact-retention release-same-pass release-publish-gate from-channel panel-abi-refuses plugin-category
 all: lib
 	@for p in $(PLUGINS); do $(MAKE) -C $$p all || exit 1; done
 lib: $(LIB) $(LIB_PC)
@@ -600,6 +602,12 @@ LABELS_CATALOGS := catalogs
 install-catalogs:
 	install -d $(DESTDIR)$(DATADIR)/omx-plugins/catalogs
 	install -m644 $(wildcard $(LABELS_CATALOGS)/*.json) $(DESTDIR)$(DATADIR)/omx-plugins/catalogs/
+# the sources every shipped plugin's and test instrument's debug info names, under DEBUG_SRC (BUILDING.md, "The debug
+# sources"): the RPM spec's %install, before find-debuginfo makes omx-plugins-debugsource of them
+install-debug-sources:
+	@for p in $(SHIP_PLUGINS) $(TEST_PLUGINS); do $(MAKE) -s -C $$p all || exit 1; done
+	DEBUG_SRC=$(DEBUG_SRC) tools/install-debug-sources.sh $(DESTDIR) $$(for p in $(SHIP_PLUGINS) $(TEST_PLUGINS); do n=$$(basename $$p); \
+	  ls $$p/build/$$n.clap $$p/build/$$n.lv2/*.so 2>/dev/null; done)
 install-test:
 	@for p in $(TEST_PLUGINS); do $(MAKE) -C $$p all || exit 1; \
 	  n=$$(basename $$p); install -Dm755 $$p/build/$$n.clap $(DESTDIR)$(TESTCLAPDIR)/$$n.clap || exit 1; done

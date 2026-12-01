@@ -175,8 +175,8 @@ schema/                   plugin.decl.schema.json, the shape of a declaration
 
 A plugin's qualification pin is the SHA-256 of the files a host loads, and a qualification record applies while they
 are unchanged, so a plugin nobody changed must keep its bytes. No build directory reaches a binary: every face and
-the library are compiled with `-ffile-prefix-map=<tree>=.` (in the Makefiles' own flags, which the distribution's
-`CFLAGS` do not replace). `make reproducible` builds every plugin twice, at two directories of different names and
+the library are compiled with `-ffile-prefix-map=<tree>=/usr/src/debug/omx-plugins` (`DEBUG_SRC`, in the Makefiles'
+own flags, which come after the distribution's `CFLAGS` and so win over a map of theirs, Debian's `fixfilepath` too). `make reproducible` builds every plugin twice, at two directories of different names and
 depths, and fails on any `.clap` or LV2 bundle file that differs (`tools/test/reproducible-check.sh`, with its
 `--self-test`: a random build id and the build path put back each go red); CI runs it with the RPM's flags. The RPM
 spec seeds no build id with the package's version-release, names no debuginfo file with it, writes no package note
@@ -187,8 +187,16 @@ for the same reason.
 What still changes every plugin's bytes at a release is its own version, which today is the package's (`VERSION`,
 stamped into each face by `make release-version`), and a dependency header whose types change the debug info and so
 the build id and the `.gnu_debuglink` CRC even when the code is the same.
-Because the tree's path is mapped to `.`, debugedit finds no source under the build directory, so the
-`-debugsource` package carries none.
+**The debug sources.** The path every binary's debug info names its sources by is `/usr/src/debug/omx-plugins/`
+followed by the source's path in the tree: the distribution's place for debug sources, with the package's name and
+no version (owner, 2026-11-28), so two releases of an unchanged plugin name the same paths and are the same bytes.
+rpm's `find-debuginfo` rewrites and collects only sources under the build directory, and none is there, so the spec
+installs them itself: `make install-debug-sources DESTDIR=<root>` (`tools/install-debug-sources.sh`) reads, from every
+built plugin's and the test instruments' debug info, each source it names under `/usr/src/debug/omx-plugins/`, copies
+that file of the tree there, and fails, naming it, when a named source is not a file of the tree or no binary names
+one; `find-debuginfo` puts every file under `/usr/src/debug` into `omx-plugins-debugsource`. The Debian packages
+carry no debug sources (`dh_strip` makes the `-dbgsym` packages of the debug info alone), and their binaries name the
+same paths, from the same Makefiles.
 
 ## Changing a plugin
 
