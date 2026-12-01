@@ -114,6 +114,7 @@ export function expandVariant(contractDir, base, variant) {
     kernels: base.kernels ?? [base.kernel],
     variantOf: { stem: base.stem, count: base.variants.count, key: variant.count, bands: n },
     name: `omx ${short}`,
+    version: variant.version,
     clap: { ...base.clap, id: `org.openmixer.${short}` },
     lv2: { ...base.lv2, uri: `urn:openmixer:${short}` },
     params: [...own, ...bands],
