@@ -15,7 +15,7 @@
 #define OMX_FBS_FACE_NAME "omx fbs"
 #define OMX_FBS_FACE_VENDOR "openmixer"
 #define OMX_FBS_FACE_URL "https://github.com/Open-Mixer/omx-plugins"
-#define OMX_FBS_FACE_VERSION "0.22.6"
+#define OMX_FBS_FACE_VERSION "0.22.9"
 #define OMX_FBS_FACE_DESCRIPTION "The feedback corrector: finds the frequencies that ring in a mono signal and plants a notch on each, reporting each as a band."
 #define OMX_FBS_FACE_CLAP_FEATURES "audio-effect", "equalizer", "mono"
 /** The controls a host sets (ids 0 ..), the report slots, and every parameter. */
