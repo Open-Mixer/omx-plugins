@@ -196,14 +196,24 @@
             "$ref": "#/$defs/element"
           },
           "title": "Chain",
-          "description": "For `binding: chain`: the elements, in the order they run (the console's order for that strip kind). The parameter list is generated from it: element by element, each element's switch `<id>On` (default its `on`), then its parameters; then the plugin's own `order` when `order` is `permutable`. Append-only once released, as any parameter list."
+          "description": "For `binding: chain`: the elements, in declared order (the console's order for that strip kind). The parameter list is generated from it: element by element, each element's switch `<id>On` (default its `on`), then its parameters; then, last of all, one `<id>Position` per reorderable element when `order` is `positions` (docs/chain-order-positions.md). Append-only once released, as any parameter list."
         },
         "order": {
           "enum": [
-            "permutable"
+            "positions"
           ],
           "title": "Order",
-          "description": "For `binding: chain`: `permutable` adds the plugin's own integer parameter `order` over the permutations of the elements, lexicographic, 0 the declared order. Left out, the chain runs in its declared order."
+          "description": "For `binding: chain`: `positions` adds one stepped integer parameter `<id>Position` per reorderable element, `0 .. m-1`, its default the element's rank, appended after every other parameter; the chain runs its reorderable elements sorted by (position, declared index), every value set a valid order, with no table at any length (docs/chain-order-positions.md). Left out, the chain runs in its declared order."
+        },
+        "unused": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+          },
+          "uniqueItems": true,
+          "title": "Unused",
+          "description": "Parameters the plugin declared once and no longer reads: each keeps its id, its LV2 port and its shape as shipped (the append-only rule), and is hidden everywhere and drawn nowhere: hidden and not automatable in the descriptor, CLAP_PARAM_IS_HIDDEN without IS_AUTOMATABLE, LV2 pprops:notOnGUI and pprops:notAutomatic, in no panel section (docs/chain-order-positions.md, \"A parameter declared but unused\"). A chain that says `order: positions` may list `order`, the packed order's slot as shipped."
         },
         "key": {
           "type": "string",
@@ -1400,6 +1410,11 @@
       "title": "Chain element",
       "description": "One kernel of a chain, run through its own omx-dsp instance face.",
       "properties": {
+        "reorderable": {
+          "type": "boolean",
+          "title": "Reorderable",
+          "description": "For a chain that says `order: positions`: false keeps the element in its declared slot, with no position parameter; the reorderable elements, sorted, fill the other slots. Default true."
+        },
         "$comment": {
           "type": "string"
         },

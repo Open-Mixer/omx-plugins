@@ -155,7 +155,7 @@
 #   make package-lists  every plugin the build makes is installed and listed by exactly the package it belongs
 #                   to, in the RPM spec and the Debian .install files: tools/package-lists-check.sh over a staged
 #                   install, with its --self-test (part of `make test`)
-VERSION := 0.22.5
+VERSION := 0.22.7
 PLUGINS := $(sort $(dir $(wildcard plugins/*/Makefile)))
 # A test plugin is built, tested and linked into libomxplugins.a like the others; `make install` never installs
 # it, and `make install-test` puts it outside the CLAP path: its declaration says `"role": "test"`
@@ -210,7 +210,7 @@ all: lib
 	@for p in $(PLUGINS); do $(MAKE) -C $$p all || exit 1; done
 lib: $(LIB) $(LIB_PC)
 # every fast check, each its own target: `make test` runs them with -k, so one red does not hide the others
-test-checks: entry-symlink units panel-words schema-urls graph-enum oracle-rates face-header role-meanings plugin-labels meanings meter-binding panel-layout descriptor-view gen-content descriptor-features filter-response choice-units placement-strips lv2-units round-trip-loss-units lv2-deprecated lv2-maintainer no-modgui release-version plugin-versions resource-hints format-tables contract-union contract-dir lv2bench-ran ci-scope no-ci-bridge deb-cells full-matrix probe-checks eq-probe-race band-groups phaser-depth geq-widgets decl-schema-panel-ref summary-numbers param-tie own-units face-ids comp-release-mode strip-visible-when strip-pages-follow face-dirty-order core-init-answers selftest-shards meter-words artifact-retention test-no-host-nproc release-same-pass release-publish-gate from-channel plugin-category debt-base test-split
+test-checks: entry-symlink units panel-words schema-urls graph-enum oracle-rates face-header role-meanings plugin-labels meanings meter-binding panel-layout descriptor-view gen-content descriptor-features filter-response choice-units placement-strips lv2-units round-trip-loss-units lv2-deprecated lv2-maintainer no-modgui release-version plugin-versions resource-hints format-tables contract-union contract-dir lv2bench-ran ci-scope no-ci-bridge deb-cells full-matrix probe-checks eq-probe-race band-groups phaser-depth geq-widgets decl-schema-panel-ref summary-numbers param-tie own-units face-ids comp-release-mode strip-visible-when strip-pages-follow face-dirty-order core-init-answers selftest-shards meter-words artifact-retention test-no-host-nproc release-same-pass release-publish-gate from-channel plugin-category chain-positions debt-base test-split
 # make test runs every part whatever an earlier part answered, and is red when any part was: the fast checks (-k),
 # then every plugin's test, then the steps that read the built plugins. A red check never hides a plugin's test
 # (tools/test/test-split-check.mjs holds the recipe to that).
@@ -422,6 +422,10 @@ phaser-depth:
 band-groups:
 	node tools/test/eq8-band-groups-test.mjs
 	node tools/test/band-port-groups-check.mjs --self-test
+# a chain's order is one position parameter per element, sorted by (position, declared index), and omx-strip's packed
+# order is declared but unused, hidden everywhere (docs/chain-order-positions.md; tools/test/chain-positions-test.mjs)
+chain-positions:
+	node tools/test/chain-positions-test.mjs
 strip-visible-when:
 	node tools/test/strip-visible-when-test.mjs
 # the strip's CLAP remote-control pages follow Bands: the built face and a host that offers clap.remote-controls,

@@ -47,7 +47,8 @@ export function pagesOf(descriptor, decl) {
   const sections = new Map((decl.panel?.sections ?? []).map((s) => [s.label, s.key]));
   const pages = [];
   for (const c of descriptor.controls) {
-    const path = c.group ?? [];
+    if (!c.group) continue; // a control on no page (one declared but unused) is in no page
+    const path = c.group;
     const id = path.join('/');
     if (pages.some((p) => p.id === id)) {
       pages.find((p) => p.id === id).controls.push(c);
@@ -110,7 +111,8 @@ export function pluginPage(root, stem) {
     const v = valueOf(c);
     // the unit as a person reads it, its PARAM_UNITS id's x-symbol (percent is %), or its own unit's
     const unit = unitSymbol(c.kind === 'travel' ? c.travel.unit : c.unit, decl.units);
-    const flags = [c.automatable ? 'automatable' : null, c.group ? null : 'hidden'].filter(Boolean).join(', ');
+    // a control the descriptor hides is one the plugin declared and no longer reads (docs/chain-order-positions.md)
+    const flags = c.hidden ? 'unused: hidden, not automatable' : [c.automatable ? 'automatable' : null, c.group ? null : 'hidden'].filter(Boolean).join(', ');
     const page = c.group ? `${c.group.join(' / ')} (${priorityOf.get(c.group.join('/'))})` : '';
     out.push(`| ${c.id} | \`${c.symbol}\` | ${cell(c.name)} | ${cell(unit)} | ${cell(v.min)} | ${cell(v.max)} | ${cell(v.def)} | ${cell(v.step)} | ${flags} | ${cell(page)} |`);
   }
