@@ -216,6 +216,16 @@ jobs:
           cflags=$(rpm --eval '%{build_cflags}') ldflags=$(rpm --eval '%{build_ldflags}')
           case "$cflags $ldflags" in *'%{'*) echo "::error::the RPM build flags did not expand: $cflags $ldflags"; exit 1 ;; esac
           CFLAGS="$cflags" LDFLAGS="$ldflags" make reproducible
+      # a release of one plugin leaves every other plugin byte-identical: the tree and its next release, omx-comp alone
+      # changed and its own version raised, built with the RPM's flags and compared (BUILDING.md, "A plugin's own version")
+      - name: A release that changes one plugin leaves every other plugin the same bytes
+        id: handback-release-identical
+        run: |
+          set -euo pipefail
+          rpm -q redhat-rpm-config >/dev/null || dnf install -y --setopt=install_weak_deps=False redhat-rpm-config
+          cflags=$(rpm --eval '%{build_cflags}') ldflags=$(rpm --eval '%{build_ldflags}')
+          case "$cflags $ldflags" in *'%{'*) echo "::error::the RPM build flags did not expand: $cflags $ldflags"; exit 1 ;; esac
+          CFLAGS="$cflags" LDFLAGS="$ldflags" make release-identical
 
   # the catalogs' gaps fill themselves on the organisation's own pool, where the router answers (owner ruling
   # 2026-11-20): dispatched on a lane branch that heads one open pull request of this repository, the shared workflow

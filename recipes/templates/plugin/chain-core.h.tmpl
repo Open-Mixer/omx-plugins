@@ -3,7 +3,9 @@
 /*
  * omx_{{kernel}}_core.h — {{stem}}'s binding to its chain of omx-dsp instance faces, {{sequence}}: the ONE
  * place both faces (omx_{{kernel}}_clap.c, omx_{{kernel}}_lv2.c) reach the DSP. It holds no DSP of its
- * own: it copies in to out once, then runs each element's face in place on out, in the chosen order.
+ * own: it copies in to out once, then runs each element's face in place on out, in the run order: the
+ * reorderable elements sorted by (position, declared index), the others in their declared slots
+ * (docs/chain-order-positions.md), sorted again only when a position changes. No table of orders.
  * Each element's parameters go, by name, to its own face's resolve(); its switch off, or the host's
  * bypass, is that face's bypass. The latency is the sum of the elements'. Plain inline state: nothing
  * is allocated, locked or called into the system, in process or at activate.
@@ -28,19 +30,23 @@
 {{#faces}}#include <omxdsp/fx/omx_{{face}}_instance.h>
 {{/faces}}{{#elements}}{{#arrays}}_Static_assert({{count}} == {{extent}}, "the declaration names one {{id}} {{arg}} parameter per band of the face");
 {{/arrays}}{{/elements}}
-/* The elements, in declared order, and every order they may run in{{#permutable}} (the `order` parameter's value is
- * the row: lexicographic, 0 the declared order){{/permutable}}. */
+/* The elements, in declared order{{#positioned}}, and the reorderable ones: each its element, and the parameter that
+ * is its position{{/positioned}}. */
 enum { {{#elements}}OMX_{{K}}_CHAIN_{{index}}_{{id}} = {{index}}, {{/elements}}OMX_{{K}}_CHAIN_LENGTH = {{length}} };
-#define OMX_{{K}}_CHAIN_ORDERS {{orders}}u
-static const uint8_t OMX_{{K}}_CHAIN_ORDER[OMX_{{K}}_CHAIN_ORDERS][OMX_{{K}}_CHAIN_LENGTH] = {
-{{#orderRows}}    { {{row}} },
-{{/orderRows}}};
-
-/** Each element's state, and the order a block runs in. */
+{{#positioned}}#define OMX_{{K}}_CHAIN_MOVABLE {{movableCount}}u
+static const uint8_t OMX_{{K}}_CHAIN_MOVABLE_ELEMENT[OMX_{{K}}_CHAIN_MOVABLE] = { {{movableElements}} };
+static const uint16_t OMX_{{K}}_CHAIN_POSITION_PARAM[OMX_{{K}}_CHAIN_MOVABLE] = { {{positionParams}} };
+/* 1 for an element that keeps its declared slot */
+static const uint8_t OMX_{{K}}_CHAIN_PINNED[OMX_{{K}}_CHAIN_LENGTH] = { {{pinned}} };
+{{/positioned}}
+/** Each element's state{{#positioned}}, and the order a block runs in: `run[k]` is the element run k-th once `sorted`,
+ * the declared order before the first resolve{{/positioned}}. */
 typedef struct {
   uint32_t rate;
-  uint32_t order;
-{{#elements}}  {{faceType}} {{id}};
+{{#positioned}}  uint8_t run[OMX_{{K}}_CHAIN_LENGTH];
+  uint8_t place[OMX_{{K}}_CHAIN_MOVABLE]; /* the positions `run` was sorted from, as read */
+  uint8_t sorted;                             /* 0 until the first resolve */
+{{/positioned}}{{#elements}}  {{faceType}} {{id}};
 {{/elements}}} Omx{{Kernel}}Core;
 
 /** A fresh chain at `rate`: every state word zero, each face bound to the rate. 1 when every element's
@@ -57,11 +63,30 @@ static inline int omx_{{kernel}}_core_init(Omx{{Kernel}}Core *c, uint32_t rate) 
 static inline void omx_{{kernel}}_core_resolve(Omx{{Kernel}}Core *c, const float *values, int bypass) {
 {{#elements}}  omx_{{face}}_instance_resolve(&c->{{id}}, bypass || values[{{on}}] < 0.5f{{#binding}},
                                   /* {{arg}} */ {{value}}{{/binding}});
-{{/elements}}{{#permutable}}  const float o = values[{{orderParam}}];
-  const long row = o - o == 0.0f ? lrintf(o) : 0;
-  c->order = row >= 0 && row < (long)OMX_{{K}}_CHAIN_ORDERS ? (uint32_t)row : 0u;
-{{/permutable}}{{^permutable}}  c->order = 0u;
-{{/permutable}}}
+{{/elements}}{{#positioned}}  /* each position as read: clamped to 0..MOVABLE-1 and rounded; a NaN or an infinity reads as the element's rank */
+  uint8_t place[OMX_{{K}}_CHAIN_MOVABLE];
+  int changed = !c->sorted;
+  for (uint32_t m = 0; m < OMX_{{K}}_CHAIN_MOVABLE; m++) {
+    const float v = values[OMX_{{K}}_CHAIN_POSITION_PARAM[m]];
+    const float top = (float)(OMX_{{K}}_CHAIN_MOVABLE - 1u);
+    place[m] = v - v == 0.0f ? (uint8_t)lrintf(v < 0.0f ? 0.0f : v > top ? top : v) : (uint8_t)m;
+    changed |= place[m] != c->place[m];
+  }
+  if (changed) {
+    /* the reorderable elements sorted by (position, declared index): an insertion sort, stable, so a tie keeps the
+     * declared order; then the slots in declared order, a pinned element in its own, the sorted ones in the rest */
+    uint8_t by[OMX_{{K}}_CHAIN_MOVABLE];
+    for (uint32_t m = 0; m < OMX_{{K}}_CHAIN_MOVABLE; m++) {
+      uint32_t j = m;
+      for (; j > 0 && place[by[j - 1]] > place[m]; j--) by[j] = by[j - 1];
+      by[j] = (uint8_t)m;
+    }
+    for (uint32_t k = 0, m = 0; k < OMX_{{K}}_CHAIN_LENGTH; k++)
+      c->run[k] = OMX_{{K}}_CHAIN_PINNED[k] ? (uint8_t)k : OMX_{{K}}_CHAIN_MOVABLE_ELEMENT[by[m++]];
+    memcpy(c->place, place, sizeof place);
+    c->sorted = 1;
+  }
+{{/positioned}}}
 
 /** The latency the chain adds, in samples: the sum of its elements'. */
 static inline uint32_t omx_{{kernel}}_core_latency(const Omx{{Kernel}}Core *c) {
@@ -88,7 +113,7 @@ static inline void omx_{{kernel}}_core_run(Omx{{Kernel}}Core *c, {{#keyed}}const
   if (out_l != in_l) memmove(out_l, in_l, (size_t)frames * sizeof(float));
   if (out_r != in_r) memmove(out_r, in_r, (size_t)frames * sizeof(float));
 {{^keyed}}  const float *key = NULL;
-{{/keyed}}  for (uint32_t k = 0; k < OMX_{{K}}_CHAIN_LENGTH; k++) omx_{{kernel}}_core_element(c, OMX_{{K}}_CHAIN_ORDER[c->order][k], key, out_l, out_r, frames);
+{{/keyed}}  for (uint32_t k = 0; k < OMX_{{K}}_CHAIN_LENGTH; k++) omx_{{kernel}}_core_element(c, {{#positioned}}c->sorted ? c->run[k] : {{/positioned}}k, key, out_l, out_r, frames);
 }
 
 {{vtable}}#endif /* OMX_{{K}}_CORE_H */

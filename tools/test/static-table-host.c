@@ -13,7 +13,9 @@
  *       entry over all of them (omx_clap_static_entry) lists the same descriptors and creates each
  *       by id. The ids after `--test` are the test plugins' (a declaration's `"role": "test"`): the test
  *       table lists exactly those; neither the shipped table nor the one entry's factory lists them;
- *       find() and the one entry's create_plugin() open and run each by id.
+ *       find() and the one entry's create_plugin() open and run each by id. And every shipped plugin's applied
+ *       values (clap.params get_value) follow a value event in the block it lands in, hold through a quiet
+ *       block, and follow the next event: a quiet block publishes nothing, so an event's block must.
  *       `PASS ...` / `FAIL ...` per check; the exit status is the number of failures (capped).
  */
 #include <math.h>
@@ -24,6 +26,7 @@
 
 #include <clap/entry.h>
 #include <clap/ext/audio-ports.h>
+#include <clap/ext/params.h>
 #include <clap/factory/plugin-factory.h>
 #include <clap/host.h>
 #include <clap/plugin.h>
@@ -121,6 +124,53 @@ static bool run_one(const clap_plugin_factory_t *fac, const char *id) {
   return ok;
 }
 
+/* One value event, at frame 0, as an input event list. */
+static clap_event_param_value_t g_ev;
+static uint32_t ev1_size(const clap_input_events_t *l) {
+  (void)l;
+  return 1;
+}
+static const clap_event_header_t *ev1_get(const clap_input_events_t *l, uint32_t i) {
+  (void)l;
+  return i == 0 ? &g_ev.header : NULL;
+}
+static const clap_input_events_t ONE_EVENT = {NULL, ev1_size, ev1_get};
+
+/* `id`'s first automatable parameter with a travel: one block carrying an event to a value inside it, a quiet block,
+ * then an event to another value; get_value after each reads the value the last event set (the face's clamp is a
+ * float cast inside the travel). */
+static bool applied_follows(const clap_plugin_factory_t *fac, const char *id) {
+  const clap_plugin_t *p = fac->create_plugin(fac, &HOST, id);
+  if (!p) return false;
+  bool ok = p->init(p) && p->activate(p, RATE, 1, BLOCK) && p->start_processing(p);
+  const clap_plugin_audio_ports_t *ap = ok ? (const clap_plugin_audio_ports_t *)p->get_extension(p, CLAP_EXT_AUDIO_PORTS) : NULL;
+  const clap_plugin_params_t *pp = ok ? (const clap_plugin_params_t *)p->get_extension(p, CLAP_EXT_PARAMS) : NULL;
+  clap_param_info_t info;
+  bool found = false;
+  for (uint32_t i = 0; ok && pp && !found && i < pp->count(p); i++)
+    found = pp->get_info(p, i, &info) && (info.flags & CLAP_PARAM_IS_AUTOMATABLE) && !(info.flags & CLAP_PARAM_IS_BYPASS) &&
+            info.max_value > info.min_value;
+  ok = ok && ap && found;
+  clap_audio_buffer_t ins[MAX_PORTS], outs[MAX_PORTS];
+  float *in_ptrs[MAX_PORTS][MAX_CH], *out_ptrs[MAX_PORTS][MAX_CH];
+  uint32_t nin = 0, nout = 0;
+  ok = ok && ports_of(p, ap, true, ins, in_ptrs, &nin) && ports_of(p, ap, false, outs, out_ptrs, &nout) && nout > 0;
+  const double to[2] = {info.min_value + 0.25 * (info.max_value - info.min_value), info.max_value};
+  const clap_input_events_t *blocks[3] = {&ONE_EVENT, &IN_EVENTS, &ONE_EVENT};
+  for (int b = 0; ok && b < 3; b++) {
+    const double want = (double)(float)to[b == 2];
+    g_ev = (clap_event_param_value_t){{sizeof g_ev, 0, CLAP_CORE_EVENT_SPACE_ID, CLAP_EVENT_PARAM_VALUE, 0},
+                                      info.id, info.cookie, -1, -1, -1, -1, to[b == 2]};
+    const clap_process_t proc = {0, BLOCK, NULL, ins, outs, nin, nout, blocks[b], &OUT_EVENTS};
+    double got = NAN;
+    ok = p->process(p, &proc) != CLAP_PROCESS_ERROR && pp->get_value(p, info.id, &got) && got == want;
+    if (!ok) printf("  %s: param %u after block %d reads %.9g, want %.9g\n", id, info.id, b, got, want);
+  }
+  if (ok) p->stop_processing(p), p->deactivate(p);
+  p->destroy(p);
+  return ok;
+}
+
 /* A rate the kernel refuses: activate must say no, so the host never runs the plugin as a silent wire.
  * 0.5 Hz is positive and finite, so only the kernel's own answer (the rate as the kernel takes it is 0) refuses it;
  * 1e10 does not fit the 32-bit rate every core holds. */
@@ -160,6 +210,7 @@ int main(int argc, char **argv) {
     CHECK(d && strcmp(d->id, id) == 0, "%s: its factory holds one plugin, descriptor id %s", id, d ? d->id : "(none)");
     CHECK(fac && fac->create_plugin(fac, &HOST, "org.example.not-ours") == NULL, "%s: its factory refuses another id", id);
     CHECK(fac && run_one(fac, id), "%s: created, activated at 48 kHz, one block run on every port, destroyed", id);
+    CHECK(fac && applied_follows(fac, id), "%s: get_value follows an event's block, holds through a quiet one", id);
     CHECK(fac && refuses_rate(fac, id, 0.5), "%s: activate at 0.5 Hz (a rate the kernel refuses) returns false", id);
     CHECK(fac && refuses_rate(fac, id, 1e10), "%s: activate at 1e10 Hz (past the 32-bit rate) returns false", id);
     e->deinit();

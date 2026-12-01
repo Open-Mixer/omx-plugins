@@ -602,10 +602,14 @@ Five stages, each omx-dsp's instance face of the console's own kernel, run one a
 | EQ | on/off; Bands, how many bands run (1 to 32, whole steps); each band on/off, type (bell, low or high shelf, notch, all-pass 1st or 2nd order), frequency, gain, Q |
 | Comp | on/off, threshold, ratio, knee, attack, release, make-up, kind (compressor: RMS detector; limiter: peak), mix, detector oversampling (auto, off, 4x) |
 
-**Order** (0 to 119) picks the order of the five stages: 0 is the desk's input > filters > gate > EQ >
-comp, and the rest follow in lexicographic order (1 is input > filters > gate > comp > EQ, ... 119 is
-comp > EQ > gate > filters > input). Plus the host's bypass. The latency reported is the sum of the
+**Order**: each stage has its own Position, from first to last, and the stages run sorted by
+position, a tie going to the desk's own order, input > filters > gate > EQ > comp, which is also the come-up
+order: every set of positions is a valid order, so a slider, an automation lane or a MIDI knob can never make one
+the strip cannot run. A host that draws the order as blocks writes the positions a drag gives, renumbered from 0 up.
+Plus the host's bypass. The latency reported is the sum of the
 stages': the gate's and the compressor's 4x detector paths while they are engaged, else zero.
+
+The packed Order of earlier releases (one number, 0 to 119, over every permutation) is kept at its id and read by nothing: it is hidden and out of automation. A session that set it comes back in the desk's order.
 
 0.3.0 changed the parameter list (the Input and Filters switches, the gate's knee, hold and hysteresis, the compressor's kind, mix and detector oversampling, five-stage orders): a session saved with 0.2.0 does not load as it was, though at 0.2.0's settings the strip sounds the same, sample for sample.
 

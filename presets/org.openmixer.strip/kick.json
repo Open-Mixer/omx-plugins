@@ -1002,6 +1002,31 @@
       "symbol": "eq32On",
       "unit": "none",
       "value": 0
+    },
+    {
+      "symbol": "trimPosition",
+      "unit": "none",
+      "value": 0
+    },
+    {
+      "symbol": "filterPosition",
+      "unit": "none",
+      "value": 1
+    },
+    {
+      "symbol": "gatePosition",
+      "unit": "none",
+      "value": 2
+    },
+    {
+      "symbol": "eqPosition",
+      "unit": "none",
+      "value": 3
+    },
+    {
+      "symbol": "compPosition",
+      "unit": "none",
+      "value": 4
     }
   ],
   "createdAt": "2026-10-17T00:00:00Z",

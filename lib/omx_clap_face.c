@@ -288,7 +288,9 @@ static clap_process_status g_process(const clap_plugin_t *p, const clap_process_
     key = ak && ak->channel_count > 0 && ak->data32 ? ak->data32[0] : NULL;
   }
   f->core->run(g->core, key, ai->data32[0], ai->data32[1], ao->data32[0], ao->data32[1], pr->frames_count);
-  g_publish(g);
+  /* the applied values move only with the values, so a quiet block publishes nothing: every value and every page's
+   * governor already reads what it held at the last publish */
+  if (dirty) g_publish(g);
   if (f->meter_count) {
     omx_face_meter_readings(f, g->core, bypassed, mv);
     omx_face_meter_levels(f, OMX_FACE_METER_OUT, ao->data32[0], ao->data32[1], pr->frames_count, mv);
@@ -314,6 +316,8 @@ static bool g_params_info(const clap_plugin_t *p, uint32_t i, clap_param_info_t 
   memset(info, 0, sizeof *info);
   info->id = g_id(g, i);
   info->flags = CLAP_PARAM_IS_AUTOMATABLE;
+  /* a parameter declared but unused: hidden, and out of automation (docs/chain-order-positions.md) */
+  if (i < G_DECLARED(g) && (g->face->params[i].flags & OMX_PLUGIN_PARAM_UNUSED)) info->flags = CLAP_PARAM_IS_HIDDEN;
   if (i == G_BYPASS(g)) {
     info->flags |= CLAP_PARAM_IS_STEPPED | CLAP_PARAM_IS_BYPASS;
     snprintf(info->name, sizeof info->name, "%s", "Bypass");
