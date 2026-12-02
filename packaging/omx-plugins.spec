@@ -657,7 +657,7 @@ English source sentence.
   (clap.preset-discovery-factory, files in /usr/share/omx/presets/<clap id>/) and clap.preset-load,
   which applies a preset's parameters and asks the host to rescan the values, and a presets.ttl in each
   LV2 bundle with one pset:Preset per file. make test lists and loads them through CLAP discovery,
-  preset-load and lilv (FreeMixer/omx-plugins issue #214).
+  preset-load and lilv (Open-Mixer/omx-plugins issue #214).
 - omx-eq8, omx-eq16, omx-eq32 and omx-strip install their descriptors too: tools/gen.mjs renders the
   descriptor of a base of variants and of a chain, so the contract directory holds all nineteen and
   MANIFEST.json lists them; their CLAP faces state the parameter modules and their LV2 faces the
@@ -670,7 +670,7 @@ English source sentence.
   time stay undeclared until a measurement backs them. Builds against omx-contract >= 3.1.0.
 - The Zynthian tarball is repacked from the trixie arm64 DEBs, for ZynthianOS Vangelis (Debian
   trixie); Oram (bookworm) gets no upstream updates. The bundle check refuses a glibc symbol above
-  trixie's 2.41 and a library a bare trixie lacks (tools/zynthian-bundle.sh, FreeMixer/omx-plugins
+  trixie's 2.41 and a library a bare trixie lacks (tools/zynthian-bundle.sh, Open-Mixer/omx-plugins
   issue #225).
 
 * Wed Oct 21 2026 Pau Aliagas <linuxnow@gmail.com> - 0.13.0-1

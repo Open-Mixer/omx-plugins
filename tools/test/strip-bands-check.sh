@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 #
-# strip-bands-check.sh [<ref>] — omx-strip's band count (`eqBands`, FreeMixer/omx-plugins#308) against the strip
+# strip-bands-check.sh [<ref>] — omx-strip's band count (`eqBands`, Open-Mixer/omx-plugins#308) against the strip
 # before it had one, bit for bit, at every rate the contract declares (tools/test/clap-crosscheck.c):
 #
 #   golden    Bands at its default, every band past it switched on at a boost: today's strip, bit for bit

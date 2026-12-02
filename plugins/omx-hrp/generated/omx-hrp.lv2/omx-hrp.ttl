@@ -12,7 +12,7 @@
 @prefix work:  <http://lv2plug.in/ns/ext/worker#> .
 @prefix xsd:   <http://www.w3.org/2001/XMLSchema#> .
 
-<https://github.com/FreeMixer/omx-plugins>
+<https://github.com/Open-Mixer/omx-plugins>
     a doap:Project ;
     doap:name "omx-plugins" ;
     doap:maintainer [ a foaf:Person ; foaf:name "Pau Aliagas" ; foaf:homepage <https://github.com/linuxnow> ] .
@@ -21,7 +21,7 @@
     a lv2:Plugin , lv2:EQPlugin ;
     doap:name "omx hrp" ;
     doap:license <https://www.gnu.org/licenses/gpl-3.0.html> ;
-    lv2:project <https://github.com/FreeMixer/omx-plugins> ;
+    lv2:project <https://github.com/Open-Mixer/omx-plugins> ;
     lv2:minorVersion 22 ;
     lv2:microVersion 9 ;
     rdfs:comment "The harmonic resonance processor: finds the resonances of a mono source from its harmonics and cuts them, reporting each cut as a band." ;

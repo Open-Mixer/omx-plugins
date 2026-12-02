@@ -62,7 +62,7 @@ if (isMain(import.meta.url)) {
       'a $id with .json': [{ ...good, $id: 'https://openmixer.org/contract/omx-plugins/plugin-decl.json' }, 1],
       'a $id off the contract path': [{ ...good, $id: 'https://openmixer.org/schema/omx-plugins/plugin-decl' }, 1],
       'a $ref on a code host': [{ ...good, a: { $ref: 'https://github.com/Open-Mixer/omx-panel/schema/panel.schema.json#/$defs/widget' } }, 1],
-      'a $schema on a code host': [{ ...good, $schema: 'https://github.com/FreeMixer/omx-contract/raw/v3/schema/omx-contract.schema.json' }, 1],
+      'a $schema on a code host': [{ ...good, $schema: 'https://github.com/Open-Mixer/omx-contract/raw/v3/schema/omx-contract.schema.json' }, 1],
       'a nested $ref on a code host': [{ ...good, d: { items: [{ $ref: 'http://example.org/x' }] } }, 1],
     };
     for (const [name, [doc, want]] of Object.entries(arms)) {

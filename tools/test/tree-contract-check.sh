@@ -26,7 +26,7 @@ ln -s "$realdata/omx-contract.schema.json" "$tmp/data/omx-contract.schema.json"
 # packaging's range: the fake stands for the install, whichever release the host has)
 printf '{"version":"%s","kernels":{},"items":{}}\n' 3.99.0 > "$tmp/data/omx-contract.json"
 # the stale package: the old address form, as an older release installed it
-printf '{\n  "%s": "%s"\n}\n' "\$schema" 'https://github.com/FreeMixer/omx-contract/raw/v3/schema/omx-contract.schema.json' > "$tmp/installed/omx-plugins/plugin-face.json"
+printf '{\n  "%s": "%s"\n}\n' "\$schema" 'https://github.com/Open-Mixer/omx-contract/raw/v3/schema/omx-contract.schema.json' > "$tmp/installed/omx-plugins/plugin-face.json"
 printf '{}\n' > "$tmp/installed/other-owner/x.json"
 cat > "$tmp/pkg-config" <<EOF
 #!/bin/sh
@@ -48,7 +48,7 @@ for (const pkg of readdirSync(dir)) {
   const f = join(dir, pkg, 'plugin-face.json');
   if (!existsSync(f)) continue;
   const s = JSON.parse(readFileSync(f, 'utf8')).$schema;
-  if (/FreeMixer/.test(s)) { console.error(`contract.schema.major ${pkg}/plugin-face.json: $schema "${s}" is not the installed form`); process.exit(1); }
+  if (/Open-Mixer/.test(s)) { console.error(`contract.schema.major ${pkg}/plugin-face.json: $schema "${s}" is not the installed form`); process.exit(1); }
 }
 const v = JSON.parse(readFileSync(join(process.env.FAKE_DATA, 'omx-contract.json'), 'utf8')).version;
 writeFileSync(join(at('--out'), 'omx-contract.json'), JSON.stringify({ version: v, kernels: { k: {} }, items: { PARAM_SCALES: { kind: 'words', value: ['linear', 'log', 'stepped'] } } }));

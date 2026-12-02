@@ -28,7 +28,7 @@
  *
  * A panel section marked `"subgroups": "band"` is drawn as declared, but its controls are LV2 port groups a band
  * each: the variant's `subgroups`, by section key, lists `Band <n>` (symbol `band<n>`) with that band's controls of
- * the section in the section's order (FreeMixer/omx-plugins#257: a touchscreen shows one band per screen).
+ * the section in the section's order (Open-Mixer/omx-plugins#257: a touchscreen shows one band per screen).
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';

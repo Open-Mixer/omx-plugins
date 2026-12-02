@@ -5,7 +5,7 @@
  * port-groups-check.mjs — the LV2 port groups of a BUILT bundle, as tools/port-groups-probe.c read
  * them through lilv, against the plugin's DECLARATION (tools/descriptor.mjs portGroupsOf): every
  * parameter a panel section lists is in that section's group, or in the section's subgroup holding it
- * (an EQ's band, FreeMixer/omx-plugins#257), the group's symbol, label, name and display priority the
+ * (an EQ's band, Open-Mixer/omx-plugins#257), the group's symbol, label, name and display priority the
  * declaration's; no other port is in a group. It then lists the groups as a host showing the higher
  * priority first (Zynthian) orders them.
  *

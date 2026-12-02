@@ -522,7 +522,7 @@ const inOrder = (small, big) => {
 };
 
 /**
- * What ties a parameter's symbol to the control its `ref` names (FreeMixer/omx-plugins#58): without it two refs can
+ * What ties a parameter's symbol to the control its `ref` names (Open-Mixer/omx-plugins#58): without it two refs can
  * be swapped and every generated check follows the swap. The symbol, a band's `b<n>_` prefix and an element's prefix
  * off, digits dropped, is the control's words (`rateHz` for rate_hz) or an in-order part of them (`threshold` of
  * thresholdDb) that is not exactly the words of another control; a symbol frozen from before the wizard drafted
@@ -923,7 +923,7 @@ ${tempoOf(d) ? '    lv2:optionalFeature urid:map ;\n' : ''}${hintTriples(d.hintV
 ${lv2Ports(d).map(port).join(' ,\n')} .
 ${portGroupsOf(d).length ? `
 # lv2:displayPriority on a port group is the term Zynthian reads to order a plugin's groups (zynthian_lv2.py), and the
-# one FreeMixer/omx-plugins#257 rules; LV2 defines none in lv2core (port-props' pprops:displayPriority is a port's), so
+# one Open-Mixer/omx-plugins#257 rules; LV2 defines none in lv2core (port-props' pprops:displayPriority is a port's), so
 # it is stated here, for a validator, as what it is.
 lv2:displayPriority
     a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property> ;

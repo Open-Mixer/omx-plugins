@@ -233,7 +233,7 @@ export function ttlOf(stem, dir) {
 @prefix work:  <${WORKER}> .
 @prefix xsd:   <http://www.w3.org/2001/XMLSchema#> .
 
-<https://github.com/FreeMixer/omx-plugins>
+<https://github.com/Open-Mixer/omx-plugins>
     a doap:Project ;
     doap:name "omx-plugins" ;
     doap:maintainer [ a foaf:Person ; foaf:name "Pau Aliagas" ; foaf:homepage <https://github.com/linuxnow> ] .
@@ -242,7 +242,7 @@ export function ttlOf(stem, dir) {
     a lv2:Plugin , lv2:EQPlugin ;
     doap:name ${ttlStr(f.title)} ;
     doap:license <https://www.gnu.org/licenses/gpl-3.0.html> ;
-    lv2:project <https://github.com/FreeMixer/omx-plugins> ;
+    lv2:project <https://github.com/Open-Mixer/omx-plugins> ;
     lv2:minorVersion ${v[1]} ;
     lv2:microVersion ${v[2]} ;
     rdfs:comment ${ttlStr(f.doc)} ;

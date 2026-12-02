@@ -43,10 +43,10 @@
 #                   an own name that is PARAM_UNITS', or a parameter naming an undeclared unit, is refused
 #                   (Open-Mixer/omx-plugins#172; tools/test/own-units-test.mjs; part of `make test`)
 #   make param-tie   every by-reference parameter's symbol is its control's words or says its `control`: swapped refs are refused
-#                   (FreeMixer/omx-plugins#58; tools/test/param-tie-test.mjs; part of `make test`)
+#                   (Open-Mixer/omx-plugins#58; tools/test/param-tie-test.mjs; part of `make test`)
 #   make summary-numbers  a plugin summary reads its numbers from the declaration: none types a limit or default of its parameters,
-#                   and a moved contract moves the catalogue row (FreeMixer/omx-plugins#174; tools/test/summary-numbers-test.mjs; part of `make test`)
-#   make phaser-depth  omx-phaser's generated panel publishes its depth role on depthOct, in octaves (FreeMixer/omx-plugins#232;
+#                   and a moved contract moves the catalogue row (Open-Mixer/omx-plugins#174; tools/test/summary-numbers-test.mjs; part of `make test`)
+#   make phaser-depth  omx-phaser's generated panel publishes its depth role on depthOct, in octaves (Open-Mixer/omx-plugins#232;
 #                   tools/test/phaser-depth-role-test.mjs and its --self-test; part of `make test`)
 #   make strip-visible-when  omx-strip's panel follows its band count: at eqBands 4 bands 1..4 are shown and 5..32
 #                   hidden, and no page holds a hidden band (tools/test/strip-visible-when-test.mjs; part of `make test`)
