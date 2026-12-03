@@ -52,6 +52,7 @@
 #include "omx_plugin_face_ids.h"    /* the host bypass's permanent CLAP id, rendered from contract/plugin-face.json */
 #include <omx-clap-host/omx_clap_ext.h>
 #include <omx-clap-host/clap_meters.h>
+#include "omx_clap_rows.h"           /* control-layout and param-contract answered from the rows, the live faces' too */
 #include "omx_meter_ring.h"
 
 #include <omx-clap-host/clap_host.h>  /* OMX_CLAP_METER_IS_HELD and OMX_CLAP_METER_HAS_CLIP, the flags its host reads */
@@ -550,67 +551,24 @@ static bool g_panel_get(const clap_plugin_t *p, uint32_t table, uint32_t index, 
 static const omx_clap_plugin_panel_description_t G_PANEL_EXT = {g_panel_fingerprint, g_panel_family, g_panel_count,
                                                                 g_panel_get};
 
-/* ---- org.openmixer.control-layout.draft/1: the panel cut down ---------------------------------- */
-/* The cut-down shape OpenMixer would propose to CLAP (omx-clap's omx_clap_ext.h owns it), served from the same panel
- * rows: a section's id is its index and its name the section's label; a control is the panel's control without its
- * label key; a display is served only when the face offers what it reads, which today is clap.meters/1: a display
- * the family's house view draws (FAMILY), and one that reads a clap.mini-curve-display/3 curve or
- * clap.gain-adjustment-metering, which no face answers yet, would be left out by the host, so it is not served. No
- * family, roles, placement defaults or fingerprint. */
-
-/** The layout's source for a panel display source the face can serve; UINT32_MAX for one it cannot. */
-static uint32_t g_layout_source(uint32_t panel_source) {
-  return panel_source == OMX_CLAP_DISPLAY_FROM_METERS ? OMX_CLAP_LAYOUT_DISPLAY_METER : UINT32_MAX;
-}
+/* ---- org.openmixer.control-layout.draft/1: the panel cut down (include/omx_clap_rows.h) ----------- */
 
 static uint32_t g_layout_section_count(const clap_plugin_t *p) { return G_OF(p)->face->panel->section_count; }
 
 static uint32_t g_layout_control_count(const clap_plugin_t *p) { return G_OF(p)->face->panel->control_count; }
 
-static uint32_t g_layout_display_count(const clap_plugin_t *p) {
-  const struct omx_panel_rows *r = G_OF(p)->face->panel;
-  uint32_t n = 0;
-  for (uint32_t i = 0; i < r->display_count; ++i) n += g_layout_source(r->displays[i].source) != UINT32_MAX;
-  return n;
-}
+static uint32_t g_layout_display_count(const clap_plugin_t *p) { return omx_layout_display_count(G_OF(p)->face->panel); }
 
 static bool g_layout_get_section(const clap_plugin_t *p, uint32_t index, omx_clap_control_layout_section_t *out) {
-  const struct omx_panel_rows *r = G_OF(p)->face->panel;
-  if (!out || index >= r->section_count) return false;
-  out->id = index;
-  omx_panel_copy(out->name, sizeof out->name, r->sections[index].label);
-  return true;
+  return omx_layout_get_section(G_OF(p)->face->panel, index, out);
 }
 
 static bool g_layout_get_control(const clap_plugin_t *p, uint32_t index, omx_clap_control_layout_control_t *out) {
-  const struct omx_panel_rows *r = G_OF(p)->face->panel;
-  if (!out || index >= r->control_count) return false;
-  const struct omx_panel_control_row *c = &r->controls[index];
-  out->param_id = c->param;
-  out->section_id = c->section;
-  out->widget = c->widget;
-  omx_panel_copy(out->label, sizeof out->label, c->label);
-  out->visible_if_param_id = c->visible_param;
-  out->visible_mask = c->visible_mask;
-  return true;
+  return omx_layout_get_control(G_OF(p)->face->panel, index, out);
 }
 
-/* the index-th display the layout carries, the ones the face cannot serve skipped */
 static bool g_layout_get_display(const clap_plugin_t *p, uint32_t index, omx_clap_control_layout_display_t *out) {
-  const struct omx_panel_rows *r = G_OF(p)->face->panel;
-  if (!out) return false;
-  for (uint32_t i = 0; i < r->display_count; ++i) {
-    const struct omx_panel_display_row *d = &r->displays[i];
-    const uint32_t source = g_layout_source(d->source);
-    if (source == UINT32_MAX || index-- != 0) continue;
-    out->section_id = d->section;
-    out->source = source;
-    out->ids[0] = d->meter_ids[0];
-    out->ids[1] = d->meter_ids[1];
-    omx_panel_copy(out->label, sizeof out->label, d->label);
-    return true;
-  }
-  return false;
+  return omx_layout_get_display(G_OF(p)->face->panel, index, out);
 }
 
 static const omx_clap_plugin_control_layout_t G_LAYOUT_EXT = {g_layout_section_count, g_layout_control_count,
@@ -632,14 +590,7 @@ static bool g_contract_get(const clap_plugin_t *p, clap_id id, omx_clap_param_co
   if (!entry || (id >= count && !bypass_id)) return false;
   const struct omx_param_contract_row bypass = {OMX_CLAP_UNIT_NONE, OMX_CLAP_SCALE_STEPPED, 1.0};
   const struct omx_param_contract_row *r = bypass_id ? &bypass : &g->face->contract[id];
-  const char *s = bypass_id ? "bypass" : g->face->params[id].symbol;
-  uint32_t i = 0;
-  for (; s && s[i] && i + 1 < OMX_CLAP_PARAM_CONTRACT_SYMBOL_SIZE; ++i) entry->symbol[i] = s[i];
-  entry->symbol[i] = 0;
-  entry->param_id = id;
-  entry->unit = r->unit;
-  entry->scale = r->scale;
-  entry->step = r->step;
+  omx_contract_entry(entry, id, bypass_id ? "bypass" : g->face->params[id].symbol, r);
   return true;
 }
 
