@@ -12,6 +12,10 @@
  *   node tools/live-faces.mjs            write plugins/omx-fbs and plugins/omx-hrp's descriptor, panel file and TTLs
  *   node tools/live-faces.mjs --check    every one fresh, or exit 1 naming the file
  *
+ * A file is compared by its content, as gen.mjs compares (descriptor.mjs contentOf): a link's provenance version
+ * alone, `omx-dsp@<version>`, never makes it stale nor rewrites it, so an omx-dsp release with the same values
+ * regenerates nothing here either (tools/test/gen-content-check.mjs holds both generators to it).
+ *
  * Reads the kernel travels from the installed omx-contract (the union with omx-dsp's contract directory); nothing
  * kernel-defined is typed here. The report controls are the face's own: four read-only words per slot, which the
  * panel binds to the eq family's band roles with the planter that owns the bands (spec 7.7, "The description").
@@ -21,7 +25,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { controlOf, isMain, kernelControls, locateContract, resolveParam, ROOT } from './omx-contract.mjs';
-import { DESCRIPTOR_SCHEMA } from './descriptor.mjs';
+import { DESCRIPTOR_SCHEMA, sameContent } from './descriptor.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
@@ -358,7 +362,7 @@ function main(argv) {
     for (const [rel, text] of Object.entries(filesOf(stem, c.dir))) {
       const file = join(ROOT, rel);
       const have = existsSync(file) ? readFileSync(file, 'utf8') : null;
-      if (have === text) continue;
+      if (sameContent(have, text)) continue;
       if (check) { console.error(`live-faces: ${rel} is ${have === null ? 'missing' : 'stale'}: run node tools/live-faces.mjs`); stale = 1; continue; }
       mkdirSync(dirname(file), { recursive: true });
       writeFileSync(file, text);

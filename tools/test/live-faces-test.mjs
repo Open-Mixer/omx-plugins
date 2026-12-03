@@ -21,6 +21,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { FACES, controlTable, descriptorOf, filesOf, panelOf } from '../live-faces.mjs';
 import { locateContract } from '../omx-contract.mjs';
+import { sameContent } from '../descriptor.mjs';
 import { panelLayout } from '../omx-panel.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -39,7 +40,7 @@ function failures(stem, { committed, descriptor, panel, source, ttl }) {
   const out = [];
   const f = FACES[stem];
   const want = filesOf(stem, c.dir);
-  for (const [rel, text] of Object.entries(want)) if (committed[rel] !== text) out.push(`${rel} is not what tools/live-faces.mjs writes`);
+  for (const [rel, text] of Object.entries(want)) if (!sameContent(committed[rel], text)) out.push(`${rel} is not what tools/live-faces.mjs writes`);
 
   const { table, slots } = controlTable(stem, c.dir);
   const wired = ['in', 'out', ...table.filter((x) => !x.report).map((x) => x.symbol)];
