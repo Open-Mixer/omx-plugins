@@ -28,7 +28,6 @@ Build-Depends: debhelper-compat (= 13),
                plugin-db-contract,
                serdi <!nocheck>,
                omx-clap-host <!nocheck>,
-               plugin-hostd <!nocheck>,
                plugin-hostd-contract
 Standards-Version: 4.6.2
 Homepage: https://github.com/Open-Mixer/omx-plugins
@@ -38,7 +37,6 @@ Package: omx-plugins
 Section: metapackages
 Architecture: any
 Depends: omx-plugins-clap (= ${binary:Version}), omx-plugins-lv2 (= ${binary:Version}), omx-plugins-contract (= ${source:Version}), ${misc:Depends}
-Recommends: plugin-hostd
 Description: OpenMixer delay, drive, EQ, strip, gate and effects (CLAP, LV2)
  Take the sound of the OpenMixer console into your DAW or onto your own rig:
  delay, drive, the channel EQ as an 8-band EQ, a 16-band EQ or a 32-band EQ, a

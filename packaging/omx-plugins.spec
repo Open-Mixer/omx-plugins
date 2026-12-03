@@ -29,7 +29,9 @@ BuildRequires: pkgconf-pkg-config
 BuildRequires: omx-dsp-devel
 BuildRequires: omx-contract-devel
 BuildRequires: omx-clap-devel
-# plugin-hostd's format tables, which the generators read backwards (tools/format-tables.mjs)
+# plugin-hostd's preset schema, share/plugin-hostd/preset.schema.json, which make presets checks every preset against
+# (tools/preset-lib.mjs); only plugin-hostd-devel ships it. Never the daemon: our plugins run in any host, and the
+# round trip through plugin-hostd is plugin-hostd's own CI (owner 2026-12-03)
 BuildRequires: plugin-hostd-devel
 # the omx-contract command, first packaged in 2.15.0: the generators read the contract directory through it
 # (3.3.0: the directory and its schema are omx-contract-data's, the definitions each owner's -contract package's)
@@ -71,8 +73,6 @@ BuildRequires: omx-contract-data
 BuildRequires: plugin-db-contract
 BuildRequires: sord
 BuildRequires: omx-clap-host
-# %%check: make round-trip scans the built faces back with plugin-hostd-probe describe
-BuildRequires: plugin-hostd
 # plugin-hostd's words the generators read: its domains plugin-hostd/clap and plugin-hostd/lv2, the format tables
 # (tools/format-tables.mjs), and the resource hints, RESOURCE_* (tools/resource-hints.mjs)
 BuildRequires: plugin-hostd-contract
@@ -82,7 +82,6 @@ Requires: %{name}-clap%{?_isa} = %{version}-%{release}
 Requires: %{name}-lv2%{?_isa} = %{version}-%{release}
 # each plugin's descriptor, which a host and the console read at run time
 Requires: %{name}-contract = %{version}-%{release}
-Recommends: plugin-hostd
 
 %description
 Take the sound of the OpenMixer console into your DAW or onto your own rig:
