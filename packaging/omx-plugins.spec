@@ -194,9 +194,9 @@ Its documentation is on openmixer.org.
 %check
 # make test runs in the unpacked tarball, which has no git tree: it is handed the tarball's commit to stamp (#32)
 %make_build test SOURCE_COMMIT=$(gzip -dc %{SOURCE0} | git get-tar-commit-id)
-# every shipped descriptor carries this release's version and the source tarball's commit (sabotage: one unstamped,
+# every shipped descriptor carries its plugin's own version and the source tarball's commit (sabotage: one unstamped,
 # another commit or another version goes red)
-tools/integrity-check.sh %{buildroot}%{_datadir}/omx-contract/contract.d %{version} $(gzip -dc %{SOURCE0} | git get-tar-commit-id)
+tools/integrity-check.sh %{buildroot}%{_datadir}/omx-contract/contract.d $(gzip -dc %{SOURCE0} | git get-tar-commit-id)
 
 %files
 %license LICENSE
