@@ -31,6 +31,9 @@
 #include <unistd.h>
 
 #define OMX_METER_RING_MAX 64u
+/* held_split(): a block published by the hook while a take is between its stores */
+static void split_hook(void *ring, unsigned int i);
+#define OMX_METER_RING_TAKE_HOOK(r, i) split_hook((r), (i))
 #ifdef OMX_METER_RING_H_PATH
 #include OMX_METER_RING_H_PATH
 #else
@@ -271,6 +274,37 @@ static int held_deterministic(void) {
   return 0;
 }
 
+/* A block published while the taker stores what it took, after value 0 and before value 2: both legs of the one
+ * meter must come out of the next take alike, both started again or both still holding, never one of each. */
+static struct omx_meter_ring *split_ring;
+static const double split_quiet[3] = {0, 0, 0};
+static void split_hook(void *ring, unsigned int i) {
+  if (ring == split_ring && i == 0u) {
+    split_ring = NULL; /* once */
+    omx_meter_ring_publish(ring, split_quiet, 3);
+  }
+}
+
+static int held_split(void) {
+  struct omx_meter_ring r;
+  double b[3] = {1, -1, 1}, bc[3] = {7, 0, 7}, v[3], h[3], c[3];
+  omx_meter_ring_init(&r);
+  omx_meter_ring_policy(&r, 1ull << 1, ~0ull);
+  omx_meter_ring_publish_clip(&r, b, bc, 3); /* the burst */
+  split_ring = &r;
+  EXPECT(omx_meter_ring_take(&r, 0, v, h, c, 3) == 3 && h[0] == 1.0, "the burst is taken");
+  EXPECT(split_ring == NULL, "the hook published a block inside the take");
+  omx_meter_ring_publish(&r, split_quiet, 3);
+  EXPECT(omx_meter_ring_take(&r, 0, v, h, c, 3) == 3, "the take after");
+  if (h[0] != h[2] || c[0] != c[2]) {
+    printf("FAIL held: a block published during a take's stores split one meter: held %g and %g, clip %g and %g\n",
+           h[0], h[2], c[0], c[2]);
+    return 1;
+  }
+  printf("PASS held: a block published during a take's stores keeps one meter's legs alike (held %g, clip %g)\n", h[0], c[0]);
+  return 0;
+}
+
 int main(int argc, char **argv) {
   const double seconds = argc > 1 ? atof(argv[1]) : 1.0;
   long cpus = sysconf(_SC_NPROCESSORS_ONLN);
@@ -278,6 +312,7 @@ int main(int argc, char **argv) {
   int bad = phase("paced (3 us)", 1, seconds, readers);
   bad |= phase("hammer", 0, seconds, readers);
   bad |= held_deterministic();
+  bad |= held_split();
   bad |= burst_phase(seconds, readers);
   return bad ? 1 : 0;
 }

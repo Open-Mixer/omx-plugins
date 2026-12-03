@@ -57,6 +57,11 @@
 #ifndef OMX_METER_RING_TRIES
 #define OMX_METER_RING_TRIES 4u
 #endif
+/** Called by take() after it stores value `i`'s count and before the next: nothing in a build, a test's way to
+ * publish a block in the middle of a take's stores (tools/test/meter-ring-stress.c). */
+#ifndef OMX_METER_RING_TAKE_HOOK
+#define OMX_METER_RING_TAKE_HOOK(r, i) ((void)0)
+#endif
 #define OMX_METER_RING_COPIES 3u
 /** A copy holds the values, then their held accumulators, then their clip words. */
 #define OMX_METER_RING_HELD (OMX_METER_RING_MAX)
@@ -183,7 +188,10 @@ static inline unsigned int omx_meter_ring_take(struct omx_meter_ring *r, unsigne
     atomic_thread_fence(memory_order_acquire);
     const unsigned int again = atomic_load_explicit(&r->word, memory_order_relaxed);
     if (again != 0u && (((again >> 2) - (w >> 2)) & OMX_METER_RING_COUNT_MASK) <= 1u) {
-      for (unsigned int i = 0; i < n; i++) atomic_store_explicit(&r->taken[first + i], w >> 2, memory_order_release);
+      for (unsigned int i = 0; i < n; i++) {
+        atomic_store_explicit(&r->taken[first + i], w >> 2, memory_order_release);
+        OMX_METER_RING_TAKE_HOOK(r, first + i);
+      }
       atomic_fetch_add_explicit(&r->reads, 1u, memory_order_relaxed);
       return n;
     }
