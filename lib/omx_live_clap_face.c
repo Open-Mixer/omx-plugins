@@ -32,6 +32,8 @@
 typedef struct {
   clap_plugin_t plugin;
   const clap_host_t *host;
+  /* the host's clap.params, read in init(): a state load asks it to read the values again */
+  const clap_host_params_t *host_params;
   const struct omx_live_face *face;
   const struct omx_live_shell *shell;
   void *core, *block;
@@ -178,7 +180,12 @@ static void l_reset(const clap_plugin_t *p) {
   if (l->core) l->shell->restart(l->core);
 }
 
-static bool l_init(const clap_plugin_t *p) { (void)p; return true; }
+static bool l_init(const clap_plugin_t *p) {
+  L *l = L_OF(p);
+  if (l->host && l->host->get_extension)
+    l->host_params = (const clap_host_params_t *)l->host->get_extension(l->host, CLAP_EXT_PARAMS);
+  return true;
+}
 
 static void l_destroy(const clap_plugin_t *p) {
   L *l = L_OF(p);
@@ -343,6 +350,8 @@ static bool l_state_load(const clap_plugin_t *p, const clap_istream_t *s) {
   for (uint32_t i = 0; i < n; ++i)
     atomic_store(&l->shared[i], got[i] ? v[i] : (float)l->face->params[i].def);
   atomic_store(&l->dirty, 1);
+  /* the values a state set are new to the host: it reads them again (clap.params rescan), as the generated faces ask */
+  if (l->host_params && l->host_params->rescan) l->host_params->rescan(l->host, CLAP_PARAM_RESCAN_VALUES);
   return true;
 }
 
