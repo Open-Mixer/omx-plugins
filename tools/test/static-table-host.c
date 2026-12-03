@@ -138,7 +138,9 @@ static const clap_input_events_t ONE_EVENT = {NULL, ev1_size, ev1_get};
 
 /* `id`'s first automatable parameter with a travel: one block carrying an event to a value inside it, a quiet block,
  * then an event to another value; get_value after each reads the value the last event set (the face's clamp is a
- * float cast inside the travel). */
+ * float cast inside the travel). A stepped parameter is sent whole steps only, as CLAP asks a host to send it: the
+ * first a quarter of the travel up, rounded up, the second its maximum, or its minimum when the first is already the
+ * maximum (a two-step choice), so each event moves the value. */
 static bool applied_follows(const clap_plugin_factory_t *fac, const char *id) {
   const clap_plugin_t *p = fac->create_plugin(fac, &HOST, id);
   if (!p) return false;
@@ -155,7 +157,10 @@ static bool applied_follows(const clap_plugin_factory_t *fac, const char *id) {
   float *in_ptrs[MAX_PORTS][MAX_CH], *out_ptrs[MAX_PORTS][MAX_CH];
   uint32_t nin = 0, nout = 0;
   ok = ok && ports_of(p, ap, true, ins, in_ptrs, &nin) && ports_of(p, ap, false, outs, out_ptrs, &nout) && nout > 0;
-  const double to[2] = {info.min_value + 0.25 * (info.max_value - info.min_value), info.max_value};
+  const bool stepped = found && (info.flags & CLAP_PARAM_IS_STEPPED);
+  const double quarter = 0.25 * (info.max_value - info.min_value);
+  const double first = info.min_value + (stepped ? ceil(quarter) : quarter);
+  const double to[2] = {first, stepped && first == info.max_value ? info.min_value : info.max_value};
   const clap_input_events_t *blocks[3] = {&ONE_EVENT, &IN_EVENTS, &ONE_EVENT};
   for (int b = 0; ok && b < 3; b++) {
     const double want = (double)(float)to[b == 2];
