@@ -3,7 +3,7 @@
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /*
  * phaser-depth-role-test.mjs — omx-phaser's GENERATED panel, read as committed, publishes its depth role
- * (FreeMixer/omx-plugins#232): the role row `depth` names the descriptor's depthOct, the declaration gives that
+ * (Open-Mixer/omx-plugins#232): the role row `depth` names the descriptor's depthOct, the declaration gives that
  * control octaves, and no "Declared roles not published" note names depth. Before omx-panel 0.7.0 (omx-panel#80) the
  * modulation family's depth took none, pc and coef, not oct, so a modulation house view had no depth control for
  * the phaser.

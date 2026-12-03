@@ -5,7 +5,7 @@
 
 omx-strip is the OpenMixer console's channel strip in one plugin: input trim, high- and low-pass filters, gate, a
 parametric EQ and a compressor. This page shows what its MOD GUI looks like and explains each group of controls,
-with the units and ranges of the plugin's descriptor. The complete list of its 192 parameters (ids, symbols, flags)
+with the units and ranges of the plugin's descriptor. The complete list of its 197 parameters (ids, symbols, flags)
 is the generated [parameter page](plugins/omx-strip.md).
 
 The pictures are the screenshot `omx-panel` writes with the MOD GUI, in its default (vintage) look. omx-plugins
@@ -33,7 +33,7 @@ console.
 | 3 | Gate | an expander/gate: ten controls |
 | 4 | EQ | the EQ's switch, the band count (a) and the matrix of columns (b, c, d) |
 | 5 | Comp | compressor or limiter |
-| 6 | Order | the order the five stages run in |
+| 6 | Order | where each of the five stages runs: one position per stage |
 
 The plain screenshot, as the generator wrote it, is [omx-strip-modgui.png](images/omx-strip-modgui.png).
 
@@ -110,7 +110,10 @@ The matrix has at most 34 columns: HPF, the bands that run (EQ Bands, up to 32),
 
 | Control | Unit | Range (default) | What it does |
 |---|---|---|---|
-| Order | step | 0 to 119 (0) | The order the five stages run in: 0 is the console's own, input > filters > gate > EQ > comp; 1 is input > filters > gate > comp > EQ; and so on in lexicographic order up to 119, comp > EQ > gate > filters > input. |
+| Input Position, Filters Position, Gate Position, EQ Position, Comp Position | step | 0 to 4 (0, 1, 2, 3, 4) | Where each stage runs: the stages run sorted by position, a tie going to the console's own order, input > filters > gate > EQ > comp, which the defaults give. Every set of positions is a valid order ([chain-order-positions.md](chain-order-positions.md)). |
+
+The packed Order of earlier releases (0 to 119) keeps its id and is read by nothing; it is hidden and drawn nowhere.
+The screenshot above predates the positions and still shows it: it is taken by hand with `omx-panel`'s MOD GUI.
 
 ## Other effects
 

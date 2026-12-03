@@ -4,7 +4,7 @@
  * {{kernel}}-oracle.c — {{stem}}'s kernel-identity test: both built faces, sample for sample, against
 {{^chain}} * omx-dsp's {{kernel}} instance face called DIRECTLY on the same blocks, at every declared rate,
 {{/chain}}{{#chain}} * omx-dsp's instance faces of its chain ({{sequence}}) called DIRECTLY, one after the other in the
- * order the `order` parameter picks, each with its own switch, on the same blocks, at every declared rate,
+ * order its positions give, each with its own switch, on the same blocks, at every declared rate,
 {{/chain}} * engaged and bypassed — no tolerance.
  *
  *   {{kernel}}-oracle clap <{{stem}}.clap>
@@ -103,6 +103,8 @@ static const Block PLAN[] = {
 
 /* One step of each parameter: what the sabotage arm moves it by. */
 static const float STEP[NP] = { {{steps}} };
+/* The parameters declared but unused (the declaration's `unused`): read by nothing, so one step off must change nothing. */
+static const bool UNUSED[NP] = { {{unusedFlags}} };
 
 static int failures;
 {{#tempo}}
@@ -254,25 +256,35 @@ static void reference(double sr, int off, const float *key, const float *il, con
   if (latency) *latency = (uint32_t)lrintf((float)({{refLatency}}));
 }
 
-{{/chain}}{{#chain}}/* The chain's length, and its element `k` of the order the `order` value `row` names: the row-th
- * permutation of 0..LENGTH-1 in lexicographic order, computed here (not read from the binding's table). */
+{{/chain}}{{#chain}}/* The chain's length, and the order its elements run in for the block's values, computed here and never read from
+ * the binding (docs/chain-order-positions.md): a reorderable element's place among the reorderable ones is how many
+ * of them come before it by (position, declared index), its position clamped and rounded, a NaN or an infinity read
+ * as its rank; the others keep their declared slots. A count, where the binding sorts. */
 #define LENGTH {{length}}u
-static uint32_t element_at(uint32_t row, uint32_t k) {
-  uint32_t left[LENGTH], n = LENGTH, e = 0;
-  for (uint32_t i = 0; i < LENGTH; i++) left[i] = i;
-  for (uint32_t i = 0; i <= k; i++, n--) {
-    uint32_t f = 1; /* (n - 1)! */
-    for (uint32_t j = 2; j < n; j++) f *= j;
-    const uint32_t q = row / f;
-    row %= f;
-    e = left[q];
-    for (uint32_t j = q; j + 1 < n; j++) left[j] = left[j + 1];
+static void run_order(const float *values, uint32_t *run) {
+  for (uint32_t k = 0; k < LENGTH; k++) run[k] = k;
+{{#positioned}}  enum { M = {{movableCount}} };
+  static const uint32_t element[M] = { {{movableElements}} };
+  static const uint32_t param[M] = { {{positionParams}} };
+  static const int pinned[LENGTH] = { {{pinned}} };
+  long at[M];
+  for (uint32_t m = 0; m < M; m++) {
+    const double v = values[param[m]];
+    at[m] = isfinite(v) ? lrint(fmin(fmax(v, 0.0), (double)(M - 1))) : (long)m;
   }
-  return e;
-}
+  uint32_t slots[LENGTH], nslots = 0;
+  for (uint32_t k = 0; k < LENGTH; k++)
+    if (!pinned[k]) slots[nslots++] = k;
+  for (uint32_t m = 0; m < M; m++) {
+    uint32_t before = 0;
+    for (uint32_t o = 0; o < M; o++) before += at[o] < at[m] || (at[o] == at[m] && o < m);
+    run[slots[before]] = element[m];
+  }
+{{/positioned}}{{^positioned}}  (void)values;
+{{/positioned}}}
 
 /* The reference: omx-dsp's instance faces of the chain, called directly, on the same blocks: in to out,
- * then each element in place in the order the block's `order` names, its switch off or the host's bypass
+ * then each element in place in the order the block's positions give (run_order), its switch off or the host's bypass
  * its bypass. */
 static void reference(double sr, int off, const float *key, const float *il, const float *ir, float *ol, float *orr,
                       uint32_t *latency) {
@@ -289,12 +301,12 @@ static void reference(double sr, int off, const float *key, const float *il, con
       for (uint32_t left = whole, frames; left; left -= frames) {
       frames = part_of(whole, left);
 {{#elements}}      omx_{{face}}_instance_resolve(&{{id}}, k->bypass || values[{{on}}] < 0.5f{{#binding}}, {{value}}{{/binding}});
-{{/elements}}{{#permutable}}      const uint32_t row = (uint32_t)lrintf(values[{{orderParam}}]);
-{{/permutable}}{{^permutable}}      const uint32_t row = 0;
-{{/permutable}}      memcpy(ol + at, il + at, (size_t)frames * sizeof(float));
+{{/elements}}      uint32_t run[LENGTH];
+      run_order(values, run);
+      memcpy(ol + at, il + at, (size_t)frames * sizeof(float));
       memcpy(orr + at, ir + at, (size_t)frames * sizeof(float));
       for (uint32_t s = 0; s < LENGTH; s++) {
-        switch (element_at(row, s)) {
+        switch (run[s]) {
 {{#elements}}        case {{index}}:
           omx_{{face}}_instance_{{runFn}}(&{{id}}, {{#keyedFace}}{{keyRef}}, {{/keyedFace}}ol + at, orr + at, ol + at, orr + at, frames);
           break;
@@ -515,6 +527,11 @@ static void rate_checks(const char *face, Driver *d, double sr) {
   if (KEYED) run_checks(face, d, sr, false, seen);
   for (int p = 0; p < (int)NP; p++) {
     char what[160];
+    if (UNUSED[p]) {
+      snprintf(what, sizeof what, "a reference with %s one step off is the same (declared but unused)", OMX_{{K}}_PARAMS[p].symbol);
+      check(!seen[p], face, sr, what);
+      continue;
+    }
     snprintf(what, sizeof what, "a reference with %s one step off differs", OMX_{{K}}_PARAMS[p].symbol);
     check(seen[p], face, sr, what);
   }

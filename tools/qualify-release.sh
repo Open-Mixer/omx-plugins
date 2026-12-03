@@ -9,7 +9,7 @@
 # staging directory, runs plugin-qualify over every installed `.clap` and checks the qualification
 # records it wrote (`<id>@<version>-<sha256 first 12>.<offer>.qualification.json`, each beside the byte
 # copy of the probe output it judged), so the verdicts that gate the release are the ones that ship
-# beside it. A record belongs to a plugin by the full SHA-256 of the binary it names.
+# beside it. A record belongs to a plugin by the pin digest of the binary it names (below).
 #
 #   - a plugin whose record holds a verdict other than `suitable` (or one not qualified, or not
 #     measured) refuses the release, named with its verdict;
@@ -18,6 +18,9 @@
 #     the bytes the record names, refuses it;
 #   - plugin-qualify's own exit code (1 some unqualified, 2 not measurable) refuses it.
 #
+# A record belongs to its binary by the pin digest (plugin-db's, elf-load/1 of an ELF file), read with plugin-qualify's
+# pin_digest ($OMX_PIN_DIGEST, else /usr/libexec/plugin-qualify/pin_digest); a file/1 record, keyed by the whole file's
+# SHA-256, still matches its binary (#277).
 # Needs the channel packages: plugin-qualify >= 0.11.0 (the first to write qualification records),
 # omx-clap-host (`omx-clap-scan`) and the build dependencies of packaging/omx-plugins.spec. `make` is
 # skipped when QUALIFY_STAGE names a prefix that already holds a build.
@@ -37,6 +40,11 @@ if [ "${1:-}" = --self-test ]; then
   printf 'plugin a\n' > "$scratch/stage/usr/lib/clap/a.clap"
   printf 'plugin b\n' > "$scratch/stage/usr/lib/clap/b.clap"
   printf '#!/bin/sh\nexit 0\n' > "$scratch/bin/omx-clap-scan"
+  # the stand-in pin digest (plugin-db's elf-load/1 is not the file's SHA-256: neither is this), its line as pin_digest's
+  cat > "$scratch/bin/pin_digest" <<'PIN'
+#!/usr/bin/env bash
+for f in "$@"; do printf '%s elf-load/1 %s\n' "$( { printf 'elf:'; cat "$f"; } | sha256sum | cut -c1-64)" "$f"; done
+PIN
   # the stand-in prober: STUB_MODE says what it writes for the SECOND plugin and how it exits
   cat > "$scratch/bin/plugin-qualify" <<'STUB'
 #!/usr/bin/env bash
@@ -46,7 +54,10 @@ mkdir -p "$out"
 n=0
 for clap in "$@"; do
   n=$((n + 1))
-  sha=$(sha256sum "$clap" | cut -c1-64)
+  # the record is keyed as plugin-qualify keys it, by the pin digest; file1 keys it by the whole file (a file/1 record)
+  sha=$(pin_digest "$clap" | cut -c1-64)
+  case "$STUB_MODE" in file1) sha=$(sha256sum "$clap" | cut -c1-64) ;; esac
+  case "$STUB_MODE:$n" in pin-other:2) sha=$(pin_digest "$1" | cut -c1-64) ;; esac
   base="org.example.p$n@unversioned-${sha:0:12}.default"
   rating=suitable; qualified=true; schema=1
   case "$STUB_MODE:$n" in
@@ -67,15 +78,20 @@ done
 [ "$STUB_MODE" != exit2 ] || exit 2
 exit 0
 STUB
-  chmod +x "$scratch/bin/omx-clap-scan" "$scratch/bin/plugin-qualify"
+  chmod +x "$scratch/bin/omx-clap-scan" "$scratch/bin/plugin-qualify" "$scratch/bin/pin_digest"
   fail=0
   run() { # <mode> <wanted exit> <what> [<text the output must carry>]
     local rc=0 log
-    log=$(STUB_MODE=$1 PATH="$scratch/bin:$PATH" QUALIFY_STAGE="$scratch/stage" "${BASH_SOURCE[0]}" "$scratch/out-$1" 2>&1) || rc=$?
+    local digest="$scratch/bin/pin_digest"
+    [ "$1" != no-digest ] || digest="$scratch/bin/absent"
+    log=$(STUB_MODE=$1 OMX_PIN_DIGEST="$digest" PATH="$scratch/bin:$PATH" QUALIFY_STAGE="$scratch/stage" "${BASH_SOURCE[0]}" "$scratch/out-$1" 2>&1) || rc=$?
     if [ "$rc" = "$2" ]; then echo "ok   $3 (exit $rc)"; else echo "FAIL $3: exit $rc, wanted $2"; printf '%s\n' "$log" >&2; fail=1; fi
     if [ -n "${4:-}" ] && ! grep -qF -- "$4" <<<"$log"; then echo "FAIL $3: the output does not say '$4'"; printf '%s\n' "$log" >&2; fail=1; fi
   }
   run ok 0 "every record suitable: the release goes ahead" "every plugin is suitable (2 binaries)"
+  run file1 0 "a record keyed by the whole file (file/1) still matches its binary" "every plugin is suitable (2 binaries)"
+  run pin-other 1 "a record keyed by another binary's pin digest is no record of this one" 'REFUSED b.clap: no qualification record'
+  run no-digest 2 "no pin_digest to read a binary's digest with: the gate cannot run" 'pin_digest'
   run unsuitable 1 "one unsuitable verdict refuses, naming the plugin" 'REFUSED b.clap'
   run missing 1 "one .clap without a record refuses" 'REFUSED b.clap: no qualification record'
   run unqualified 1 "a suitable rating that is not qualified refuses" 'REFUSED b.clap'
@@ -92,6 +108,10 @@ OUT=${1:?usage: qualify-release.sh <out-dir> | --self-test}
 for tool in plugin-qualify omx-clap-scan node; do
   command -v "$tool" >/dev/null || { echo "qualify-release: $tool is not installed; install plugin-qualify and omx-clap-host from the channel" >&2; exit 2; }
 done
+# a record is keyed by the binary's pin digest, plugin-db's (elf-load/1 of an ELF file, the segments the loader maps),
+# never its whole-file SHA-256 (#277): read through plugin-qualify's own pin_digest, never a second implementation
+PIN_DIGEST=${OMX_PIN_DIGEST:-/usr/libexec/plugin-qualify/pin_digest}
+[ -x "$PIN_DIGEST" ] || { echo "qualify-release: no pin_digest at $PIN_DIGEST: install a plugin-qualify that ships it, or set OMX_PIN_DIGEST" >&2; exit 2; }
 
 STAGE=${QUALIFY_STAGE:-}
 if [ -z "$STAGE" ]; then
@@ -111,11 +131,18 @@ rc=0
 plugin-qualify --out "$OUT" "${CLAPS[@]}" || rc=$?
 
 # The records are the evidence: each read here rather than trusted from the exit code.
-node - "$OUT" "${CLAPS[@]}" <<'JS' || exit_js=$?
+PINS=$("$PIN_DIGEST" "${CLAPS[@]}") || { echo "qualify-release: $PIN_DIGEST could not digest the binaries" >&2; exit 2; }
+node - "$OUT" "$PINS" "${CLAPS[@]}" <<'JS' || exit_js=$?
 const { existsSync, readdirSync, readFileSync } = require('node:fs');
 const { createHash } = require('node:crypto');
 const { join, basename } = require('node:path');
-const [out, ...claps] = process.argv.slice(2);
+const [out, pinLines, ...claps] = process.argv.slice(2);
+// pin_digest's lines, `<sha256> <scheme> <path>`, one per binary in order
+const pins = pinLines.split('\n').filter((l) => l !== '');
+if (pins.length !== claps.length || pins.some((l, i) => !/^[0-9a-f]{64} \S+ /.test(l) || !l.endsWith(` ${claps[i]}`))) {
+  console.log(`pin_digest answered ${pins.length} lines for ${claps.length} binaries, not one each`);
+  process.exit(2);
+}
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const records = readdirSync(out).filter((f) => f.endsWith('.qualification.json')).map((f) => ({ f, r: JSON.parse(readFileSync(join(out, f), 'utf8')) }));
 // plugin-qualify.qualification-record/1: binary.sha256 is the binary judged, verdicts[] one per host profile
@@ -134,10 +161,24 @@ const problemOf = (r) => {
   return null;
 };
 let refused = 0;
-for (const clap of claps) {
-  const sha = sha256(readFileSync(clap));
-  const mine = records.filter((x) => x.r.binary?.sha256 === sha);
-  if (mine.length === 0) { console.log(`REFUSED ${basename(clap)}: no qualification record for sha256 ${sha}`); refused++; continue; }
+// whether record r is of the binary whose pin digest is pin and whole-file SHA-256 is whole: its key, in the scheme its
+// entry names (elf-load/1 the pin digest, file/1 the whole file); an entry naming none is keyed by either, both being
+// this binary's own (a file/1 record of before #277, or a pin record); a pinDigest beside a file/1 entry is the pin
+const ofBinary = (r, pin, whole) => {
+  const b = r.binary ?? {};
+  const entry = Array.isArray(b.files) ? b.files.find((e) => e?.path === b.path) : undefined;
+  if (entry?.pinDigest === pin) return true;
+  const scheme = entry?.scheme;
+  const keys = [b.sha256, entry?.sha256].filter((k) => typeof k === 'string');
+  if (scheme === 'elf-load/1') return keys.includes(pin);
+  if (scheme === 'file/1') return keys.includes(whole);
+  return keys.includes(pin) || keys.includes(whole);
+};
+for (const [i, clap] of claps.entries()) {
+  const pin = pins[i].slice(0, 64);
+  const whole = sha256(readFileSync(clap));
+  const mine = records.filter((x) => ofBinary(x.r, pin, whole));
+  if (mine.length === 0) { console.log(`REFUSED ${basename(clap)}: no qualification record for its pin digest ${pin} (sha256 ${whole})`); refused++; continue; }
   for (const { f, r } of mine) {
     const p = problemOf(r);
     if (p !== null) { console.log(`REFUSED ${basename(clap)}: ${f} says ${JSON.stringify(p)}`); refused++; }
@@ -147,6 +188,7 @@ for (const clap of claps) {
 process.exit(refused === 0 ? 0 : 1);
 JS
 exit_js=${exit_js:-0}
+[ "$exit_js" -ne 2 ] || exit 2
 
 if [ "$rc" -ne 0 ] || [ "$exit_js" -ne 0 ]; then
   echo "qualify-release: REFUSED (plugin-qualify exit $rc, document check exit $exit_js): no release without a suitable verdict for every plugin" >&2
