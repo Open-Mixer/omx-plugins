@@ -321,7 +321,7 @@ channel and attached to the GitHub release. Beside them goes
 a Zynthian's plugin directories, after checking every ELF (architecture, glibc no newer than trixie's
 2.41, no library a bare trixie lacks, `clap_entry` in every CLAP) and running every LV2 plugin
 through `lv2bench` on arm64. Publishing is by tagging only: pull requests and a `workflow_dispatch` run the same
-workflow as a dry run that signs and publishes nothing, the qualification and Zynthian artifacts included; there the
+workflow as a dry run that signs and publishes nothing, the Zynthian artifact included; there the
 tarball is packed and checked from the amd64 build.
 
 `make install-contract` stamps each descriptor it installs with `integrity { version, commit }`: the plugin's own
