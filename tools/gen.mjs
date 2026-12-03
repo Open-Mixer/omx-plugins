@@ -690,14 +690,13 @@ const cf = (n) => `${Number.isInteger(n) ? `${n}.0` : `${n}`}f`;
 const macro = (s) => s.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toUpperCase();
 const cstr = (s) => `"${s.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
 
-/** The rows of org.openmixer.panel-description/1 in the parameter header: each table of
- * omx-panel's layout as C, and OMX_<K>_PANEL, the description a face serves. */
-function emitPanelRows(d) {
-  const K = d.kernel.toUpperCase();
-  const x = panelDescription(d);
+/** The rows of org.openmixer.panel-description/1 as C, for any face: each table of omx-panel's layout `x` as an array,
+ * OMX_<K>_PANEL_FINGERPRINT, and OMX_<K>_PANEL, the struct omx_panel_rows a face serves (include/omx_panel_description.h)
+ * the description and its control layout from. `whose` names where the panel and the parameter ids come from, in the
+ * comment; `between` is text set between the arrays and the struct (a declared face's page table). The declared faces'
+ * parameter header (emitPanelRows) and the live faces' (tools/live-faces.mjs faceHeaderOf) both write their rows here. */
+export function panelRowsText(K, x, { whose = "the declaration's panel as the rows\n * include/omx_panel_description.h serves, parameter ids the declaration's", between = '' } = {}) {
   const NONE = 'OMX_CLAP_PANEL_INVALID_ID';
-  // the page table holds every control in its slot: the boundaries do not move with the values, and the face blanks a hidden one
-  const everyShown = { ...x, controls: x.controls.map((c) => ({ ...c, visible: null })) };
   const id = (n) => (n === null || n === undefined ? NONE : `${n}u`);
   const enumOf = (prefix, list, v) => `OMX_CLAP_${prefix}_${list[list.indexOf(v)].toUpperCase()}`;
   const tables = [
@@ -710,22 +709,34 @@ function emitPanelRows(d) {
   const array = ([T, row, rows]) => (rows.length ? `static const struct omx_panel_${row}_row OMX_${K}_PANEL_${T}[] = {\n${rows.map((r) => `  ${r},`).join('\n')}\n};\n` : '');
   const ref = ([T, , rows]) => (rows.length ? `OMX_${K}_PANEL_${T}, ${rows.length}u` : 'NULL, 0u');
   const unpublished = x.unpublished.map((u) => ` *   ${u.role} (${u.symbol}): ${u.why}`).join('\n');
-  return `/* org.openmixer.panel-description/1 (tools/panel-description.mjs): the declaration's panel as the rows
- * include/omx_panel_description.h serves, parameter ids the declaration's. Family ${x.family}.${unpublished ? `
+  return `/* org.openmixer.panel-description/1 (tools/panel-description.mjs): ${whose}. Family ${x.family}.${unpublished ? `
  * Declared roles not published:
 ${unpublished}` : ''} */
 #define OMX_${K}_PANEL_FINGERPRINT "${panelFingerprint(x)}"
-${tables.map(array).join('')}/* clap.remote-controls/2: the pages of the page rule over the sections, every control's id in its slot; a face blanks the
+${tables.map(array).join('')}${between}static const struct omx_panel_rows OMX_${K}_PANEL = {
+  OMX_${K}_PANEL_FINGERPRINT, OMX_CLAP_FAMILY_${FAMILIES[FAMILIES.indexOf(x.family)].toUpperCase()},
+${tables.map((t) => `  ${ref(t)},`).join('\n')}
+};
+`;
+}
+
+/** The rows of org.openmixer.panel-description/1 in the parameter header (panelRowsText), and between them and the
+ * struct the page table of clap.remote-controls/2. */
+function emitPanelRows(d) {
+  const K = d.kernel.toUpperCase();
+  const x = panelDescription(d);
+  const NONE = 'OMX_CLAP_PANEL_INVALID_ID';
+  // the page table holds every control in its slot: the boundaries do not move with the values, and the face blanks a hidden one
+  const everyShown = { ...x, controls: x.controls.map((c) => ({ ...c, visible: null })) };
+  const id = (n) => (n === null || n === undefined ? NONE : `${n}u`);
+  const pages = `/* clap.remote-controls/2: the pages of the page rule over the sections, every control's id in its slot; a face blanks the
  * slot of a control its governing values hide (lib/omx_clap_face.c). */
 static const struct omx_panel_page_row OMX_${K}_PANEL_PAGES[] = {
 ${pagesOf(everyShown, d).map((g) => `  { ${cstr(g.sectionName)}, ${cstr(g.pageName)}, { ${g.ids.map(id).join(', ')} } },`).join('\n')}
 };
 #define OMX_${K}_PANEL_PAGE_COUNT ${pagesOf(everyShown, d).length}u
-static const struct omx_panel_rows OMX_${K}_PANEL = {
-  OMX_${K}_PANEL_FINGERPRINT, OMX_CLAP_FAMILY_${FAMILIES[FAMILIES.indexOf(x.family)].toUpperCase()},
-${tables.map((t) => `  ${ref(t)},`).join('\n')}
-};
 `;
+  return panelRowsText(K, x, { between: pages });
 }
 
 /** Parameter `p`'s row of plugin `d`'s C table (OMX_<K>_PARAMS): its unit text the x-symbol, what the CLAP face's
