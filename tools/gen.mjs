@@ -49,7 +49,7 @@ import { faceBinding } from './instance-face.mjs';
 import { contractFormat, descriptorFile, descriptorOf, descriptorText, isWhole, panelDescription, portGroupsOf, sameContent, travelUnit, viewOf } from './descriptor.mjs';
 import { declaredDesignation, lv2Designation, lv2UnitNames, lv2UnitRef, ownLv2Units, ownUnitOf, ownUnitRefusals, standardUnitOf, unitSymbol } from './format-tables.mjs';
 import { DISPLAY_KINDS, DISPLAY_SOURCES, FAMILIES, PLACEMENTS, WIDGETS, pagesOf, panelFingerprint } from './omx-panel.mjs';
-import { contractFingerprint, contractOf, contractVersionOf, faceIds } from './param-contract.mjs';
+import { contractFingerprint, contractOf, contractRowC, contractVersionOf, faceIds } from './param-contract.mjs';
 import { SPEC_FILE, controlOf, eqDefaultBands, findName, kernelControls, locateContract, paramKernel, renderKernels, resolveParam, isMain } from './omx-contract.mjs';
 import { bandsMacro, baseOf, expandVariant, variantStems } from './variants.mjs';
 import { omxdspInclude, render } from './template.mjs';
@@ -832,7 +832,7 @@ static inline uint32_t ${bandCountFn(d, el)}(const float *values) {
 #define OMX_${K}_PARAM_CONTRACT_VERSION ${contractVersionOf(d.stem, contractFingerprint(contractOf(d, scaleOf)))}u
 #define OMX_${K}_PARAM_CONTRACT_FINGERPRINT "${contractFingerprint(contractOf(d, scaleOf))}"
 static const struct omx_param_contract_row OMX_${K}_PARAM_CONTRACT[${P}_COUNT] = {
-${contractOf(d, scaleOf).slice(0, -1).map((r) => `  { ${r.unitEnum}u, OMX_CLAP_SCALE_${r.scale.toUpperCase()}, ${r.step}.0 }, /* ${r.symbol} ${r.unit} */`).join('\n')}
+${contractOf(d, scaleOf).slice(0, -1).map(contractRowC).join('\n')}
 };
 
 ${emitHintsC(K, d.hints ?? [])}

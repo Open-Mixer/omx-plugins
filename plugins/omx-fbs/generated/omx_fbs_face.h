@@ -134,4 +134,336 @@ static const struct omx_live_param OMX_FBS_FACE_PARAMS[OMX_FBS_FACE_PARAM_COUNT]
     {"band24_on", "Band 24 On", "Report", 0.0, 1.0, 0.0, OMX_LIVE_PARAM_STEPPED | OMX_LIVE_PARAM_READONLY, NULL, {23, OMX_LIVE_REPORT_ON}},
 };
 
+/* org.openmixer.param-contract/1 (tools/live-faces.mjs contractOf): each parameter's unit, scale and step, in id order;
+ * its version the fingerprint's place in tools/param-contract-versions.json. */
+#define OMX_FBS_FACE_CONTRACT_VERSION 1u
+#define OMX_FBS_FACE_CONTRACT_FINGERPRINT "b12770b8fbb71a94aa57846ef14f9a9e7b0ead4c6b68857416f5197d8aa06b36"
+static const struct omx_param_contract_row OMX_FBS_FACE_CONTRACT[OMX_FBS_FACE_PARAM_COUNT] = {
+  { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* mode none */
+  { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* pool none */
+  { 1u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* hold s */
+  { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* bands none */
+  { 21u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* merge cent */
+  { 1u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* cooldown s */
+  { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* analysing none */
+  { 16u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band1_freq hz */
+  { 13u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band1_depth db */
+  { 0u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band1_q none */
+  { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* band1_on none */
+  { 16u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band2_freq hz */
+  { 13u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band2_depth db */
+  { 0u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band2_q none */
+  { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* band2_on none */
+  { 16u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band3_freq hz */
+  { 13u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band3_depth db */
+  { 0u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band3_q none */
+  { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* band3_on none */
+  { 16u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band4_freq hz */
+  { 13u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band4_depth db */
+  { 0u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band4_q none */
+  { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* band4_on none */
+  { 16u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band5_freq hz */
+  { 13u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band5_depth db */
+  { 0u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band5_q none */
+  { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* band5_on none */
+  { 16u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band6_freq hz */
+  { 13u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band6_depth db */
+  { 0u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band6_q none */
+  { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* band6_on none */
+  { 16u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band7_freq hz */
+  { 13u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band7_depth db */
+  { 0u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band7_q none */
+  { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* band7_on none */
+  { 16u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band8_freq hz */
+  { 13u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band8_depth db */
+  { 0u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band8_q none */
+  { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* band8_on none */
+  { 16u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band9_freq hz */
+  { 13u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band9_depth db */
+  { 0u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band9_q none */
+  { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* band9_on none */
+  { 16u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band10_freq hz */
+  { 13u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band10_depth db */
+  { 0u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band10_q none */
+  { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* band10_on none */
+  { 16u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band11_freq hz */
+  { 13u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band11_depth db */
+  { 0u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band11_q none */
+  { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* band11_on none */
+  { 16u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band12_freq hz */
+  { 13u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band12_depth db */
+  { 0u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band12_q none */
+  { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* band12_on none */
+  { 16u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band13_freq hz */
+  { 13u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band13_depth db */
+  { 0u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band13_q none */
+  { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* band13_on none */
+  { 16u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band14_freq hz */
+  { 13u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band14_depth db */
+  { 0u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band14_q none */
+  { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* band14_on none */
+  { 16u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band15_freq hz */
+  { 13u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band15_depth db */
+  { 0u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band15_q none */
+  { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* band15_on none */
+  { 16u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band16_freq hz */
+  { 13u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band16_depth db */
+  { 0u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band16_q none */
+  { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* band16_on none */
+  { 16u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band17_freq hz */
+  { 13u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band17_depth db */
+  { 0u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band17_q none */
+  { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* band17_on none */
+  { 16u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band18_freq hz */
+  { 13u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band18_depth db */
+  { 0u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band18_q none */
+  { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* band18_on none */
+  { 16u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band19_freq hz */
+  { 13u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band19_depth db */
+  { 0u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band19_q none */
+  { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* band19_on none */
+  { 16u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band20_freq hz */
+  { 13u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band20_depth db */
+  { 0u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band20_q none */
+  { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* band20_on none */
+  { 16u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band21_freq hz */
+  { 13u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band21_depth db */
+  { 0u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band21_q none */
+  { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* band21_on none */
+  { 16u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band22_freq hz */
+  { 13u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band22_depth db */
+  { 0u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band22_q none */
+  { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* band22_on none */
+  { 16u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band23_freq hz */
+  { 13u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band23_depth db */
+  { 0u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band23_q none */
+  { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* band23_on none */
+  { 16u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band24_freq hz */
+  { 13u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band24_depth db */
+  { 0u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band24_q none */
+  { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* band24_on none */
+};
+
+/* org.openmixer.panel-description/1 (tools/panel-description.mjs): omx-fbs's panel (tools/live-faces.mjs panelOf) as omx-panel lays it out over its
+ * descriptor, parameter ids the descriptor's. Family eq. */
+#define OMX_FBS_PANEL_FINGERPRINT "c2d57ce73f4dcd1de693faec7d623a5aa6f706dccaeb2f69d717555fedd20926"
+static const struct omx_panel_section_row OMX_FBS_PANEL_SECTIONS[] = {
+  { "report", "fx.fbs.section.report", "Report" },
+  { "controls", "fx.fbs.section.controls", "Controls" },
+};
+static const struct omx_panel_control_row OMX_FBS_PANEL_CONTROLS[] = {
+  { 7u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band1_freq", "Band 1 Frequency", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 8u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band1_depth", "Band 1 Depth", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 9u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band1_q", "Band 1 Q", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 10u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band1_on", "Band 1 On", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 11u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band2_freq", "Band 2 Frequency", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 12u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band2_depth", "Band 2 Depth", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 13u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band2_q", "Band 2 Q", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 14u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band2_on", "Band 2 On", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 15u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band3_freq", "Band 3 Frequency", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 16u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band3_depth", "Band 3 Depth", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 17u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band3_q", "Band 3 Q", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 18u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band3_on", "Band 3 On", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 19u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band4_freq", "Band 4 Frequency", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 20u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band4_depth", "Band 4 Depth", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 21u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band4_q", "Band 4 Q", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 22u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band4_on", "Band 4 On", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 23u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band5_freq", "Band 5 Frequency", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 24u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band5_depth", "Band 5 Depth", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 25u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band5_q", "Band 5 Q", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 26u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band5_on", "Band 5 On", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 27u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band6_freq", "Band 6 Frequency", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 28u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band6_depth", "Band 6 Depth", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 29u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band6_q", "Band 6 Q", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 30u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band6_on", "Band 6 On", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 31u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band7_freq", "Band 7 Frequency", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 32u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band7_depth", "Band 7 Depth", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 33u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band7_q", "Band 7 Q", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 34u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band7_on", "Band 7 On", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 35u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band8_freq", "Band 8 Frequency", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 36u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band8_depth", "Band 8 Depth", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 37u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band8_q", "Band 8 Q", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 38u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band8_on", "Band 8 On", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 39u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band9_freq", "Band 9 Frequency", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 40u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band9_depth", "Band 9 Depth", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 41u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band9_q", "Band 9 Q", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 42u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band9_on", "Band 9 On", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 43u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band10_freq", "Band 10 Frequency", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 44u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band10_depth", "Band 10 Depth", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 45u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band10_q", "Band 10 Q", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 46u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band10_on", "Band 10 On", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 47u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band11_freq", "Band 11 Frequency", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 48u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band11_depth", "Band 11 Depth", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 49u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band11_q", "Band 11 Q", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 50u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band11_on", "Band 11 On", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 51u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band12_freq", "Band 12 Frequency", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 52u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band12_depth", "Band 12 Depth", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 53u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band12_q", "Band 12 Q", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 54u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band12_on", "Band 12 On", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 55u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band13_freq", "Band 13 Frequency", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 56u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band13_depth", "Band 13 Depth", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 57u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band13_q", "Band 13 Q", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 58u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band13_on", "Band 13 On", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 59u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band14_freq", "Band 14 Frequency", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 60u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band14_depth", "Band 14 Depth", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 61u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band14_q", "Band 14 Q", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 62u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band14_on", "Band 14 On", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 63u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band15_freq", "Band 15 Frequency", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 64u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band15_depth", "Band 15 Depth", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 65u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band15_q", "Band 15 Q", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 66u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band15_on", "Band 15 On", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 67u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band16_freq", "Band 16 Frequency", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 68u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band16_depth", "Band 16 Depth", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 69u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band16_q", "Band 16 Q", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 70u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band16_on", "Band 16 On", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 71u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band17_freq", "Band 17 Frequency", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 72u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band17_depth", "Band 17 Depth", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 73u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band17_q", "Band 17 Q", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 74u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band17_on", "Band 17 On", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 75u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band18_freq", "Band 18 Frequency", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 76u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band18_depth", "Band 18 Depth", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 77u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band18_q", "Band 18 Q", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 78u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band18_on", "Band 18 On", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 79u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band19_freq", "Band 19 Frequency", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 80u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band19_depth", "Band 19 Depth", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 81u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band19_q", "Band 19 Q", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 82u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band19_on", "Band 19 On", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 83u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band20_freq", "Band 20 Frequency", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 84u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band20_depth", "Band 20 Depth", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 85u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band20_q", "Band 20 Q", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 86u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band20_on", "Band 20 On", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 87u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band21_freq", "Band 21 Frequency", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 88u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band21_depth", "Band 21 Depth", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 89u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band21_q", "Band 21 Q", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 90u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band21_on", "Band 21 On", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 91u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band22_freq", "Band 22 Frequency", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 92u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band22_depth", "Band 22 Depth", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 93u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band22_q", "Band 22 Q", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 94u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band22_on", "Band 22 On", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 95u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band23_freq", "Band 23 Frequency", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 96u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band23_depth", "Band 23 Depth", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 97u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band23_q", "Band 23 Q", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 98u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band23_on", "Band 23 On", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 99u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band24_freq", "Band 24 Frequency", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 100u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band24_depth", "Band 24 Depth", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 101u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band24_q", "Band 24 Q", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 102u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.band24_on", "Band 24 On", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 6u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.analysing", "Analysing", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 0u, 1u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.mode", "Mode", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 1u, 1u, OMX_CLAP_WIDGET_AUTO, "fx.fbs.pool", "Pool", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 2u, 1u, OMX_CLAP_WIDGET_KNOB, "fx.fbs.hold", "Hold", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 3u, 1u, OMX_CLAP_WIDGET_KNOB, "fx.fbs.bands", "Bands", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 4u, 1u, OMX_CLAP_WIDGET_KNOB, "fx.fbs.merge", "Merge", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 5u, 1u, OMX_CLAP_WIDGET_KNOB, "fx.fbs.cooldown", "Cooldown", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+};
+static const struct omx_panel_role_row OMX_FBS_PANEL_ROLES[] = {
+  { "band_freq", 0u, 7u },
+  { "band_freq", 1u, 11u },
+  { "band_freq", 2u, 15u },
+  { "band_freq", 3u, 19u },
+  { "band_freq", 4u, 23u },
+  { "band_freq", 5u, 27u },
+  { "band_freq", 6u, 31u },
+  { "band_freq", 7u, 35u },
+  { "band_freq", 8u, 39u },
+  { "band_freq", 9u, 43u },
+  { "band_freq", 10u, 47u },
+  { "band_freq", 11u, 51u },
+  { "band_freq", 12u, 55u },
+  { "band_freq", 13u, 59u },
+  { "band_freq", 14u, 63u },
+  { "band_freq", 15u, 67u },
+  { "band_freq", 16u, 71u },
+  { "band_freq", 17u, 75u },
+  { "band_freq", 18u, 79u },
+  { "band_freq", 19u, 83u },
+  { "band_freq", 20u, 87u },
+  { "band_freq", 21u, 91u },
+  { "band_freq", 22u, 95u },
+  { "band_freq", 23u, 99u },
+  { "band_gain", 0u, 8u },
+  { "band_gain", 1u, 12u },
+  { "band_gain", 2u, 16u },
+  { "band_gain", 3u, 20u },
+  { "band_gain", 4u, 24u },
+  { "band_gain", 5u, 28u },
+  { "band_gain", 6u, 32u },
+  { "band_gain", 7u, 36u },
+  { "band_gain", 8u, 40u },
+  { "band_gain", 9u, 44u },
+  { "band_gain", 10u, 48u },
+  { "band_gain", 11u, 52u },
+  { "band_gain", 12u, 56u },
+  { "band_gain", 13u, 60u },
+  { "band_gain", 14u, 64u },
+  { "band_gain", 15u, 68u },
+  { "band_gain", 16u, 72u },
+  { "band_gain", 17u, 76u },
+  { "band_gain", 18u, 80u },
+  { "band_gain", 19u, 84u },
+  { "band_gain", 20u, 88u },
+  { "band_gain", 21u, 92u },
+  { "band_gain", 22u, 96u },
+  { "band_gain", 23u, 100u },
+  { "band_q", 0u, 9u },
+  { "band_q", 1u, 13u },
+  { "band_q", 2u, 17u },
+  { "band_q", 3u, 21u },
+  { "band_q", 4u, 25u },
+  { "band_q", 5u, 29u },
+  { "band_q", 6u, 33u },
+  { "band_q", 7u, 37u },
+  { "band_q", 8u, 41u },
+  { "band_q", 9u, 45u },
+  { "band_q", 10u, 49u },
+  { "band_q", 11u, 53u },
+  { "band_q", 12u, 57u },
+  { "band_q", 13u, 61u },
+  { "band_q", 14u, 65u },
+  { "band_q", 15u, 69u },
+  { "band_q", 16u, 73u },
+  { "band_q", 17u, 77u },
+  { "band_q", 18u, 81u },
+  { "band_q", 19u, 85u },
+  { "band_q", 20u, 89u },
+  { "band_q", 21u, 93u },
+  { "band_q", 22u, 97u },
+  { "band_q", 23u, 101u },
+  { "band_on", 0u, 10u },
+  { "band_on", 1u, 14u },
+  { "band_on", 2u, 18u },
+  { "band_on", 3u, 22u },
+  { "band_on", 4u, 26u },
+  { "band_on", 5u, 30u },
+  { "band_on", 6u, 34u },
+  { "band_on", 7u, 38u },
+  { "band_on", 8u, 42u },
+  { "band_on", 9u, 46u },
+  { "band_on", 10u, 50u },
+  { "band_on", 11u, 54u },
+  { "band_on", 12u, 58u },
+  { "band_on", 13u, 62u },
+  { "band_on", 14u, 66u },
+  { "band_on", 15u, 70u },
+  { "band_on", 16u, 74u },
+  { "band_on", 17u, 78u },
+  { "band_on", 18u, 82u },
+  { "band_on", 19u, 86u },
+  { "band_on", 20u, 90u },
+  { "band_on", 21u, 94u },
+  { "band_on", 22u, 98u },
+  { "band_on", 23u, 102u },
+};
+static const struct omx_panel_display_row OMX_FBS_PANEL_DISPLAYS[] = {
+  { OMX_CLAP_DISPLAY_EQ_RESPONSE, 0u, OMX_CLAP_DISPLAY_FROM_FAMILY, { OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID }, 0u, OMX_CLAP_PANEL_INVALID_ID, 0.0, "fx.fbs.display.eq_response", "Report" },
+};
+static const struct omx_panel_rows OMX_FBS_PANEL = {
+  OMX_FBS_PANEL_FINGERPRINT, OMX_CLAP_FAMILY_EQ,
+  OMX_FBS_PANEL_SECTIONS, 2u,
+  OMX_FBS_PANEL_CONTROLS, 103u,
+  OMX_FBS_PANEL_ROLES, 96u,
+  OMX_FBS_PANEL_DISPLAYS, 1u,
+  NULL, 0u,
+};
+
 #endif /* OMX_FBS_FACE_H */

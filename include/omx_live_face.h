@@ -24,6 +24,9 @@
 
 #include <omxdsp/analysis/omx_band_report.h>
 
+#include "omx_panel_description.h"
+#include "omx_param_contract.h"
+
 /** A parameter's flags. */
 enum {
   OMX_LIVE_PARAM_STEPPED = 1u << 0,
@@ -70,12 +73,18 @@ struct omx_live_shell {
   int (*analysing)(const void *core);
 };
 
-/** One plugin's CLAP face: identity, its table and its shell. */
+/** One plugin's CLAP face: identity, its table, its panel and parameter contract, and its shell. */
 struct omx_live_face {
   const char *clap_id, *name, *vendor, *url, *version, *description;
   const char *const *features; /* NULL-terminated */
   uint32_t param_count, inputs, slots, mode_param;
   const struct omx_live_param *params;
+  /* org.openmixer.panel-description/1 and control-layout.draft/1 (include/omx_clap_rows.h) */
+  const struct omx_panel_rows *panel;
+  /* org.openmixer.param-contract/1: one row per parameter, in id order */
+  uint32_t contract_version;
+  const char *contract_fingerprint;
+  const struct omx_param_contract_row *contract;
   const struct omx_live_shell *shell;
 };
 
@@ -84,6 +93,8 @@ struct omx_live_face {
   .clap_id = OMX_##K##_FACE_CLAP_ID, .name = OMX_##K##_FACE_NAME, .vendor = OMX_##K##_FACE_VENDOR,                  \
   .url = OMX_##K##_FACE_URL, .version = OMX_##K##_FACE_VERSION, .description = OMX_##K##_FACE_DESCRIPTION,         \
   .param_count = OMX_##K##_FACE_PARAM_COUNT, .inputs = OMX_##K##_FACE_INPUTS, .slots = OMX_##K##_FACE_SLOTS,         \
-  .mode_param = OMX_##K##_FACE_MODE_PARAM, .params = OMX_##K##_FACE_PARAMS
+  .mode_param = OMX_##K##_FACE_MODE_PARAM, .params = OMX_##K##_FACE_PARAMS, .panel = &OMX_##K##_PANEL,               \
+  .contract_version = OMX_##K##_FACE_CONTRACT_VERSION, .contract_fingerprint = OMX_##K##_FACE_CONTRACT_FINGERPRINT,   \
+  .contract = OMX_##K##_FACE_CONTRACT
 
 #endif /* OMX_LIVE_FACE_H */

@@ -68,4 +68,142 @@ static const struct omx_live_param OMX_HRP_FACE_PARAMS[OMX_HRP_FACE_PARAM_COUNT]
     {"band8_on", "Band 8 On", "Report", 0.0, 1.0, 0.0, OMX_LIVE_PARAM_STEPPED | OMX_LIVE_PARAM_READONLY, NULL, {7, OMX_LIVE_REPORT_ON}},
 };
 
+/* org.openmixer.param-contract/1 (tools/live-faces.mjs contractOf): each parameter's unit, scale and step, in id order;
+ * its version the fingerprint's place in tools/param-contract-versions.json. */
+#define OMX_HRP_FACE_CONTRACT_VERSION 1u
+#define OMX_HRP_FACE_CONTRACT_FINGERPRINT "d1085691a3c3535dd60790214428dabd05c79b1edf2914254bed5d050a779237"
+static const struct omx_param_contract_row OMX_HRP_FACE_CONTRACT[OMX_HRP_FACE_PARAM_COUNT] = {
+  { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* bypass none */
+  { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* family none */
+  { 0u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* amount none */
+  { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* bands none */
+  { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* mode none */
+  { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* analysing none */
+  { 16u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band1_freq hz */
+  { 13u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band1_depth db */
+  { 0u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band1_q none */
+  { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* band1_on none */
+  { 16u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band2_freq hz */
+  { 13u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band2_depth db */
+  { 0u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band2_q none */
+  { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* band2_on none */
+  { 16u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band3_freq hz */
+  { 13u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band3_depth db */
+  { 0u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band3_q none */
+  { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* band3_on none */
+  { 16u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band4_freq hz */
+  { 13u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band4_depth db */
+  { 0u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band4_q none */
+  { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* band4_on none */
+  { 16u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band5_freq hz */
+  { 13u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band5_depth db */
+  { 0u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band5_q none */
+  { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* band5_on none */
+  { 16u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band6_freq hz */
+  { 13u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band6_depth db */
+  { 0u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band6_q none */
+  { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* band6_on none */
+  { 16u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band7_freq hz */
+  { 13u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band7_depth db */
+  { 0u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band7_q none */
+  { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* band7_on none */
+  { 16u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band8_freq hz */
+  { 13u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band8_depth db */
+  { 0u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band8_q none */
+  { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* band8_on none */
+};
+
+/* org.openmixer.panel-description/1 (tools/panel-description.mjs): omx-hrp's panel (tools/live-faces.mjs panelOf) as omx-panel lays it out over its
+ * descriptor, parameter ids the descriptor's. Family eq. */
+#define OMX_HRP_PANEL_FINGERPRINT "4d424bfbc865e7508fa17fca4f2227943119245c4df88130c843d264cb96d856"
+static const struct omx_panel_section_row OMX_HRP_PANEL_SECTIONS[] = {
+  { "report", "fx.hrp.section.report", "Report" },
+  { "controls", "fx.hrp.section.controls", "Controls" },
+};
+static const struct omx_panel_control_row OMX_HRP_PANEL_CONTROLS[] = {
+  { 6u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.hrp.band1_freq", "Band 1 Frequency", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 7u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.hrp.band1_depth", "Band 1 Depth", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 8u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.hrp.band1_q", "Band 1 Q", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 9u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.hrp.band1_on", "Band 1 On", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 10u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.hrp.band2_freq", "Band 2 Frequency", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 11u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.hrp.band2_depth", "Band 2 Depth", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 12u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.hrp.band2_q", "Band 2 Q", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 13u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.hrp.band2_on", "Band 2 On", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 14u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.hrp.band3_freq", "Band 3 Frequency", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 15u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.hrp.band3_depth", "Band 3 Depth", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 16u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.hrp.band3_q", "Band 3 Q", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 17u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.hrp.band3_on", "Band 3 On", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 18u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.hrp.band4_freq", "Band 4 Frequency", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 19u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.hrp.band4_depth", "Band 4 Depth", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 20u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.hrp.band4_q", "Band 4 Q", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 21u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.hrp.band4_on", "Band 4 On", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 22u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.hrp.band5_freq", "Band 5 Frequency", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 23u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.hrp.band5_depth", "Band 5 Depth", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 24u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.hrp.band5_q", "Band 5 Q", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 25u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.hrp.band5_on", "Band 5 On", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 26u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.hrp.band6_freq", "Band 6 Frequency", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 27u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.hrp.band6_depth", "Band 6 Depth", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 28u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.hrp.band6_q", "Band 6 Q", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 29u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.hrp.band6_on", "Band 6 On", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 30u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.hrp.band7_freq", "Band 7 Frequency", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 31u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.hrp.band7_depth", "Band 7 Depth", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 32u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.hrp.band7_q", "Band 7 Q", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 33u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.hrp.band7_on", "Band 7 On", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 34u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.hrp.band8_freq", "Band 8 Frequency", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 35u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.hrp.band8_depth", "Band 8 Depth", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 36u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.hrp.band8_q", "Band 8 Q", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 37u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.hrp.band8_on", "Band 8 On", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 5u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.hrp.analysing", "Analysing", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 0u, 1u, OMX_CLAP_WIDGET_SWITCH, "fx.hrp.bypass", "Bypass", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 1u, 1u, OMX_CLAP_WIDGET_KNOB, "fx.hrp.family", "Family", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 2u, 1u, OMX_CLAP_WIDGET_KNOB, "fx.hrp.amount", "Amount", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 3u, 1u, OMX_CLAP_WIDGET_KNOB, "fx.hrp.bands", "Bands", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 4u, 1u, OMX_CLAP_WIDGET_AUTO, "fx.hrp.mode", "Mode", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+};
+static const struct omx_panel_role_row OMX_HRP_PANEL_ROLES[] = {
+  { "band_freq", 0u, 6u },
+  { "band_freq", 1u, 10u },
+  { "band_freq", 2u, 14u },
+  { "band_freq", 3u, 18u },
+  { "band_freq", 4u, 22u },
+  { "band_freq", 5u, 26u },
+  { "band_freq", 6u, 30u },
+  { "band_freq", 7u, 34u },
+  { "band_gain", 0u, 7u },
+  { "band_gain", 1u, 11u },
+  { "band_gain", 2u, 15u },
+  { "band_gain", 3u, 19u },
+  { "band_gain", 4u, 23u },
+  { "band_gain", 5u, 27u },
+  { "band_gain", 6u, 31u },
+  { "band_gain", 7u, 35u },
+  { "band_q", 0u, 8u },
+  { "band_q", 1u, 12u },
+  { "band_q", 2u, 16u },
+  { "band_q", 3u, 20u },
+  { "band_q", 4u, 24u },
+  { "band_q", 5u, 28u },
+  { "band_q", 6u, 32u },
+  { "band_q", 7u, 36u },
+  { "band_on", 0u, 9u },
+  { "band_on", 1u, 13u },
+  { "band_on", 2u, 17u },
+  { "band_on", 3u, 21u },
+  { "band_on", 4u, 25u },
+  { "band_on", 5u, 29u },
+  { "band_on", 6u, 33u },
+  { "band_on", 7u, 37u },
+};
+static const struct omx_panel_display_row OMX_HRP_PANEL_DISPLAYS[] = {
+  { OMX_CLAP_DISPLAY_EQ_RESPONSE, 0u, OMX_CLAP_DISPLAY_FROM_FAMILY, { OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID }, 0u, OMX_CLAP_PANEL_INVALID_ID, 0.0, "fx.hrp.display.eq_response", "Report" },
+};
+static const struct omx_panel_rows OMX_HRP_PANEL = {
+  OMX_HRP_PANEL_FINGERPRINT, OMX_CLAP_FAMILY_EQ,
+  OMX_HRP_PANEL_SECTIONS, 2u,
+  OMX_HRP_PANEL_CONTROLS, 38u,
+  OMX_HRP_PANEL_ROLES, 32u,
+  OMX_HRP_PANEL_DISPLAYS, 1u,
+  NULL, 0u,
+};
+
 #endif /* OMX_HRP_FACE_H */

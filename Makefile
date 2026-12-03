@@ -721,7 +721,7 @@ $(LIB_B)/omx_clap_face.o: lib/omx_clap_face.c include/omx_clap_face.h include/om
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LIB_WARN) $(LIB_FLAGS) $(lib_cflags) -c -o $@ $<
 
 # The CLAP face the live-shell plugins share (omx-fbs, omx-hrp: include/omx_live_face.h), once in the archive.
-$(LIB_B)/omx_live_clap_face.o: lib/omx_live_clap_face.c include/omx_live_clap_face.h include/omx_live_face.h | $(LIB_B)
+$(LIB_B)/omx_live_clap_face.o: lib/omx_live_clap_face.c include/omx_live_clap_face.h include/omx_live_face.h include/omx_clap_rows.h | $(LIB_B)
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LIB_WARN) $(LIB_FLAGS) $(lib_cflags) -c -o $@ $<
 
 # One rule per face: its generated headers sit in its own folder.

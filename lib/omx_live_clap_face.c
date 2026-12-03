@@ -14,7 +14,10 @@
  *
  * Extensions: audio-ports (one mono in, one mono out, in place), params (the inputs automatable, the report
  * read-only), state (`symbol=value` lines of the inputs, the generated faces' format), latency (0: the shell's
- * cascade has no delay line). Nothing is allocated, locked or called into the system in process().
+ * cascade has no delay line); org.openmixer.panel-description/1, the same panel cut down as
+ * org.openmixer.control-layout.draft/1, and org.openmixer.param-contract/1, each answered from the face's generated
+ * rows by the readers every face shares (include/omx_clap_rows.h). Nothing is allocated, locked or called into the
+ * system in process().
  */
 #include "omx_live_clap_face.h"
 
@@ -28,6 +31,8 @@
 #include "clap/ext/latency.h"
 #include "clap/ext/params.h"
 #include "clap/ext/state.h"
+
+#include "omx_clap_rows.h"
 
 typedef struct {
   clap_plugin_t plugin;
@@ -359,9 +364,55 @@ static bool l_state_load(const clap_plugin_t *p, const clap_istream_t *s) {
 
 static const clap_plugin_state_t L_STATE = {l_state_save, l_state_load};
 
+/* ---- org.openmixer.panel-description/1 and control-layout.draft/1: the face's panel rows ---------------- */
+
+static const struct omx_panel_rows *l_panel(const clap_plugin_t *p) { return L_OF(p)->face->panel; }
+
+static const char *l_panel_fingerprint(const clap_plugin_t *p) { return l_panel(p)->fingerprint; }
+static uint32_t l_panel_family(const clap_plugin_t *p) { return l_panel(p)->family; }
+static uint32_t l_panel_count(const clap_plugin_t *p, uint32_t table) { return omx_panel_count(l_panel(p), table); }
+static bool l_panel_get(const clap_plugin_t *p, uint32_t table, uint32_t index, void *out) {
+  return omx_panel_get(l_panel(p), table, index, out, 0);
+}
+
+static const omx_clap_plugin_panel_description_t L_PANEL = {l_panel_fingerprint, l_panel_family, l_panel_count, l_panel_get};
+
+static uint32_t l_layout_section_count(const clap_plugin_t *p) { return l_panel(p)->section_count; }
+static uint32_t l_layout_control_count(const clap_plugin_t *p) { return l_panel(p)->control_count; }
+static uint32_t l_layout_display_count(const clap_plugin_t *p) { return omx_layout_display_count(l_panel(p)); }
+static bool l_layout_get_section(const clap_plugin_t *p, uint32_t index, omx_clap_control_layout_section_t *out) {
+  return omx_layout_get_section(l_panel(p), index, out);
+}
+static bool l_layout_get_control(const clap_plugin_t *p, uint32_t index, omx_clap_control_layout_control_t *out) {
+  return omx_layout_get_control(l_panel(p), index, out);
+}
+static bool l_layout_get_display(const clap_plugin_t *p, uint32_t index, omx_clap_control_layout_display_t *out) {
+  return omx_layout_get_display(l_panel(p), index, out);
+}
+
+static const omx_clap_plugin_control_layout_t L_LAYOUT = {l_layout_section_count, l_layout_control_count,
+                                                          l_layout_display_count, l_layout_get_section,
+                                                          l_layout_get_control, l_layout_get_display};
+
+/* ---- org.openmixer.param-contract/1: one row per parameter, the face's own bypass among them ------------- */
+
+static uint32_t l_contract_version(const clap_plugin_t *p) { return L_OF(p)->face->contract_version; }
+static const char *l_contract_fingerprint(const clap_plugin_t *p) { return L_OF(p)->face->contract_fingerprint; }
+static bool l_contract_get(const clap_plugin_t *p, clap_id id, omx_clap_param_contract_entry_t *entry) {
+  const struct omx_live_face *f = L_OF(p)->face;
+  if (!entry || id >= f->param_count) return false;
+  omx_contract_entry(entry, id, f->params[id].symbol, &f->contract[id]);
+  return true;
+}
+
+static const omx_clap_plugin_param_contract_ext_t L_CONTRACT = {l_contract_version, l_contract_fingerprint, l_contract_get};
+
 static const void *l_extension(const clap_plugin_t *p, const char *id) {
   (void)p;
   if (strcmp(id, CLAP_EXT_AUDIO_PORTS) == 0) return &L_PORTS;
+  if (strcmp(id, OMX_PANEL_DESCRIPTION_ID) == 0) return &L_PANEL;
+  if (strcmp(id, OMX_CLAP_EXT_CONTROL_LAYOUT) == 0) return &L_LAYOUT;
+  if (strcmp(id, OMX_CLAP_EXT_PARAM_CONTRACT) == 0) return &L_CONTRACT;
   if (strcmp(id, CLAP_EXT_PARAMS) == 0) return &L_PARAMS;
   if (strcmp(id, CLAP_EXT_STATE) == 0) return &L_STATE;
   if (strcmp(id, CLAP_EXT_LATENCY) == 0) return &L_LATENCY;
