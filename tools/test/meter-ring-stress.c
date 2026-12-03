@@ -18,7 +18,8 @@
  * reduction, the longest run for the clip word, the read counter counts); and BURST, one writer
  * publishing quiet blocks with a short burst now and then, MANY plain readers (more than the cores) and
  * ONE taker: a burst that began after one take returned and completed before the next began is seen by
- * that next take, and no take mixes two blocks.
+ * that next take, and no take mixes two blocks. And SPLIT, one thread: a block published in the middle of a take's
+ * stores (OMX_METER_RING_TAKE_HOOK) leaves one meter's legs holding alike (#283).
  * Build with OMX_METER_RING_H_PATH to test another copy of the header (tools/meter-ring-check.sh's
  * sabotage arms); the first torn read stops the run.
  */

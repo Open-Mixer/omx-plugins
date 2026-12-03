@@ -36,6 +36,14 @@
  * reader sees a value a block too high at worst. ONE reader per instance may take(); read() stays for any
  * number of observers and takes nothing.
  *
+ * A TAKE'S STORES ARE ONE SNAPSHOT (#283). The counts of one take are stored value by value, and the audio
+ * thread decides each value's restart from its own count: a block published between two of those stores would
+ * start some legs of one meter again and fold the burst into the others, and the next take would read the two
+ * legs from different holds. So the taker brackets its stores with a sequence word, odd while it stores, and
+ * the audio thread reads the counts it needs as the readers read a copy: the word, the counts, an acquire
+ * fence, the word again, kept only when both are the same even word; at most OMX_METER_RING_TRIES times, and
+ * when no whole snapshot comes it restarts nothing in that block (a hold shown once more, never split).
+ *
  * A reader that finds s' >= s + 2 (it was preempted across two blocks) copies again, at most
  * OMX_METER_RING_TRIES times, and then reports nothing rather than a torn copy: both sides stay
  * wait-free. The count is 30 bits and skips 0 on wrapping, so 0 can mean "nothing published"; a
@@ -81,6 +89,7 @@ struct omx_meter_ring {
   double acc[OMX_METER_RING_MAX], clip_acc[OMX_METER_RING_MAX]; /* the audio thread's accumulators */
   _Atomic unsigned int taken[OMX_METER_RING_MAX]; /* per value: the count of the copy the reader last took it from */
   _Atomic unsigned int reads; /* how many takes succeeded; the reader's */
+  _Atomic unsigned int take_seq; /* odd while the taker stores its counts in taken[], even otherwise */
   _Atomic unsigned long long copy[OMX_METER_RING_COPIES][OMX_METER_RING_STRIDE]; /* values, held, clip: bits */
 };
 
@@ -111,12 +120,26 @@ static inline void omx_meter_ring_clear(struct omx_meter_ring *r) {
 static inline void omx_meter_ring_publish_clip(struct omx_meter_ring *r, const double *values, const double *clips,
                                                unsigned int n) {
   const unsigned int c = r->next;
+  /* the taker's counts as one snapshot (#283): a value restarts when the reader has taken it from the last block
+   * published; a snapshot never whole in OMX_METER_RING_TRIES tries restarts none, all legs holding alike */
+  unsigned long long restarts = 0ull;
+  for (unsigned int t = 0; t < OMX_METER_RING_TRIES; t++) {
+    const unsigned int seq = atomic_load_explicit(&r->take_seq, memory_order_acquire);
+    if (seq & 1u) continue;
+    unsigned long long seen = 0ull;
+    for (unsigned int i = 0; i < n; i++)
+      if (atomic_load_explicit(&r->taken[i], memory_order_relaxed) == r->count) seen |= 1ull << i;
+    atomic_thread_fence(memory_order_acquire);
+    if (atomic_load_explicit(&r->take_seq, memory_order_relaxed) == seq) {
+      restarts = seen;
+      break;
+    }
+  }
   /* the previous word stays ahead of this fill, for any reader that sees a value of it */
   atomic_thread_fence(memory_order_release);
   for (unsigned int i = 0; i < n; i++) {
     const double v = values[i], k = clips ? clips[i] : 0.0;
-    /* the reader has taken this value from the last block published: it starts again from this one */
-    const int restart = atomic_load_explicit(&r->taken[i], memory_order_acquire) == r->count;
+    const int restart = (int)((restarts >> i) & 1u);
     if (restart || !((r->hold_mask >> i) & 1u)) {
       r->acc[i] = v;
       r->clip_acc[i] = k;
@@ -188,10 +211,15 @@ static inline unsigned int omx_meter_ring_take(struct omx_meter_ring *r, unsigne
     atomic_thread_fence(memory_order_acquire);
     const unsigned int again = atomic_load_explicit(&r->word, memory_order_relaxed);
     if (again != 0u && (((again >> 2) - (w >> 2)) & OMX_METER_RING_COUNT_MASK) <= 1u) {
+      /* one snapshot for the audio thread (#283): the sequence word odd around the stores */
+      const unsigned int seq = atomic_load_explicit(&r->take_seq, memory_order_relaxed);
+      atomic_store_explicit(&r->take_seq, seq + 1u, memory_order_relaxed);
+      atomic_thread_fence(memory_order_release);
       for (unsigned int i = 0; i < n; i++) {
-        atomic_store_explicit(&r->taken[first + i], w >> 2, memory_order_release);
+        atomic_store_explicit(&r->taken[first + i], w >> 2, memory_order_relaxed);
         OMX_METER_RING_TAKE_HOOK(r, first + i);
       }
+      atomic_store_explicit(&r->take_seq, seq + 2u, memory_order_release);
       atomic_fetch_add_explicit(&r->reads, 1u, memory_order_relaxed);
       return n;
     }
