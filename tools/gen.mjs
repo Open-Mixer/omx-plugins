@@ -1656,9 +1656,11 @@ export const SHARED = {
   },
   '.github/workflows/ci.yml': {
     // the test plugins' ids too: static-table-host expects them after `--test`, and a hand-written
-    // list in CI hides a new test plugin
+    // list in CI hides a new test plugin. The short names are every shipped face's, the live faces' included (the
+    // spec's clap-files and the static table list them); the kernels are the declared plugins', each with its
+    // installed omx_<kernel>_params.h, which a live face has none of
     plugins: (ds, ts = []) => [
-      `shorts="${ds.map((d) => d.stem.replace(/^omx-/, '')).join(' ')}"`,
+      `shorts="${staticFaces(ds).map((d) => d.stem.replace(/^omx-/, '')).join(' ')}"`,
       `kernels="${ds.map((d) => d.kernel).join(' ')}"`,
       `tests="${ts.map((d) => d.clap.id).join(' ')}"`,
       `teststems="${ts.map((d) => d.stem).join(' ')}"`,
