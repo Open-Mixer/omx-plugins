@@ -29,10 +29,6 @@ BuildRequires: pkgconf-pkg-config
 BuildRequires: omx-dsp-devel
 BuildRequires: omx-contract-devel
 BuildRequires: omx-clap-devel
-# plugin-hostd's preset schema, share/plugin-hostd/preset.schema.json, which make presets checks every preset against
-# (tools/preset-lib.mjs); only plugin-hostd-devel ships it. Never the daemon: our plugins run in any host, and the
-# round trip through plugin-hostd is plugin-hostd's own CI (owner 2026-12-03)
-BuildRequires: plugin-hostd-devel
 # the omx-contract command, first packaged in 2.15.0: the generators read the contract directory through it
 # (3.3.0: the directory and its schema are omx-contract-data's, the definitions each owner's -contract package's)
 # (3.20.2: the tools decide "run, not imported" with its isMain, <clidir>/lib/entry.mjs, read through pkg-config)
@@ -74,7 +70,9 @@ BuildRequires: plugin-db-contract
 BuildRequires: sord
 BuildRequires: omx-clap-host
 # plugin-hostd's words the generators read: its domains plugin-hostd/clap and plugin-hostd/lv2, the format tables
-# (tools/format-tables.mjs), and the resource hints, RESOURCE_* (tools/resource-hints.mjs)
+# (tools/format-tables.mjs), the resource hints, RESOURCE_* (tools/resource-hints.mjs), and the preset schema make
+# presets checks every preset against (tools/preset-lib.mjs). Its contract alone, never the daemon or its development
+# package: our plugins run in any host (owner 2026-12-03)
 BuildRequires: plugin-hostd-contract
 
 # The name a user installs: both formats.
