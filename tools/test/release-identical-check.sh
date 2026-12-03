@@ -10,7 +10,9 @@
 # plugins/*/build/*.clap and every file of plugins/*/build/*.lv2/. Exit 0 when every file of every other plugin is the
 # same and omx-comp's .clap and LV2 binary differ (the change reached them), 1 naming what is not so, 2 when a build or
 # a generation failed. `make plugin-versions` must be green on the second copy, and red when omx-comp's version is not
-# raised. Scratch under build/tmp/release-identical, removed on success. `make release-identical`.
+# raised: left at the version tools/plugin-versions.json records for it (the last release's), which is the tree's only
+# right after a release, so the tree's own version would pass as raised whenever omx-comp changed since. Scratch under
+# build/tmp/release-identical, removed on success. `make release-identical`.
 set -euo pipefail
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 SCRATCH=$ROOT/build/tmp/release-identical
@@ -42,9 +44,11 @@ rc=0
 if [ -f "$next/tools/plugin-versions.mjs" ]; then
   if node "$next/tools/plugin-versions.mjs" --root "$next" >/dev/null; then echo "release-identical: plugin-versions is green on the next release ($ONE $pv -> $npv, package $v -> $nv)"
   else echo "release-identical: FAIL plugin-versions is red on the next release"; rc=1; fi
-  node -e 'const fs=require("fs"),[f,v]=process.argv.slice(1),d=JSON.parse(fs.readFileSync(f));d.plugin.version=v;fs.writeFileSync(f,JSON.stringify(d,null,2)+"\n")' "$desc" "$pv"
-  if node "$next/tools/plugin-versions.mjs" --root "$next" >/dev/null 2>&1; then echo "release-identical: FAIL plugin-versions is green with $ONE changed and its version kept"; rc=1
-  else echo "release-identical: plugin-versions is red with $ONE changed and its version kept"; fi
+  rv=$(node -e 'const r=JSON.parse(require("fs").readFileSync(process.argv[1])).plugins[process.argv[2]];if(!r)process.exit(2);console.log(r.version)' "$next/tools/plugin-versions.json" "$ONE") \
+    || { echo "release-identical: tools/plugin-versions.json records no $ONE" >&2; exit 2; }
+  node -e 'const fs=require("fs"),[f,v]=process.argv.slice(1),d=JSON.parse(fs.readFileSync(f));d.plugin.version=v;fs.writeFileSync(f,JSON.stringify(d,null,2)+"\n")' "$desc" "$rv"
+  if node "$next/tools/plugin-versions.mjs" --root "$next" >/dev/null 2>&1; then echo "release-identical: FAIL plugin-versions is green with $ONE changed and its version kept at the recorded $rv"; rc=1
+  else echo "release-identical: plugin-versions is red with $ONE changed and its version kept at the recorded $rv"; fi
   node -e 'const fs=require("fs"),[f,v]=process.argv.slice(1),d=JSON.parse(fs.readFileSync(f));d.plugin.version=v;fs.writeFileSync(f,JSON.stringify(d,null,2)+"\n")' "$desc" "$npv"
 fi
 a=$(build "$now") || exit 2
