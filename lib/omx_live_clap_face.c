@@ -272,10 +272,12 @@ static bool l_params_from_text(const clap_plugin_t *p, clap_id id, const char *t
     for (uint32_t k = 0; q->labels[k]; ++k)
       if (strcmp(text, q->labels[k]) == 0) return *value = q->min + k, true;
   }
+  /* the number as written, never stepped or clamped here: text -> value -> text gives the same text back, and the
+   * value is stepped and clamped where it is applied (l_clamp); the generated faces parse text the same way */
   char *end = NULL;
   const double v = strtod(text, &end);
   if (end == text) return false;
-  *value = l_clamp(q, v);
+  *value = v;
   return true;
 }
 
