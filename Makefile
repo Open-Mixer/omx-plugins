@@ -158,6 +158,12 @@
 #   make package-lists  every plugin the build makes is installed and listed by exactly the package it belongs
 #                   to, in the RPM spec and the Debian .install files: tools/package-lists-check.sh over a staged
 #                   install, with its --self-test (part of `make test`)
+#   make instrument-packs  the instrument packs' structure in the RPM spec and debian/control (each -studio pack its
+#                   whole group, each -live pack inside it, the -all packs the four), with the live check's
+#                   --self-test: tools/instrument-packs.mjs (part of `make test`). Which member is live is read from
+#                   the qualification store: `make instrument-packs-check` re-derives both regions through the store's
+#                   reader and refuses a -live pack whose plugin's record says otherwise; `make instrument-packs-write`
+#                   refills them
 VERSION := 0.22.11
 PLUGINS := $(sort $(dir $(wildcard plugins/*/Makefile)))
 # A test plugin is built, tested and linked into libomxplugins.a like the others; `make install` never installs
@@ -208,7 +214,7 @@ LIB_FLAGS  := -fPIC -fvisibility=hidden -ffile-prefix-map=$(CURDIR)=$(DEBUG_SRC)
 # read only by the targets that build the archive, so `make version` and the rest need no omx-dsp
 lib_cflags = $(call dep_check,omxdsp)$(call dep_check,omx-contract)$(shell $(PKG_CONFIG) --cflags omxdsp omx-contract omx-clap clap)
 
-.PHONY: install-debug-sources plugin-versions plugin-versions-record release-identical control-layout reproducible test-checks graph-enum oracle-rates comp-published-scan schema-urls face-header role-meanings plugin-labels catalogs-gate install-catalogs install-labels-domain print-install-contract-dir meter-binding meanings meter-binding summary-numbers param-tie own-units presets presets-figures test-role all lib lib-test test test-faces units panel-words panel-layout descriptor-view gen-content descriptor-features choice-units placement-strips lv2-units round-trip-loss-units lv2-deprecated lv2-maintainer no-modgui release-version plugin-versions resource-hints format-tables contract-union probe-checks face-ids comp-release-mode eq-probe-race band-groups strip-visible-when strip-pages-follow phaser-depth live-faces geq-widgets round-trip hints manual install install-test package-lists install-devel install-contract contract-dir lv2bench-ran ci-scope no-ci-bridge deb-cells full-matrix clean version recipe-test completeness selftest params-doc check-params-doc panel-images check-panel-images docs-site strip-crosscheck strip-bands strip-bands-bench meters-abi panel-abi meter-level dsp-copies panel-copies meter-ring meter-held meter-rows meter-words clap-validate face-dirty-order core-init-answers lv2-refuse-rate param-contract-abi host-contract curve-proof test-split test-heavy debt-base selftest-shards decl-schema-panel-ref filter-response artifact-retention release-same-pass release-publish-gate from-channel panel-abi-refuses plugin-category
+.PHONY: install-debug-sources plugin-versions plugin-versions-record release-identical control-layout reproducible test-checks graph-enum oracle-rates comp-published-scan schema-urls face-header role-meanings plugin-labels catalogs-gate install-catalogs install-labels-domain print-install-contract-dir meter-binding meanings meter-binding summary-numbers param-tie own-units presets presets-figures test-role all lib lib-test test test-faces units panel-words panel-layout descriptor-view gen-content descriptor-features choice-units placement-strips lv2-units round-trip-loss-units lv2-deprecated lv2-maintainer no-modgui release-version plugin-versions resource-hints format-tables contract-union probe-checks face-ids comp-release-mode eq-probe-race band-groups strip-visible-when strip-pages-follow phaser-depth live-faces geq-widgets round-trip hints manual install install-test package-lists instrument-packs instrument-packs-check instrument-packs-write install-devel install-contract contract-dir lv2bench-ran ci-scope no-ci-bridge deb-cells full-matrix clean version recipe-test completeness selftest params-doc check-params-doc panel-images check-panel-images docs-site strip-crosscheck strip-bands strip-bands-bench meters-abi panel-abi meter-level dsp-copies panel-copies meter-ring meter-held meter-rows meter-words clap-validate face-dirty-order core-init-answers lv2-refuse-rate param-contract-abi host-contract curve-proof test-split test-heavy debt-base selftest-shards decl-schema-panel-ref filter-response artifact-retention release-same-pass release-publish-gate from-channel panel-abi-refuses plugin-category
 all: lib
 	@for p in $(PLUGINS); do $(MAKE) -C $$p all || exit 1; done
 lib: $(LIB) $(LIB_PC)
@@ -240,6 +246,7 @@ test: lib
 	$(MAKE) -s strip-bands || { rc=1; red="$$red strip-bands"; }; \
 	$(MAKE) -s test-role || { rc=1; red="$$red test-role"; }; \
 	$(MAKE) -s package-lists || { rc=1; red="$$red package-lists"; }; \
+	$(MAKE) -s instrument-packs || { rc=1; red="$$red instrument-packs"; }; \
 	$(MAKE) -s panel-abi-refuses || { rc=1; red="$$red panel-abi-refuses"; }; \
 	$(MAKE) -s panel-abi-refuses || { rc=1; red="$$red panel-abi-refuses"; }; \
 	if [ $$rc -ne 0 ]; then echo "make test: red:$$red" >&2; fi; exit $$rc
@@ -629,6 +636,13 @@ test-role:
 package-lists:
 	tools/package-lists-check.sh
 	tools/package-lists-check.sh --self-test
+instrument-packs:
+	node tools/instrument-packs.mjs --structure
+	node tools/instrument-packs.mjs --self-test
+instrument-packs-check:
+	node tools/instrument-packs.mjs --check
+instrument-packs-write:
+	node tools/instrument-packs.mjs --write
 # Each shipped plugin's descriptor, plugins/<stem>/<stem>.descriptor.json, installed byte for byte into omx-contract's
 # contract directory as $(CONTRACTDIR)/omx-plugins/plugins/<stem>.json, and each definition file of
 # contract/ (a definition file this tree owns: role-meanings.json, the meaning each panel role plays) as
