@@ -117,6 +117,12 @@ Its documentation is on openmixer.org.
 Summary: OpenMixer delay, drive, EQ, strip, gate and effects as LV2 plugins
 Requires: lv2
 Recommends: omx-panel
+# omx-hrp.lv2 moved here from openmixer (the effects as plugins), whose openmixer-lv2-hrp last shipped it in 0.2.12:
+# for one release this package takes that one's place, so an upgrade replaces it instead of failing on the file both
+# carry (tools/deps-check.sh holds the moved names; the line goes when the release after it ships)
+Obsoletes: openmixer-lv2-hrp < 0.2.13
+Provides: openmixer-lv2-hrp = 0.2.13
+Provides: openmixer-lv2-hrp%{?_isa} = 0.2.13
 
 %description lv2
 The OpenMixer console's delay, drive, 8-, 16- and 32-band EQ, 31-band graphic
