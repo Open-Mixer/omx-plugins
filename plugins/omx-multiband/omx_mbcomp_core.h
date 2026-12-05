@@ -115,6 +115,6 @@ static inline float omx_mbcomp_core_meter_v(const void *c, uint32_t i) { return 
 
 static const struct omx_face_core OMX_MBCOMP_CORE = {sizeof(OmxMbcompCore), omx_mbcomp_core_init_v, omx_mbcomp_core_resolve_v,
                                                    omx_mbcomp_core_latency_v, omx_mbcomp_core_run_v,
-                                                   omx_mbcomp_core_meter_v};
+                                                   omx_mbcomp_core_meter_v, 0, NULL, NULL, NULL};
 
 #endif /* OMX_MBCOMP_CORE_H */

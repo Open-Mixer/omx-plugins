@@ -161,6 +161,12 @@
       "symbol": "band31",
       "unit": "dB",
       "value": -15
+    },
+    {
+      "symbol": "mode",
+      "unit": "none",
+      "value": 0,
+      "label": "Standard"
     }
   ],
   "createdAt": "2026-10-17T00:00:00Z",

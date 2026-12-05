@@ -49,7 +49,8 @@ enum {
   OMX_GEQ_PARAM_BAND29 = 28,
   OMX_GEQ_PARAM_BAND30 = 29,
   OMX_GEQ_PARAM_BAND31 = 30,
-  OMX_GEQ_PARAM_COUNT = 31
+  OMX_GEQ_PARAM_MODE = 31,
+  OMX_GEQ_PARAM_COUNT = 32
 };
 
 static const omx_plugin_param OMX_GEQ_PARAMS[OMX_GEQ_PARAM_COUNT] = {
@@ -84,6 +85,7 @@ static const omx_plugin_param OMX_GEQ_PARAMS[OMX_GEQ_PARAM_COUNT] = {
   { "band29", "12.5 kHz", "dB", -15.0f, 15.0f, 0.0f, 0u },
   { "band30", "16 kHz", "dB", -15.0f, 15.0f, 0.0f, 0u },
   { "band31", "20 kHz", "dB", -15.0f, 15.0f, 0.0f, 0u },
+  { "mode", "Mode", "", 0.0f, 1.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER | OMX_PLUGIN_PARAM_CHOICE },
 };
 
 /* Each parameter's CLAP module (clap_param_info.module): its descriptor control's group as a module path, "" for a
@@ -120,11 +122,12 @@ static const char *const OMX_GEQ_PARAM_MODULES[OMX_GEQ_PARAM_COUNT] = {
   "Geq",
   "Geq",
   "Geq",
+  "Geq",
 };
 
 /* Each parameter's value texts, one per whole step from its min: a choice's labels (OMX_PLUGIN_PARAM_CHOICE), what the
  * CLAP face answers to value_to_text and the LV2 face lists as scale points; NULL for a travel and a toggle. */
-
+static const char *const OMX_GEQ_PARAM_MODE_LABELS[] = { "Standard", "True" };
 static const char *const *const OMX_GEQ_PARAM_LABELS[OMX_GEQ_PARAM_COUNT] = {
   NULL,
   NULL,
@@ -157,6 +160,7 @@ static const char *const *const OMX_GEQ_PARAM_LABELS[OMX_GEQ_PARAM_COUNT] = {
   NULL,
   NULL,
   NULL,
+  OMX_GEQ_PARAM_MODE_LABELS,
 };
 
 /* One macro per declared bound: what a C face reads where a constant is needed. */
@@ -253,6 +257,9 @@ static const char *const *const OMX_GEQ_PARAM_LABELS[OMX_GEQ_PARAM_COUNT] = {
 #define OMX_GEQ_PARAM_BAND31_MIN -15.0f
 #define OMX_GEQ_PARAM_BAND31_MAX 15.0f
 #define OMX_GEQ_PARAM_BAND31_DEFAULT 0.0f
+#define OMX_GEQ_PARAM_MODE_MIN 0.0f
+#define OMX_GEQ_PARAM_MODE_MAX 1.0f
+#define OMX_GEQ_PARAM_MODE_DEFAULT 0.0f
 
 /* The identity every face publishes. */
 #define OMX_GEQ_NAME "omx geq"
@@ -264,13 +271,13 @@ static const char *const *const OMX_GEQ_PARAM_LABELS[OMX_GEQ_PARAM_COUNT] = {
 #define OMX_GEQ_CLAP_FEATURES "audio-effect", "equalizer", "stereo"
 #define OMX_GEQ_LV2_URI "urn:openmixer:geq"
 /* org.openmixer.declaration/1: the declaration's plain description and the digest of its parameters. */
-#define OMX_GEQ_DECL_SOURCE "omx geq: 20 Hz -15 to 15 dB, 25 Hz -15 to 15 dB, 31.5 Hz -15 to 15 dB, 40 Hz -15 to 15 dB, 50 Hz -15 to 15 dB, 63 Hz -15 to 15 dB, 80 Hz -15 to 15 dB, 100 Hz -15 to 15 dB, 125 Hz -15 to 15 dB, 160 Hz -15 to 15 dB, 200 Hz -15 to 15 dB, 250 Hz -15 to 15 dB, 315 Hz -15 to 15 dB, 400 Hz -15 to 15 dB, 500 Hz -15 to 15 dB, 630 Hz -15 to 15 dB, 800 Hz -15 to 15 dB, 1 kHz -15 to 15 dB, 1.25 kHz -15 to 15 dB, 1.6 kHz -15 to 15 dB, 2 kHz -15 to 15 dB, 2.5 kHz -15 to 15 dB, 3.15 kHz -15 to 15 dB, 4 kHz -15 to 15 dB, 5 kHz -15 to 15 dB, 6.3 kHz -15 to 15 dB, 8 kHz -15 to 15 dB, 10 kHz -15 to 15 dB, 12.5 kHz -15 to 15 dB, 16 kHz -15 to 15 dB, 20 kHz -15 to 15 dB"
-#define OMX_GEQ_DECL_DIGEST "d0a6a22360a6ce7914f59d4b3eb245c16250f1a772ad308a64bbe05698fe2f48"
+#define OMX_GEQ_DECL_SOURCE "omx geq: 20 Hz -15 to 15 dB, 25 Hz -15 to 15 dB, 31.5 Hz -15 to 15 dB, 40 Hz -15 to 15 dB, 50 Hz -15 to 15 dB, 63 Hz -15 to 15 dB, 80 Hz -15 to 15 dB, 100 Hz -15 to 15 dB, 125 Hz -15 to 15 dB, 160 Hz -15 to 15 dB, 200 Hz -15 to 15 dB, 250 Hz -15 to 15 dB, 315 Hz -15 to 15 dB, 400 Hz -15 to 15 dB, 500 Hz -15 to 15 dB, 630 Hz -15 to 15 dB, 800 Hz -15 to 15 dB, 1 kHz -15 to 15 dB, 1.25 kHz -15 to 15 dB, 1.6 kHz -15 to 15 dB, 2 kHz -15 to 15 dB, 2.5 kHz -15 to 15 dB, 3.15 kHz -15 to 15 dB, 4 kHz -15 to 15 dB, 5 kHz -15 to 15 dB, 6.3 kHz -15 to 15 dB, 8 kHz -15 to 15 dB, 10 kHz -15 to 15 dB, 12.5 kHz -15 to 15 dB, 16 kHz -15 to 15 dB, 20 kHz -15 to 15 dB, Mode 0 to 1"
+#define OMX_GEQ_DECL_DIGEST "668a190f1d5f13ff5a412ffca68d7fa5cf828d757e2258243ea52bca12592480"
 
 /* org.openmixer.param-contract/1 (tools/param-contract.mjs): each parameter's unit, scale and step, in
  * id order; the host's bypass, CLAP id OMX_PLUGIN_FACE_BYPASS_CLAP_ID (contract/plugin-face.json), is the face's. */
-#define OMX_GEQ_PARAM_CONTRACT_VERSION 2u
-#define OMX_GEQ_PARAM_CONTRACT_FINGERPRINT "ceff1b2ff48a000abfc1b36aa9bae9d3ebf21f7b192230848fc84f398b9b1317"
+#define OMX_GEQ_PARAM_CONTRACT_VERSION 3u
+#define OMX_GEQ_PARAM_CONTRACT_FINGERPRINT "fc43db5c4065692678668e62004b066003166e3a3df2f7f958cb3bb387f20de6"
 static const struct omx_param_contract_row OMX_GEQ_PARAM_CONTRACT[OMX_GEQ_PARAM_COUNT] = {
   { 13u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band01 db */
   { 13u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band02 db */
@@ -303,6 +310,7 @@ static const struct omx_param_contract_row OMX_GEQ_PARAM_CONTRACT[OMX_GEQ_PARAM_
   { 13u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band29 db */
   { 13u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band30 db */
   { 13u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* band31 db */
+  { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* mode none */
 };
 
 /* org.openmixer.resource-hints.draft/0 (omx-contract RESOURCE_HINTS, tools/resource-hints.mjs): the hints the
@@ -316,11 +324,12 @@ static const omx_resource_hints_t OMX_GEQ_RESOURCE_HINTS = {
 
 /* org.openmixer.panel-description/1 (tools/panel-description.mjs): the declaration's panel as the rows
  * include/omx_panel_description.h serves, parameter ids the declaration's. Family eq. */
-#define OMX_GEQ_PANEL_FINGERPRINT "bd8501fcc10dc6a789f5c5e71680518fa481a00214f38740cde478fc5514aa88"
+#define OMX_GEQ_PANEL_FINGERPRINT "b1a73ac8ac9e920e9645f38833409f49fa85469eb2903926e03d91d6c6b2ad1a"
 static const struct omx_panel_section_row OMX_GEQ_PANEL_SECTIONS[] = {
   { "geq", "fx.geq.section.geq", "Geq" },
 };
 static const struct omx_panel_control_row OMX_GEQ_PANEL_CONTROLS[] = {
+  { 31u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.geq.mode", "Mode", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
   { 0u, 0u, OMX_CLAP_WIDGET_FADER, "fx.geq.band01", "20 Hz", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
   { 1u, 0u, OMX_CLAP_WIDGET_FADER, "fx.geq.band02", "25 Hz", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
   { 2u, 0u, OMX_CLAP_WIDGET_FADER, "fx.geq.band03", "31.5 Hz", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
@@ -390,16 +399,16 @@ static const struct omx_panel_role_row OMX_GEQ_PANEL_ROLES[] = {
  * slot of a control its governing values hide (lib/omx_clap_face.c). */
 static const struct omx_panel_page_row OMX_GEQ_PANEL_PAGES[] = {
   { "Easy", "Easy", { 0u, 6u, 12u, 18u, 24u, 30u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
-  { "Geq", "Geq", { 1u, 2u, 3u, 4u, 5u, 7u, 8u, 9u } },
-  { "Geq", "Geq 2/4", { 10u, 11u, 13u, 14u, 15u, 16u, 17u, 19u } },
-  { "Geq", "Geq 3/4", { 20u, 21u, 22u, 23u, 25u, 26u, 27u, 28u } },
-  { "Geq", "Geq 4/4", { 29u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
+  { "Geq", "Geq", { 31u, 1u, 2u, 3u, 4u, 5u, 7u, 8u } },
+  { "Geq", "Geq 2/4", { 9u, 10u, 11u, 13u, 14u, 15u, 16u, 17u } },
+  { "Geq", "Geq 3/4", { 19u, 20u, 21u, 22u, 23u, 25u, 26u, 27u } },
+  { "Geq", "Geq 4/4", { 28u, 29u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
 };
 #define OMX_GEQ_PANEL_PAGE_COUNT 5u
 static const struct omx_panel_rows OMX_GEQ_PANEL = {
   OMX_GEQ_PANEL_FINGERPRINT, OMX_CLAP_FAMILY_EQ,
   OMX_GEQ_PANEL_SECTIONS, 1u,
-  OMX_GEQ_PANEL_CONTROLS, 31u,
+  OMX_GEQ_PANEL_CONTROLS, 32u,
   OMX_GEQ_PANEL_ROLES, 31u,
   NULL, 0u,
   NULL, 0u,
@@ -415,7 +424,7 @@ static const struct omx_panel_rows OMX_GEQ_PANEL = {
 #define OMX_GEQ_LV2_PORT_OUT_R 5u
 #define OMX_GEQ_LV2_PORT_FIRST_PARAM 6u
 /* The meters' output control ports, one per channel in the order their values are published, from here on. */
-#define OMX_GEQ_LV2_PORT_FIRST_METER 37u
-#define OMX_GEQ_LV2_PORT_COUNT 37u
+#define OMX_GEQ_LV2_PORT_FIRST_METER 38u
+#define OMX_GEQ_LV2_PORT_COUNT 38u
 
 #endif /* OMX_GEQ_PARAMS_H */

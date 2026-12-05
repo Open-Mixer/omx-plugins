@@ -84,6 +84,6 @@ static inline float omx_limiter_core_meter_v(const void *c, uint32_t i) { return
 
 static const struct omx_face_core OMX_LIMITER_CORE = {sizeof(OmxLimiterCore), omx_limiter_core_init_v, omx_limiter_core_resolve_v,
                                                    omx_limiter_core_latency_v, omx_limiter_core_run_v,
-                                                   omx_limiter_core_meter_v};
+                                                   omx_limiter_core_meter_v, 0, NULL, NULL, NULL};
 
 #endif /* OMX_LIMITER_CORE_H */

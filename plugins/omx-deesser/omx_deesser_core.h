@@ -88,6 +88,6 @@ static inline float omx_deesser_core_meter_v(const void *c, uint32_t i) { return
 
 static const struct omx_face_core OMX_DEESSER_CORE = {sizeof(OmxDeesserCore), omx_deesser_core_init_v, omx_deesser_core_resolve_v,
                                                    omx_deesser_core_latency_v, omx_deesser_core_run_v,
-                                                   omx_deesser_core_meter_v};
+                                                   omx_deesser_core_meter_v, 0, NULL, NULL, NULL};
 
 #endif /* OMX_DEESSER_CORE_H */

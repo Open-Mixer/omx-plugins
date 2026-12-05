@@ -127,6 +127,6 @@ static inline float omx_dyneq_core_meter_v(const void *c, uint32_t i) { return o
 
 static const struct omx_face_core OMX_DYNEQ_CORE = {sizeof(OmxDyneqCore), omx_dyneq_core_init_v, omx_dyneq_core_resolve_v,
                                                    omx_dyneq_core_latency_v, omx_dyneq_core_run_v,
-                                                   omx_dyneq_core_meter_v};
+                                                   omx_dyneq_core_meter_v, 0, NULL, NULL, NULL};
 
 #endif /* OMX_DYNEQ_CORE_H */

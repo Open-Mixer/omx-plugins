@@ -59,6 +59,7 @@
 #include "omx_preset_file.h"
 #include <omxdsp/omx_denormal.h>    /* omx_denormals_off, per callback */
 #include "omx_face_meters.h"         /* one block's meter values, the LV2 face's too */
+#include "omx_face_design.h"         /* a core's design made off the audio thread, the LV2 face's too */
 
 _Static_assert((int)OMX_FACE_METER_KIND_GAIN_REDUCTION == (int)CLAP_METER_KIND_GAIN_REDUCTION &&
                    (int)OMX_FACE_METER_KIND_LEVEL == (int)CLAP_METER_KIND_LEVEL,
@@ -100,6 +101,7 @@ typedef struct {
   _Atomic int pages_dirty;                  /* a governing value moved: the host is told on its main thread */
   _Atomic int dirty;                        /* the values moved since the core last resolved them: resolve before the next block */
   double tempo;                             /* the tempo the core last resolved with, BPM; 0 none (audio thread) */
+  struct omx_face_design design;            /* a core with a design: made on the host's main thread (on_main_thread) */
 } G;
 
 #define G_OF(p) ((G *)(p)->plugin_data)
@@ -231,6 +233,7 @@ static bool g_activate(const clap_plugin_t *p, double sample_rate, uint32_t min_
     g->host_latency->changed(g->host);
   atomic_store(&g->restart_asked, 0);
   atomic_store(&g->dirty, 1); /* a fresh core resolves before its first block */
+  omx_face_design_clear(&g->design); /* a fresh core holds no design: its first block asks */
   if (g->face->meter_count) omx_meter_ring_clear(&g->meters);
   g->active = 1;
   return true;
@@ -252,6 +255,7 @@ static void g_stop_processing(const clap_plugin_t *p) { G_OF(p)->processing = 0;
 static void g_reset(const clap_plugin_t *p) {
   G *g = G_OF(p);
   (void)g->face->core->init(g->core, g->rate); /* the rate activate took */
+  g->design.asked_valid = 0; /* the fresh core holds no design: the next block asks again */
   atomic_store(&g->dirty, 1);
 }
 
@@ -277,6 +281,9 @@ static clap_process_status g_process(const clap_plugin_t *p, const clap_process_
     f->tempo(g->core, bpm);
   }
   if (dirty) f->core->resolve(g->core, g->values, bypassed);
+  /* a core with a design: adopt a finished one, ask the host's main thread for the next */
+  if (omx_face_design_audio(&g->design, f->core, g->core, g->values, bypassed) && g->host && g->host->request_callback)
+    g->host->request_callback(g->host);
   double mv[OMX_METER_RING_MAX], cv[OMX_METER_RING_MAX] = {0};
   /* the inputs' peak, before the kernel runs (the outputs may be the inputs) */
   if (f->meter_count) {
@@ -745,6 +752,8 @@ static const void *g_get_extension(const clap_plugin_t *p, const char *id) {
 
 static void g_on_main_thread(const clap_plugin_t *p) {
   G *g = G_OF(p);
+  /* the design the audio thread asked for, off the audio thread (include/omx_face_design.h) */
+  if (g->active) (void)omx_face_design_work(&g->design, g->face->core, g->core);
   if (atomic_exchange(&g->pages_dirty, 0) && g->host_pages && g->host_pages->changed) g->host_pages->changed(g->host);
 }
 
@@ -758,14 +767,24 @@ static const clap_plugin_t *g_create(const struct omx_clap_face *cf, const clap_
   const size_t at_applied = ALIGN_UP(sizeof(G) + n * sizeof(float), alignof(_Atomic float));
   const size_t at_touched = at_applied + n * sizeof(_Atomic float);
   const size_t at_core = ALIGN_UP(at_touched + n, alignof(max_align_t));
+  /* a core with a design: the answer, then the asked and requested values (each param_count long) */
+  const size_t at_design = ALIGN_UP(at_core + f->core->size, alignof(max_align_t));
+  const size_t at_asked = ALIGN_UP(at_design + f->core->design_size, alignof(float));
+  const size_t end = f->core->design_size ? at_asked + 2u * f->param_count * sizeof(float) : at_core + f->core->size;
   /* the plugin, the core and the values, one allocation */
-  char *mem = (char *)calloc(1, at_core + f->core->size);
+  char *mem = (char *)calloc(1, end);
   if (!mem) return NULL;
   G *g = (G *)mem;
   g->values = (float *)(mem + sizeof(G));
   g->applied = (_Atomic float *)(mem + at_applied);
   g->touched = (unsigned char *)(mem + at_touched);
   g->core = mem + at_core;
+  if (f->core->design_size) {
+    g->design.design = mem + at_design;
+    g->design.asked = (float *)(mem + at_asked);
+    g->design.values = g->design.asked + f->param_count;
+    g->design.count = f->param_count;
+  }
   g->host = host;
   g->clap = cf;
   g->face = f;

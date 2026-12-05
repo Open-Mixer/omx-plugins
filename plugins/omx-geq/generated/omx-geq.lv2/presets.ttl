@@ -40,7 +40,8 @@
         [ lv2:symbol "band28" ; pset:value 3.0 ] ,
         [ lv2:symbol "band29" ; pset:value 4.0 ] ,
         [ lv2:symbol "band30" ; pset:value 4.5 ] ,
-        [ lv2:symbol "band31" ; pset:value 4.0 ] .
+        [ lv2:symbol "band31" ; pset:value 4.0 ] ,
+        [ lv2:symbol "mode" ; pset:value 0.0 ] .
 
 <urn:openmixer:geq#preset-bass-lift>
     a pset:Preset ;
@@ -77,7 +78,8 @@
         [ lv2:symbol "band28" ; pset:value 0.0 ] ,
         [ lv2:symbol "band29" ; pset:value 0.0 ] ,
         [ lv2:symbol "band30" ; pset:value 0.0 ] ,
-        [ lv2:symbol "band31" ; pset:value 0.0 ] .
+        [ lv2:symbol "band31" ; pset:value 0.0 ] ,
+        [ lv2:symbol "mode" ; pset:value 0.0 ] .
 
 <urn:openmixer:geq#preset-smile>
     a pset:Preset ;
@@ -114,7 +116,8 @@
         [ lv2:symbol "band28" ; pset:value 3.5 ] ,
         [ lv2:symbol "band29" ; pset:value 3.0 ] ,
         [ lv2:symbol "band30" ; pset:value 2.5 ] ,
-        [ lv2:symbol "band31" ; pset:value 2.0 ] .
+        [ lv2:symbol "band31" ; pset:value 2.0 ] ,
+        [ lv2:symbol "mode" ; pset:value 0.0 ] .
 
 <urn:openmixer:geq#preset-telephone>
     a pset:Preset ;
@@ -151,7 +154,8 @@
         [ lv2:symbol "band28" ; pset:value -15.0 ] ,
         [ lv2:symbol "band29" ; pset:value -15.0 ] ,
         [ lv2:symbol "band30" ; pset:value -15.0 ] ,
-        [ lv2:symbol "band31" ; pset:value -15.0 ] .
+        [ lv2:symbol "band31" ; pset:value -15.0 ] ,
+        [ lv2:symbol "mode" ; pset:value 0.0 ] .
 
 <urn:openmixer:geq#preset-vocal-presence>
     a pset:Preset ;
@@ -188,4 +192,5 @@
         [ lv2:symbol "band28" ; pset:value 0.0 ] ,
         [ lv2:symbol "band29" ; pset:value 0.0 ] ,
         [ lv2:symbol "band30" ; pset:value 0.0 ] ,
-        [ lv2:symbol "band31" ; pset:value 0.0 ] .
+        [ lv2:symbol "band31" ; pset:value 0.0 ] ,
+        [ lv2:symbol "mode" ; pset:value 0.0 ] .

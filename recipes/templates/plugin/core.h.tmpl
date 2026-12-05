@@ -33,7 +33,8 @@ _Static_assert({{count}} == {{extent}}, "the declaration names one {{arg}} param
 typedef struct {
   uint32_t rate;
   {{faceType}} inst;
-} Omx{{Kernel}}Core;
+{{#design}}  int designed_off; /* a design made off the audio thread is in force (omx_{{kernel}}_core_adopt) */
+{{/design}}} Omx{{Kernel}}Core;
 
 /** A fresh instance at `rate`: every state word zero. 1 when the kernel takes the rate, 0 when it refuses
  * it (the instance is then the identity: the caller must not run it). */
@@ -43,9 +44,37 @@ static inline int omx_{{kernel}}_core_init(Omx{{Kernel}}Core *c, uint32_t rate) 
   return omx_{{face}}_instance_init(&c->inst, ({{srType}})rate);
 }
 
-/** The block's parameters (declaration order) and the host's bypass, each to its resolve() argument. */
+{{#design}}/** 1 when the values ask for a design off the audio thread: a design-only control ({{#designOnly}}`{{symbol}}`, {{/designOnly}}each
+ * away from its default). At the defaults resolve() is the face's whole answer. */
+static inline int omx_{{kernel}}_core_wants_design(const Omx{{Kernel}}Core *c, const float *values) {
+  (void)c;
+  return {{designWants}};
+}
+
+/** The design the values ask for, made OFF the audio thread (CLAP on_main_thread, the LV2 worker): reads the
+ * instance's rate only. 1 when designed, 0 when refused. */
+static inline int omx_{{kernel}}_core_design(const Omx{{Kernel}}Core *c, const float *values, {{designType}} *d) {
+  return omx_{{face}}_instance_design(&c->inst{{#designBinding}},
+                                  /* {{arg}} */ {{value}}{{/designBinding}}, d);
+}
+
+/** A finished design, applied on the audio thread: it stays in force until the values stop asking for one. */
+static inline void omx_{{kernel}}_core_adopt(Omx{{Kernel}}Core *c, const {{designType}} *d, int bypass) {
+  omx_{{face}}_instance_apply(&c->inst, bypass, d);
+  c->designed_off = 1;
+}
+
+{{/design}}/** The block's parameters (declaration order) and the host's bypass, each to its resolve() argument. */
 static inline void omx_{{kernel}}_core_resolve(Omx{{Kernel}}Core *c, const float *values, int bypass) {
-  omx_{{face}}_instance_resolve(&c->inst, bypass{{#binding}},
+{{#design}}  /* a design applied and still asked for: resolve would redesign it away, so the bypass is all that moves (an apply
+   * of a refused design only engages) */
+  if (c->designed_off && omx_{{kernel}}_core_wants_design(c, values)) {
+    static const {{designType}} none;
+    omx_{{face}}_instance_apply(&c->inst, bypass, &none);
+    return;
+  }
+  c->designed_off = 0;
+{{/design}}  omx_{{face}}_instance_resolve(&c->inst, bypass{{#binding}},
                                   /* {{arg}} */ {{value}}{{/binding}});
 }
 

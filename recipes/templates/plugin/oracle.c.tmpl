@@ -50,7 +50,14 @@
  * TEMPO: the face reads the host's tempo. Every block hands it ORACLE_BPM, the way a host does (CLAP: the
  * transport's tempo, CLAP_TRANSPORT_HAS_TEMPO; LV2: a time:Position with time:beatsPerMinute on `control`),
  * and the reference is handed the same, so a synced time is compared as every other control is.
-{{/tempo}} */
+{{/tempo}}{{#design}} *
+ * DESIGN: the face makes a design OFF the audio thread while {{#designOnly}}`{{symbol}}` {{/designOnly}}leaves its default
+ * (include/omx_face_design.h). This test is the host that answers every ask between two calls (CLAP:
+ * on_main_thread after the process() that asked; LV2: a worker that runs work() as it is scheduled), so the
+ * design the values ask for in one call is in force from the next. The reference does the same with
+ * omx-dsp's omx_{{face}}_instance_design() and _apply() called directly: every mode is compared, sample for
+ * sample, against the kernel's own design.
+{{/design}} */
 #include <dlfcn.h>
 #include <math.h>
 #include <stdbool.h>
@@ -61,7 +68,8 @@
 
 #include <clap/clap.h>
 #include <lilv/lilv.h>
-{{#tempo}}#include <lv2/atom/forge.h>
+{{#design}}#include <lv2/worker/worker.h>
+{{/design}}{{#tempo}}#include <lv2/atom/forge.h>
 #include <lv2/time/time.h>
 #include <lv2/urid/urid.h>
 {{/tempo}}
@@ -206,7 +214,10 @@ static void key_make(float *k, uint32_t n, double sr) {
 /* Set for the quiet arm: every block of the plan runs as two, its values resolved before each half (the
  * reference) or sent before the first half only (the face, whose second half is a block with no event). */
 static bool quiet;
-static uint32_t quiet_blocks;
+static uint32_t quiet_blocks;{{#design}}
+/* Set for the deaf arm: the host never answers an ask (CLAP: no on_main_thread; LV2: a worker that never runs
+ * work()), so no design is ever made and the face keeps resolve()'s answer. */
+static bool deaf;{{/design}}
 
 /* The frames of the next part of a block of `whole` frames with `left` to run: all of it, or in the quiet
  * arm its first half, then the rest. */
@@ -225,7 +236,13 @@ static void reference(double sr, int off, const float *key, const float *il, con
                       uint32_t *latency) {
   static {{faceType}} inst;
   (void)omx_{{face}}_instance_init(&inst, ({{srType}})sr);
-  uint32_t at = 0;
+{{#design}}  /* the face's design, as a host that answers every ask between two calls has it: asked in one part, in force from
+   * the next, held while the values still want one (include/omx_face_design.h) */
+  static {{designType}} design;
+  static const {{designType}} none;
+  static float asked[NP];
+  int designed_off = 0, ready = 0, design_ok = 0, asked_valid = 0;
+{{/design}}  uint32_t at = 0;
   for (size_t b = 0; b < NBLOCKS; b++) {
     const Block *k = &PLAN[b];
     float values[NP];
@@ -235,7 +252,22 @@ static void reference(double sr, int off, const float *key, const float *il, con
       for (uint32_t left = whole, frames; left; left -= frames) {
       frames = part_of(whole, left);
 {{#tempo}}      omx_{{face}}_instance_set_tempo(&inst, (float)ORACLE_BPM);
-{{/tempo}}      omx_{{face}}_instance_resolve(&inst, k->bypass{{#binding}}, {{value}}{{/binding}});
+{{/tempo}}{{#design}}      const int wants = {{designWants}};
+      if (designed_off && wants) {
+        omx_{{face}}_instance_apply(&inst, k->bypass, &none);
+      } else {
+        designed_off = 0;
+        omx_{{face}}_instance_resolve(&inst, k->bypass{{#binding}}, {{value}}{{/binding}});
+      }
+      if (ready && wants && design_ok) omx_{{face}}_instance_apply(&inst, k->bypass, &design), designed_off = 1;
+      ready = 0;
+      if (!wants) {
+        asked_valid = 0;
+      } else if (!deaf && (!asked_valid || memcmp(asked, values, sizeof asked) != 0)) {
+        memcpy(asked, values, sizeof asked), asked_valid = 1;
+        design_ok = omx_{{face}}_instance_design(&inst{{#designBinding}}, {{value}}{{/designBinding}}, &design);
+        ready = 1;
+      }{{/design}}{{^design}}      omx_{{face}}_instance_resolve(&inst, k->bypass{{#binding}}, {{value}}{{/binding}});{{/design}}
 #if KEYED
       omx_{{face}}_instance_{{runFn}}(&inst, key ? key + at : NULL{{keyTail}}, il + at, ir + at, ol + at, orr + at, frames);
 #else
@@ -395,7 +427,18 @@ static void run_checks(const char *face, Driver *d, double sr, bool keyed, bool 
              quiet_blocks, pass);
     check(ran && q && quiet_blocks > 0 && same(xl, wl, n) && same(xr, wr, n), face, sr, what);
     reference(sr, -1, key, il, ir, wl, wr, NULL); /* the arms below read the whole-block reference */
-  }
+  }{{#design}}
+  /* deaf: a host that never answers the face's ask hears resolve()'s answer, never a design (one made on the
+   * audio thread would be heard here); and the design is heard where the host answers (the output above differs) */
+  deaf = true;
+  bool dr = d->run(d->face, PLAN, NBLOCKS, sr, key, il, ir, xl, xr, NULL);
+  reference(sr, -1, key, il, ir, wl, wr, NULL);
+  deaf = false;
+  snprintf(what, sizeof what, "a host that never answers hears no design, the reference's resolve, bit for bit%s", pass);
+  check(ran && dr && same(xl, wl, n) && same(xr, wr, n), face, sr, what);
+  snprintf(what, sizeof what, "a host that answers hears the design: its output is not the deaf host's%s", pass);
+  check(ran && dr && (!same(xl, ol, n) || !same(xr, orr, n)), face, sr, what);
+  reference(sr, -1, key, il, ir, wl, wr, NULL); /* the arms below read the answering reference */{{/design}}
 {{#metered}}  if (metering) {
     bool agrees = ran, reduces = false, legs = false, shaped = false;
     /* an LV2 output control port carries a float: the reference's value as the face writes it */
@@ -551,8 +594,14 @@ static void h_restart(const clap_host_t *h) {
   (void)h;
   restart_asked = true;
 }
-static const clap_host_t HOST = {CLAP_VERSION_INIT, NULL, "{{kernel}}-oracle", "openmixer", "", "0.1", h_ext, h_restart,
-                                 h_noop, h_noop};
+{{#design}}/* An ask for the host's main thread (the face's design): answered after the process() that made it. */
+static bool callback_asked;
+static void h_callback(const clap_host_t *h) {
+  (void)h;
+  callback_asked = true;
+}
+{{/design}}static const clap_host_t HOST = {CLAP_VERSION_INIT, NULL, "{{kernel}}-oracle", "openmixer", "", "0.1", h_ext, h_restart,
+                                 h_noop, {{#design}}h_callback{{/design}}{{^design}}h_noop{{/design}}};
 
 typedef struct {
   clap_event_param_value_t ev[NP + 1];
@@ -646,7 +695,9 @@ static bool meters_listed_ok(const clap_plugin_meters_t *mx, const clap_plugin_t
                          .audio_inputs_count = key ? 2u : 1u, .audio_outputs_count = 1, .in_events = &in,
                          .out_events = &out};
     ok = p->process(p, &pr) != CLAP_PROCESS_ERROR;
-{{#metered}}    for (uint32_t m = 0; meters_got && m < NM; m++) {
+{{#design}}    if (callback_asked && !deaf) p->on_main_thread(p);
+    callback_asked = false;
+{{/design}}{{#metered}}    for (uint32_t m = 0; meters_got && m < NM; m++) {
       double *v = meters_got + b * NV + METERS[m].at;
       if (!mx || mx->get_values(p, m, v, METERS[m].channels) != METERS[m].channels)
         for (uint32_t c = 0; c < METERS[m].channels; c++) v[c] = NAN;
@@ -727,11 +778,31 @@ static void position(uint8_t *buf, uint32_t size) {
   lv2_atom_forge_pop(&forge, &seq);
 }
 
-{{/tempo}}static bool lv2_run(void *face, const Block *plan, size_t nblocks, double sr, const float *key, const float *il,
+{{/tempo}}{{#design}}/* The host's worker, run as it is scheduled: work() answers the face's ask inside the run() that made it, so the
+ * design is in force from the next run, as the CLAP host has it. */
+static LilvInstance *worker_inst;
+static LV2_Worker_Status w_respond(LV2_Worker_Respond_Handle h, uint32_t size, const void *data) {
+  (void)h, (void)size, (void)data;
+  return LV2_WORKER_SUCCESS;
+}
+static LV2_Worker_Status w_schedule(LV2_Worker_Schedule_Handle h, uint32_t size, const void *data) {
+  (void)h;
+  if (deaf) return LV2_WORKER_SUCCESS; /* scheduled, never run */
+  const LV2_Worker_Interface *w =
+      (const LV2_Worker_Interface *)lilv_instance_get_extension_data(worker_inst, LV2_WORKER__interface);
+  if (!w) return LV2_WORKER_ERR_UNKNOWN;
+  return w->work(lilv_instance_get_handle(worker_inst), w_respond, NULL, size, data);
+}
+static LV2_Worker_Schedule worker_schedule = {NULL, w_schedule};
+static const LV2_Feature worker_feature = {LV2_WORKER__schedule, &worker_schedule};
+static const LV2_Feature *const WORKER_FEATURES[] = {&worker_feature, NULL};
+
+{{/design}}static bool lv2_run(void *face, const Block *plan, size_t nblocks, double sr, const float *key, const float *il,
                     const float *ir, float *ol, float *orr, uint32_t *latency) {
   Lv2Face *l = (Lv2Face *)face;
-  LilvInstance *inst = lilv_plugin_instantiate(l->plugin, sr, {{#tempo}}FEATURES{{/tempo}}{{^tempo}}NULL{{/tempo}});
-  if (!inst) return false;
+  LilvInstance *inst = lilv_plugin_instantiate(l->plugin, sr, {{#tempo}}FEATURES{{/tempo}}{{^tempo}}{{#design}}WORKER_FEATURES{{/design}}{{^design}}NULL{{/design}}{{/tempo}});
+  if (!inst) return false;{{#design}}
+  worker_inst = inst;{{/design}}
   const char *audio[] = {"in_l", "in_r", "out_l", "out_r"};
   int32_t ap[4], cp[NP + 2];
   float cv[NP + 2] = {0};
