@@ -3654,33 +3654,45 @@
             "x-text": "Geq"
           },
           {
+            "const": "choice.mode.0",
+            "title": "choiceMode0",
+            "x-code": 1,
+            "x-text": "Standard"
+          },
+          {
+            "const": "choice.mode.1",
+            "title": "choiceMode1",
+            "x-code": 2,
+            "x-text": "True"
+          },
+          {
             "const": "preset.air",
             "title": "presetAir",
-            "x-code": 1,
+            "x-code": 3,
             "x-text": "Air"
           },
           {
             "const": "preset.bass-lift",
             "title": "presetBassLift",
-            "x-code": 2,
+            "x-code": 4,
             "x-text": "Bass Lift"
           },
           {
             "const": "preset.smile",
             "title": "presetSmile",
-            "x-code": 3,
+            "x-code": 5,
             "x-text": "Smile"
           },
           {
             "const": "preset.telephone",
             "title": "presetTelephone",
-            "x-code": 4,
+            "x-code": 6,
             "x-text": "Telephone"
           },
           {
             "const": "preset.vocal-presence",
             "title": "presetVocalPresence",
-            "x-code": 5,
+            "x-code": 7,
             "x-text": "Vocal Presence"
           }
         ]

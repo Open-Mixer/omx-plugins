@@ -14,8 +14,19 @@ static inline void omx_{{kernel}}_core_run_v(void *c, const float *key, const fl
 {{/keyed}}}
 {{#meterRead}}static inline float omx_{{kernel}}_core_meter_v(const void *c, uint32_t i) { return omx_{{kernel}}_core_meter((const Omx{{Kernel}}Core *)c, i); }
 {{/meterRead}}{{#tempo}}static inline void omx_{{kernel}}_core_tempo_v(void *c, double bpm) { omx_{{kernel}}_core_tempo((Omx{{Kernel}}Core *)c, bpm); }
-{{/tempo}}
+{{/tempo}}{{#design}}static inline int omx_{{kernel}}_core_wants_design_v(const void *c, const float *values) {
+  return omx_{{kernel}}_core_wants_design((const Omx{{Kernel}}Core *)c, values);
+}
+static inline int omx_{{kernel}}_core_design_v(const void *c, const float *values, void *d) {
+  return omx_{{kernel}}_core_design((const Omx{{Kernel}}Core *)c, values, ({{designType}} *)d);
+}
+static inline void omx_{{kernel}}_core_adopt_v(void *c, const void *d, int bypass) {
+  omx_{{kernel}}_core_adopt((Omx{{Kernel}}Core *)c, (const {{designType}} *)d, bypass);
+}
+{{/design}}
 static const struct omx_face_core OMX_{{K}}_CORE = {sizeof(Omx{{Kernel}}Core), omx_{{kernel}}_core_init_v, omx_{{kernel}}_core_resolve_v,
                                                    omx_{{kernel}}_core_latency_v, omx_{{kernel}}_core_run_v,
-                                                   {{#meterRead}}omx_{{kernel}}_core_meter_v{{/meterRead}}{{^meterRead}}NULL{{/meterRead}}};
+                                                   {{#meterRead}}omx_{{kernel}}_core_meter_v{{/meterRead}}{{^meterRead}}NULL{{/meterRead}}{{^design}}, 0, NULL, NULL, NULL{{/design}}{{#design}},
+                                                   sizeof({{designType}}), omx_{{kernel}}_core_wants_design_v,
+                                                   omx_{{kernel}}_core_design_v, omx_{{kernel}}_core_adopt_v{{/design}}};
 

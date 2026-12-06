@@ -69,6 +69,6 @@ static inline void omx_trim_core_run_v(void *c, const float *key, const float *i
 
 static const struct omx_face_core OMX_TRIM_CORE = {sizeof(OmxTrimCore), omx_trim_core_init_v, omx_trim_core_resolve_v,
                                                    omx_trim_core_latency_v, omx_trim_core_run_v,
-                                                   NULL};
+                                                   NULL, 0, NULL, NULL, NULL};
 
 #endif /* OMX_TRIM_CORE_H */

@@ -19,6 +19,14 @@
  *        `sidechain` runs it with its mono key as key_l and key_r NULL (one leg read on both); one that
  *        declares none runs the unkeyed run
  *   latency: omx_<k>_instance_latency(const Omx<K>Instance *s), else OMX_<K>_INSTANCE_LATENCY_FRAMES
+ *   int  omx_<k>_instance_design(const Omx<K>Instance *s, <control>, ..., Omx<K>Design *d);
+ *   void omx_<k>_instance_apply(Omx<K>Instance *s, int bypass, const Omx<K>Design *d);
+ *        optional, the pair or neither: a design too costly for the audio thread (the graphic EQ's true
+ *        mode). Its arguments bind by name as resolve's do; an argument resolve does not take is a
+ *        DESIGN-ONLY control, and resolve is the face's whole answer while every design-only control
+ *        reads its default. Away from it, the generated faces ask for a design off the audio thread
+ *        (CLAP on_main_thread, the LV2 worker) and the audio thread only applies the finished one
+ *        (include/omx_face_design.h). An apply of a refused design (`ok` 0) only engages.
  *
  * A face of another shape (ring buffers handed to init, a ports struct) is not refused as wrong: it
  * is not this binding's, and the plugin keeps a hand-written one. An array argument whose extent is
@@ -102,7 +110,25 @@ export function parseFace(text, kernel) {
   // the host's tempo a face may read: void omx_<k>_instance_set_tempo(T *s, float bpm), a non-positive bpm none
   const tempoFn = fn('set_tempo');
   const tempo = Boolean(tempoFn && tempoFn.length === 2 && tempoFn[0].type === `${T} *` && tempoFn[1].type === 'float');
-  return { type: T, srType: init[1].type, args: scalar, latency, keyed, keyable: Boolean(both), readings, tempo };
+  // the off-audio-thread design: design(const T *s, <controls>, D *d) and apply(T *s, int bypass, const D *d), both or neither
+  const designFn = fn('design'), applyFn = fn('apply');
+  let design;
+  if (designFn || applyFn) {
+    const D = designFn?.[designFn.length - 1]?.type.replace(/ \*$/, '');
+    if (!designFn || !applyFn) return { error: `the face defines omx_${kernel}_instance_${designFn ? 'design' : 'apply'} without omx_${kernel}_instance_${designFn ? 'apply' : 'design'}: a design is made off the audio thread and applied on it, the pair or neither` };
+    if (designFn.length < 3 || designFn[0].type !== `const ${T} *` || !/^Omx\w+Design$/.test(D ?? ''))
+      return { error: `omx_${kernel}_instance_design does not take (const ${T} *, <controls>, Omx<K>Design *)` };
+    if (applyFn.map((a) => a.type).join('|') !== [`${T} *`, 'int', `const ${D} *`].join('|'))
+      return { error: `omx_${kernel}_instance_apply takes (${applyFn.map((a) => a.type).join(', ')}), not (${T} *, int bypass, const ${D} *)` };
+    const dargs = designFn.slice(1, -1).map((a) => {
+      const m = a.type.match(/^const (float|int)\[(OMX_[A-Z0-9_]+)\]$/);
+      return m ? { ...a, elem: m[1], extent: m[2] } : a;
+    });
+    const oddD = dargs.filter((a) => !a.extent && !/^(float|int)$/.test(a.type));
+    if (oddD.length) return { error: `omx_${kernel}_instance_design takes ${oddD.map((a) => `${a.type} ${a.name}`).join(', ')}, not one scalar (or one per-band array) per control` };
+    design = { type: D, args: dargs };
+  }
+  return { type: T, srType: init[1].type, args: scalar, latency, keyed, keyable: Boolean(both), readings, tempo, ...(design ? { design } : {}) };
 }
 
 /** A control name in snake case: attackTimeMs -> attack_time_ms. */
@@ -122,21 +148,33 @@ const subsequence = (small, big) => {
  */
 export function bindFace(face, params, controls, { strict = process.env.OMX_BINDING_STRICT === '1' } = {}) {
   const errors = [];
+  const r = bindArgs(face.args, 'resolve', params, controls, new Set(), errors, strict);
+  // the design's arguments bind by the same rule; one resolve takes too is shared, any other is design-only
+  const d = face.design ? bindArgs(face.design.args, 'design', params, controls, new Set(), errors, strict) : undefined;
+  const taken = new Set([...r.taken, ...(d?.taken ?? [])]);
+  const wanted = params.map((p, i) => ({ p, i })).filter((x) => controls[x.i]);
+  for (const w of wanted) if (!taken.has(w.i)) errors.push(`'${w.p.symbol}' (control ${controls[w.i].name}) is no ${face.design ? 'resolve or design' : 'resolve'} argument of the face`);
+  const binding = r.binding;
+  const design = d ? { binding: d.binding, only: d.binding.filter((b) => !r.taken.has(b.index)) } : undefined;
+  return { binding, ...(design ? { design } : {}), renames: [...binding, ...(d?.binding ?? [])].filter((b) => b.rename), errors };
+}
+
+/** Bind one function's arguments to the parameters by name (bindFace's rule), each parameter at most once. */
+function bindArgs(args, fnName, params, controls, taken, errors, strict) {
   const own = params.filter((_p, i) => !controls[i]);
-  if (own.length) errors.push(`${own.map((p) => `'${p.symbol}'`).join(', ')} ${own.length > 1 ? 'are' : 'is'} no contract control: a generated binding passes the contract's controls only`);
+  if (own.length && fnName === 'resolve') errors.push(`${own.map((p) => `'${p.symbol}'`).join(', ')} ${own.length > 1 ? 'are' : 'is'} no contract control: a generated binding passes the contract's controls only`);
   const wanted = params.map((p, i) => ({ p, i, words: controls[i] ? snake(controls[i].name).split('_') : null })).filter((x) => x.words);
-  const taken = new Set();
   const binding = [];
-  for (const a of face.args) {
+  for (const a of args) {
     if (a.extent) {
       // a per-band array: every parameter of the control, in declaration order, none taken twice
       const hits = wanted.filter((w) => w.words.join('_') === a.name);
       if (!hits.length) {
-        errors.push(`resolve argument '${a.name}[${a.extent}]' is no contract control of the declaration`);
+        errors.push(`${fnName} argument '${a.name}[${a.extent}]' is no contract control of the declaration`);
         continue;
       }
       if (hits.some((h) => taken.has(h.i))) {
-        errors.push(`'${a.name}' binds two resolve arguments`);
+        errors.push(`'${a.name}' binds two ${fnName} arguments`);
         continue;
       }
       hits.forEach((h) => taken.add(h.i));
@@ -150,20 +188,19 @@ export function bindFace(face, params, controls, { strict = process.env.OMX_BIND
       if (hit.length === 1) rename = hit[0].words.join('_');
     }
     if (hit.length !== 1) {
-      errors.push(`resolve argument '${a.name}' is ${hit.length ? `ambiguous (${hit.map((h) => h.p.symbol).join(', ')})` : 'no contract control of the declaration'}`);
+      errors.push(`${fnName} argument '${a.name}' is ${hit.length ? `ambiguous (${hit.map((h) => h.p.symbol).join(', ')})` : 'no contract control of the declaration'}`);
       continue;
     }
     const { p, i } = hit[0];
     if (taken.has(i)) {
-      errors.push(`'${p.symbol}' binds two resolve arguments`);
+      errors.push(`'${p.symbol}' binds two ${fnName} arguments`);
       continue;
     }
     taken.add(i);
-    if (rename && strict) errors.push(`resolve argument '${a.name}' is not the contract's '${rename}' (OMX_BINDING_STRICT)`);
+    if (rename && strict) errors.push(`${fnName} argument '${a.name}' is not the contract's '${rename}' (OMX_BINDING_STRICT)`);
     binding.push({ arg: a.name, type: a.type, param: p, index: i, control: controls[i].name, ...(rename ? { rename } : {}) });
   }
-  for (const w of wanted) if (!taken.has(w.i)) errors.push(`'${w.p.symbol}' (control ${controls[w.i].name}) is no resolve argument of the face`);
-  return { binding, renames: binding.filter((b) => b.rename), errors };
+  return { binding, taken };
 }
 
 /** Read, parse and bind in one step: `{ face, header, binding, renames, errors }`. */

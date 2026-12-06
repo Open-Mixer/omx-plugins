@@ -96,6 +96,6 @@ static inline float omx_gate_core_meter_v(const void *c, uint32_t i) { return om
 
 static const struct omx_face_core OMX_GATE_CORE = {sizeof(OmxGateCore), omx_gate_core_init_v, omx_gate_core_resolve_v,
                                                    omx_gate_core_latency_v, omx_gate_core_run_v,
-                                                   omx_gate_core_meter_v};
+                                                   omx_gate_core_meter_v, 0, NULL, NULL, NULL};
 
 #endif /* OMX_GATE_CORE_H */

@@ -961,6 +961,8 @@
     "OMX_PLUGIN_LABELS_WIDTH.preset.wide": { "text": "Largo", "by": "machine", "model": "draft-prose", "source": "147170e793c6e58f2f7c858cb567f1aa926232793d664c034a4260f9d0e19875" },
     "OMX_PLUGIN_LABELS_WIDTH.section.width": { "text": "Larghezza", "by": "machine", "model": "draft-prose", "source": "3019947b6daf18b0534a15d8c7ac30ab587e36cc93fb45a6e7b750348006d620" },
     "OMX_PLUGIN_LABELS_DYNEQ.preset.proximity": { "text": "Prossimità", "by": "machine", "model": "mid-dense", "source": "101194f3e33d01133851120bc7bab9967d2d8988266a7c07ae800f7127e7e3e2" },
-    "OMX_PLUGIN_LABELS_EQ8.section.bands": { "text": "Bande", "by": "machine", "model": "mid-dense", "source": "bf5f54eaf5438eebdd9ccb1cdd5ac2b952e220f4f6889c7bcd5053ead9119c20" }
+    "OMX_PLUGIN_LABELS_EQ8.section.bands": { "text": "Bande", "by": "machine", "model": "mid-dense", "source": "bf5f54eaf5438eebdd9ccb1cdd5ac2b952e220f4f6889c7bcd5053ead9119c20" },
+    "OMX_PLUGIN_LABELS_GEQ.choice.mode.0": { "text": "Standard", "by": "machine", "model": "draft-prose", "source": "ef6691545d2c5523efed00424407cb261aeb0037d165ca5792f7f8bac3381362" },
+    "OMX_PLUGIN_LABELS_GEQ.choice.mode.1": { "text": "True", "by": "machine", "model": "draft-prose", "source": "3cbc87c7681f34db4617feaa2c8801931bc5e42d8d0f560e756dd4cd92885f18" }
   }
 }

@@ -74,6 +74,6 @@ static inline void omx_phaser_core_run_v(void *c, const float *key, const float 
 
 static const struct omx_face_core OMX_PHASER_CORE = {sizeof(OmxPhaserCore), omx_phaser_core_init_v, omx_phaser_core_resolve_v,
                                                    omx_phaser_core_latency_v, omx_phaser_core_run_v,
-                                                   NULL};
+                                                   NULL, 0, NULL, NULL, NULL};
 
 #endif /* OMX_PHASER_CORE_H */

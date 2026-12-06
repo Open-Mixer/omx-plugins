@@ -58,7 +58,7 @@ TTL      := $(GEN)/$(NAME).lv2
 TTL_SRCS := $(shell find $(TTL) -type f 2>/dev/null)
 CORE     := omx_spring_core.h $(GEN)/omx_spring_params.h $(ROOT)/include/omx_panel_description.h \
             $(ROOT)/include/omx_param_contract.h $(ROOT)/include/omx_preset_file.h $(ROOT)/include/omx_plugin_face.h \
-            $(ROOT)/include/omx_face_meters.h
+            $(ROOT)/include/omx_face_meters.h $(ROOT)/include/omx_face_design.h
 
 all: $(B)/$(NAME).clap $(BUNDLE)/$(NAME).so $(BUNDLE)/manifest.ttl
 

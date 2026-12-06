@@ -114,6 +114,12 @@
         "lv2:integer"
       ],
       "unit": "units:frame"
+    },
+    "mode": {
+      "props": [
+        "lv2:enumeration",
+        "lv2:integer"
+      ]
     }
   },
   "resourceHints": {
@@ -163,6 +169,7 @@
         "key": "geq",
         "label": "Geq",
         "controls": [
+          "mode",
           "band01",
           "band02",
           "band03",
@@ -238,6 +245,14 @@
       "stage": "geq",
       "after": "reverb",
       "fxGroup": "eq"
+    }
+  },
+  "controls": {
+    "mode": {
+      "values": [
+        "Standard",
+        "True"
+      ]
     }
   }
 }
