@@ -2,8 +2,8 @@
 <!-- Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com> -->
 # omx-hrp
 
-The harmonic resonance processor as a CLAP and an LV2 effect, for any host (spec 7.7, 7.13, 7.16;
-FreeMixer/omx-plugins#330). `omx_hrp_lv2.c` is a hand-written LV2 face over omx-dsp's live-shell
+The harmonic resonance processor as a CLAP and an LV2 effect, for any host (spec 7.7, 7.13, 7.16).
+`omx_hrp_lv2.c` is a hand-written LV2 face over omx-dsp's live-shell
 header, `omx_hrp_lv2.h` -- the first worker-threaded face in this tree, so it does not go through
 the generated `lib/omx_lv2_face.c` path the other plugins share (that path has no worker support
 yet).
