@@ -2,7 +2,7 @@
   "$comment": [
     "SPDX-License-Identifier: GPL-3.0-or-later",
     "Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>",
-    "The instrument packs (openmixer docs/design/specs/2026-10-19-instrument-packs.md): the one declared list of which",
+    "The instrument packs (the console's instrument-packs design): the one declared list of which",
     "instrument is in which group, with the package that carries it on each packaging and the plugins it installs, and the",
     "one declared number, the live ceiling. Whether a member is LIVE or STUDIO is never written here: tools/instrument-packs.mjs",
     "derives it from each plugin's qualification record, read through the store's one reader, and writes the packs' member",

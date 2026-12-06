@@ -184,7 +184,7 @@ Description: pt catalog of omx-plugins's codes
  that shows them on a host in that locale; without it a surface shows the
  English source sentence.
 # END langpacks
-# The instrument packs (openmixer docs/design/specs/2026-10-19-instrument-packs.md): meta packages with no files whose
+# The instrument packs (the console's instrument-packs design): meta packages with no files whose
 # members are weak dependencies; which member is live is derived from its qualification record, never written here.
 # BEGIN GENERATED instrument-packs: tools/instrument-packs.mjs from packaging/instrument-packs.json and the records
 

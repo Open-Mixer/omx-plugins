@@ -407,7 +407,7 @@ English source sentence.
 %{_datadir}/omx-plugins/catalogs/pt.json
 # END langpacks
 
-# The instrument packs (openmixer docs/design/specs/2026-10-19-instrument-packs.md): meta packages with no files whose
+# The instrument packs (the console's instrument-packs design): meta packages with no files whose
 # members are weak dependencies; which member is live is derived from its qualification record, never written here.
 # BEGIN GENERATED instrument-packs: tools/instrument-packs.mjs from packaging/instrument-packs.json and the records
 %package -n omx-instruments-synths-live

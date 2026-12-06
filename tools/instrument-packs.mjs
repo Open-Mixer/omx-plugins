@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /*
- * tools/instrument-packs.mjs — the instrument packs (openmixer docs/design/specs/2026-10-19-instrument-packs.md):
+ * tools/instrument-packs.mjs — the instrument packs (the console's instrument-packs design):
  * ten meta packages, omx-instruments-{synths,keys,drums,samplers,all}-{live,studio}, whose members are weak
  * dependencies (Recommends) in the RPM spec and in debian/control.
  *
