@@ -84,6 +84,7 @@
       "strip-bands",
       "test-role",
       "package-lists",
+      "instrument-packs",
       "panel-abi-refuses"
     ]
   },
