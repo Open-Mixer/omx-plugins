@@ -14,7 +14,7 @@
 #     Exit 0: every plugin's test-heavy passed; 1: the plugins it names did not, or the directory did not reach the
 #     compiler; 2: no usable OMX_CONTRACT_INC.
 #   tools/test/perturb-contract.sh --self-test
-#     the refusals (no directory, a directory without omx_contract_limits.h) and the reach proof (a directory whose
+#     the refusals (no directory, a directory without omx_contract.h) and the reach proof (a directory whose
 #     headers the compiler does not take) each answer as they must; builds nothing.
 #
 # The tree is copied to build/tmp/perturb-contract (removed on success) and every plugin's `make test-heavy` (its
@@ -26,7 +26,7 @@
 set -uo pipefail
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)
 J=${J:-${OMX_JOBS:-$(nproc)}}
-LIMITS=omxcontract/omx_contract_limits.h
+LIMITS=omxcontract/omx_contract.h
 DEFS=omxdsp/omxdsp_definitions.h
 
 # usable <dir>: nothing, or the one-line refusal (exit 2)
