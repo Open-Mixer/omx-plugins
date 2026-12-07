@@ -8,9 +8,8 @@
 #
 #   OMX_CONTRACT_INC=<dir> tools/test/perturb-contract.sh [plugins/<stem>...]
 #     <dir> is ONE include directory compiled before the installed headers: <dir>/omxcontract/ (every omx-contract
-#     header) and <dir>/omxdsp/omxdsp_definitions.h. The values are moved by whoever wrote it, never here: openmixer's
-#     harness/declaration-perturbation-native.sh --render-out writes the moved one from its rule table, and its nightly
-#     (harness/declaration-perturbation-nightly.sh) runs `make perturb-contract` on the unmoved directory (the control)
+#     header) and <dir>/omxdsp/omxdsp_definitions.h. The values are moved by whoever wrote it, never here: a rule table
+#     writes the moved one, and a nightly job runs `make perturb-contract` on the unmoved directory (the control)
 #     and on the moved one. A red only counts where the control is green.
 #     Exit 0: every plugin's test-heavy passed; 1: the plugins it names did not, or the directory did not reach the
 #     compiler; 2: no usable OMX_CONTRACT_INC.

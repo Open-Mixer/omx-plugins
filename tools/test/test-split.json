@@ -119,7 +119,7 @@
   },
   "elsewhere": {
     "check-params-doc": "ci.yml's make test job, beside gen --check",
-    "perturb-contract": "nightly: openmixer's harness/declaration-perturbation-nightly.sh, against its unmoved and moved contract renders",
+    "perturb-contract": "nightly: a job outside make test, against an unmoved and a moved contract render",
     "plugin-versions-record": "by hand: a release's own commit, once",
     "release-identical": "ci.yml's make test job, after make reproducible: the tree built as it is and as the next release of one plugin, and compared",
     "reproducible": "ci.yml's make test job, after make test: every plugin built twice more, with the RPM's flags",
