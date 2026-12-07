@@ -1,3 +1,102 @@
+omx-plugins (0.22.11) unstable; urgency=medium
+
+  * face: a quiet block publishes no applied values (#280)
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Tue, 01 Dec 2026 09:07:25 +0100
+
+omx-plugins (0.22.10) unstable; urgency=medium
+
+  * qualify-release: a record belongs to its binary by the pin digest,
+    plugin-db's (#277)
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Tue, 01 Dec 2026 09:07:24 +0100
+
+omx-plugins (0.22.9) unstable; urgency=medium
+
+  * omx-hrp and omx-fbs, the correctors over omx-dsp's live shells,
+    recovered (omx-plugins#141, #143): an LV2 and a CLAP face each, the CLAP
+    worker the host's main thread; their round trip measured at 48, 96 and
+    192 kHz
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Tue, 01 Dec 2026 08:09:42 +0100
+
+omx-plugins (0.22.8) unstable; urgency=medium
+
+  * Each plugin has its own version, raised only when its content changes;
+    one plugin's release leaves the rest byte-identical (#258)
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Tue, 01 Dec 2026 08:09:04 +0100
+
+omx-plugins (0.22.7) unstable; urgency=medium
+
+  * a chain's order is one position parameter per element, sorted by
+    (position, declared index), no order table; omx-strip's packed Order
+    is declared but unused and hidden everywhere (#262, #265)
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Mon, 30 Nov 2026 13:00:00 +0100
+
+omx-plugins (0.22.6) unstable; urgency=medium
+
+  * rebuilt against omx-clap 0.37.0 (ABI 23: the CLAP instance and stage
+    layouts change, omx-clap-core#278), in the devel wave that builds it
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Mon, 30 Nov 2026 11:40:11 +0100
+
+omx-plugins (0.22.5) unstable; urgency=medium
+
+  * the served remote-controls pages are named by omx-panel's labels rule
+    (Gate, Gate 2/3, EQ: EQ 1)
+  * ci, release: every add-openmixer step reads the wave's devel channel and
+    its base wave
+  * Debian is trixie only
+  * gen --check holds a generated file to its content, never to the omx-dsp
+    release its links were read at; an unchanged plugin keeps its files (#256)
+  * the plugins build reproducibly: the build directory and the package's
+    version-release never reach a shipped plugin's bytes
+  * docs: Open-Mixer and OpenMixer throughout (#244)
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Sat, 28 Nov 2026 16:17:44 +0100
+
+omx-plugins (0.22.4) unstable; urgency=medium
+
+  * CLAP face: a choice whose points are every whole step is an enumeration
+    (CLAP_PARAM_IS_ENUM), its value texts the declared labels, so a host
+    draws it as a choice and not a switch; 18 parameter contracts move to
+    their next version (#97).
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Sat, 28 Nov 2026 06:37:42 +0100
+
+omx-plugins (0.22.3) unstable; urgency=medium
+
+  * Contract: each installed descriptor carries integrity, its version and the
+    source commit of the build (the RPM's tarball, the deb's checkout), and
+    the package build holds every shipped descriptor to them (#32).
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Sat, 28 Nov 2026 06:24:00 +0100
+
+omx-plugins (0.22.2) unstable; urgency=medium
+
+  * Release: release.yml publishes only by tagging; a dispatch is a dry run,
+    and the qualification and Zynthian artifacts no longer read
+    inputs.publish (#109).
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Sat, 28 Nov 2026 06:19:31 +0100
+
+omx-plugins (0.22.1) unstable; urgency=medium
+
+  * Release: the trixie DEBs are built for amd64 beside arm64; the Zynthian
+    tarball stays arm64 (#238).
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Sat, 28 Nov 2026 02:55:38 +0100
+
+omx-plugins (0.22.0) unstable; urgency=medium
+
+  * CLAP face: every plugin serves its panel cut down as
+    org.openmixer.control-layout.draft/1, drawn whole by omx-clap-scan's
+    host rules (#233).
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Fri, 27 Nov 2026 03:27:39 +0100
+
 omx-plugins (0.21.1) unstable; urgency=medium
 
   * The RPMs are built for Fedora aarch64 as well as x86_64: the release
@@ -270,7 +369,7 @@ omx-plugins (0.14.0) unstable; urgency=medium
     preset's parameters and asks the host to rescan the values, and a
     presets.ttl in each LV2 bundle with one pset:Preset per file. make test
     lists and loads them through CLAP discovery, preset-load and lilv
-    (FreeMixer/omx-plugins issue #214).
+    (Open-Mixer/omx-plugins issue #214).
   * omx-eq8, omx-eq16, omx-eq32 and omx-strip install their descriptors too:
     tools/gen.mjs renders the descriptor of a base of variants and of a chain,
     so the contract directory holds all nineteen and MANIFEST.json lists them;
@@ -289,7 +388,7 @@ omx-plugins (0.14.0) unstable; urgency=medium
   * The Zynthian tarball is repacked from the trixie arm64 DEBs, for ZynthianOS
     Vangelis (Debian trixie); Oram (bookworm) gets no upstream updates. The
     bundle check refuses a glibc symbol above trixie's 2.41 and a library a
-    bare trixie lacks (tools/zynthian-bundle.sh, FreeMixer/omx-plugins issue
+    bare trixie lacks (tools/zynthian-bundle.sh, Open-Mixer/omx-plugins issue
     #225).
 
  -- Pau Aliagas <linuxnow@gmail.com>  Thu, 22 Oct 2026 08:00:00 +0000

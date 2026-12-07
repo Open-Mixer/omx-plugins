@@ -3,7 +3,7 @@
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /*
  * eq8-band-groups-test.mjs — omx-eq8's GENERATED descriptor and LV2 TTL, read as committed, hold one port group
- * per band (FreeMixer/omx-plugins#257: a touchscreen cuts a group into screens of four, and one group of forty
+ * per band (Open-Mixer/omx-plugins#257: a touchscreen cuts a group into screens of four, and one group of forty
  * controls was ten screens straddling the bands): `Band 1` ... `Band 8`, each that band's five controls (type,
  * frequency, gain, Q, on), in band order, with lv2:symbol `band<n>`, lv2:name and a display priority counting down
  * in port order; HPF and LPF keep their groups of three; no group named Bands is left in the TTL, while the panel

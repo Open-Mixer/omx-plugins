@@ -275,8 +275,10 @@ export const CHECKERS = {
       if (o.clapId && o.clapId === facts.clapId) errs.push(`/clap/id: '${facts.clapId}' is also ${other}'s`);
       if (o.uri && o.uri === facts.uri) errs.push(`/lv2/uri: '${facts.uri}' is also ${other}'s`);
     }
-    // a chain's generated switches, `order` and band counts are parameters too
-    const generated = [...(facts.decl.chain ?? []).flatMap((el) => [`${el.id}On`, ...(el.bandCount ? [el.bandCount.symbol] : [])]), ...(facts.decl.order === 'permutable' ? ['order'] : [])];
+    // a chain's generated switches, band counts, positions and unused `order` slot are parameters too
+    // (docs/chain-order-positions.md: tools/gen.mjs positionSymbols, read here without the generator)
+    const positions = facts.decl.order === 'positions' ? (facts.decl.chain ?? []).filter((el) => el.reorderable !== false).map((el) => `${el.id}Position`) : [];
+    const generated = [...(facts.decl.chain ?? []).flatMap((el) => [`${el.id}On`, ...(el.bandCount ? [el.bandCount.symbol] : [])]), ...positions, ...(facts.decl.unused ?? [])];
     const symbols = new Set([...declParams(facts.decl).map((p) => p.symbol), ...generated]);
     errs.push(...panelErrors(schema, facts.decl, symbols));
     errs.push(...consoleErrors(facts.decl, symbols));
@@ -437,6 +439,30 @@ export const CHECKERS = {
     if (from < 0 || !new RegExp(`(?<![\\w-])${escapeRe(want)}(?![\\w-])`).test(inside)) return missing(`${file}: the region '${name}' does not list ${want}`);
     if (text(root, file) !== shared[file]) return missing(`${file} is stale: its generated regions are not what the declarations generate (node tools/gen.mjs)`);
     return ok(`${file}: '${name}' lists ${want}`);
+  },
+
+  /**
+   * The labels domain (tools/plugin-labels.mjs, written by tools/gen.mjs) carries the plugin's item, its section
+   * titles, choice labels and preset names, and the committed file is what tools/gen.mjs generates now. A plugin
+   * that gives no such word has no item, and owes none.
+   */
+  async labelsListed(root, _recipe, facts, { file }) {
+    const gen = await import(join(root, 'tools', 'gen.mjs'));
+    const labels = await import(join(root, 'tools', 'plugin-labels.mjs'));
+    let d, doc;
+    try {
+      d = gen.loadDecl(join(root, 'plugins', facts.stem));
+      doc = gen.labelsDocText(root);
+    } catch (e) {
+      return missing(`cannot generate: ${e.message}`);
+    }
+    if (!gen.ships(d)) return missing(`${facts.stem} does not ship yet: its folder has no Makefile and its declaration no "binding" (instance or chain)`);
+    const item = labels.itemOf(facts.stem);
+    const words = JSON.parse(doc).components.schemas[item]?.oneOf ?? [];
+    const committed = existsSync(join(root, file)) ? JSON.parse(text(root, file)).components?.schemas?.[item] : undefined;
+    if (words.length && !committed) return missing(`${file} has no item ${item}, the ${words.length} words ${facts.stem} gives (node tools/gen.mjs)`);
+    if (existsSync(join(root, file)) && text(root, file) !== doc) return missing(`${file} is stale: it is not what the declarations generate (node tools/gen.mjs)`);
+    return ok(words.length ? `${file}: ${item}, ${words.length} words` : `${facts.stem} gives no section, choice or preset: no item owed`);
   },
 
   // ---- the laws ----

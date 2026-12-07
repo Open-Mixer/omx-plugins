@@ -43,6 +43,13 @@ descriptor words always state it; `node tools/gen.mjs` writes those numbers from
 `node tools/gen.mjs --check` refuses a descriptor whose stated travel, default, unit or choice is not what its
 link resolves to. A number edited by hand is stale, never a declaration.
 
+A link that lies in another package carries that package and the release it was read at, `"at": "omx-dsp@0.34.4"`.
+The release is provenance, not content: `--check` compares a descriptor by what it says with that version left out
+(`contentOf`, tools/descriptor.mjs), and `node tools/gen.mjs` leaves a file whose only difference is that version as it
+is. An omx-dsp release that moves no linked value therefore regenerates nothing here and asks for no omx-plugins
+release; a release that moves a value, or a link that moves to another package, is stale until regenerated
+(`make gen-content`).
+
 ## Where each declaration field goes
 
 | Declaration field | Descriptor word | Or the extra, in `<stem>.decl.json` |
@@ -99,7 +106,7 @@ What the descriptor has no word for, found laying out our panels, and where each
 
 ## The faces, from plugin-hostd's tables read backwards
 
-One vocabulary, two directions (FreeMixer/omx-plugins#210, ruling B). plugin-hostd installs one mapping table per
+One vocabulary, two directions. plugin-hostd installs one mapping table per
 format as a domain of the contract directory, `plugin-hostd/clap` and `plugin-hostd/lv2` (named by their items' prefix,
 `PLUGIN_HOSTD_CLAP_MAP` and `PLUGIN_HOSTD_LV2_MAP`), `<contractdir>/plugin-hostd/<format>/<format>.json`: how each field a
 scan reads becomes a descriptor word. Each item is omx-contract's mapping-table kind, `x-kind: map` (sorting row V19):
@@ -192,9 +199,12 @@ It passes with no `differs`, every bag equal, and each lost word one the tool's 
 - OR2's: `meaning` on CLAP (294) and on LV2 (108, those with no LV2 term), the `""` unit on LV2 (82);
 - the `ratio` unit on LV2 (14) and the `dB/oct` unit (1): plugin-hostd 0.7.0's LV2 table has no row for
   `urn:openmixer:unit#ratio` nor `urn:openmixer:unit#dBoct`;
-- on CLAP, words no row reads: the unit (404), a linear or log scale (276), the step (404), a choice's kind, ids,
-  values, labels and default (197, 97, 97, 97, 197), the symbol (601), the LV2 URI (21), a side-chain's role (2), what
-  an LV2 host may lend (21);
+- on CLAP, words no row reads: the unit (404), a linear or log scale (276), the step (404), a choice's ids (a scan's
+  point ids are its labels, ours its values as text), and of the choices with gaps (the HPF/LPF slopes), which are no
+  CLAP enumeration, the kind, values, labels and default; the symbol (601), the LV2 URI (21), a side-chain's role (2),
+  what an LV2 host may lend (21). A choice whose points are every whole step comes back whole: the CLAP face flags it
+  `CLAP_PARAM_IS_ENUM` and answers its labels to `value_to_text` (omx-plugins#97). The counts are `LOSSES` in
+  `tools/round-trip.mjs`;
 - on LV2: the step (404), automation (601), the plugin's version and vendor (21 each), the CLAP id (601), our point
   ids (97), the audio ports' ids and names (44 each).
 

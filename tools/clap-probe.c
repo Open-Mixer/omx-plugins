@@ -141,10 +141,25 @@ static int params_dump(const char *path) {
   for (uint32_t i = 0; i < n; i++) {
     clap_param_info_t info;
     if (!c.params->get_info(c.plugin, i, &info)) return fprintf(stderr, "get_info %u\n", i), 1;
+    /* the seventh column: the default as value_to_text shows it, with its unit (C2) */
     char text[128] = "";
     if (!c.params->value_to_text(c.plugin, info.id, info.default_value, text, sizeof text)) return fprintf(stderr, "value_to_text %u\n", i), 1;
-    printf("%u\t%s\t%.17g\t%.17g\t%.17g\t%u\t%s\n", info.id, info.name, info.min_value, info.max_value,
-           info.default_value, (unsigned)info.flags, text);
+    /* the eighth: the value texts of a stepped parameter's whole steps (at most 64), `|`-joined: a choice's labels, as a
+     * host reads them through value_to_text (omx-clap-scan's scale points); a travel's texts are its numbers */
+    char texts[4096] = "";
+    const double span = info.max_value - info.min_value;
+    if ((info.flags & (CLAP_PARAM_IS_STEPPED | CLAP_PARAM_IS_ENUM)) && span == (double)(long)span && span <= 63.0) {
+      size_t at = 0;
+      for (double v = info.min_value; v <= info.max_value && at + 2 < sizeof texts; v += 1.0) {
+        char t[128];
+        if (!c.params->value_to_text(c.plugin, info.id, v, t, sizeof t)) t[0] = 0;
+        const int w = snprintf(texts + at, sizeof texts - at, "%s%s", v == info.min_value ? "" : "|", t);
+        if (w < 0 || (size_t)w >= sizeof texts - at) break;
+        at += (size_t)w;
+      }
+    }
+    printf("%u\t%s\t%.17g\t%.17g\t%.17g\t%u\t%s\t%s\n", info.id, info.name, info.min_value, info.max_value,
+           info.default_value, (unsigned)info.flags, text, texts);
   }
   clap_close(&c);
   return 0;
@@ -247,19 +262,23 @@ static int render(const char *path, const clap_id *ids, const double *vals, uint
 }
 
 static double far_of(const clap_param_info_t *p) { return p->default_value == p->max_value ? p->min_value : p->max_value; }
-/** A choice: stepped, counting from 0 to at most 15 (a mode, a speed), not a toggle. A stepped travel in
- * whole units (a balance in percent) is not one. */
+/** A choice: an enumeration (CLAP_PARAM_IS_ENUM), or stepped, counting from 0 to at most 15 (a mode, a speed), not a
+ * toggle. A stepped travel in whole units (a balance in percent) is not one. */
 static int is_choice(const clap_param_info_t *p) {
+  if (p->flags & CLAP_PARAM_IS_ENUM) return 1;
   return (p->flags & CLAP_PARAM_IS_STEPPED) && p->min_value == 0.0 && p->max_value >= 2.0 && p->max_value <= 15.0;
 }
+/** A toggle: stepped from 0 to 1 and no enumeration (a two-option choice is one), as a host reads it. */
 static int is_toggle(const clap_param_info_t *p) {
-  return (p->flags & CLAP_PARAM_IS_STEPPED) && p->min_value == 0.0 && p->max_value == 1.0;
+  return (p->flags & CLAP_PARAM_IS_STEPPED) && !(p->flags & CLAP_PARAM_IS_ENUM) && p->min_value == 0.0 && p->max_value == 1.0;
 }
 
 static float *in_l, *in_r, *a_l, *a_r, *b_l, *b_r;
 /* setting 9's second travel and its value */
 static uint32_t pair_at;
 static double pair_v;
+/* the value parameter `i` is moved to: its far value, or a choice's other end when the far one runs nothing new */
+static double target_v;
 
 /** Does moving parameter `i` from its default to its far value change the output, the others set by
  * `setting` (0 defaults, 1 toggles on, 2 at their far values, 3 toggles on and the rest far, 4 the
@@ -288,7 +307,7 @@ static int moves(const char *path, const clap_param_info_t *info, uint32_t n, ui
   ids[m] = info[i].id;
   vals[m] = info[i].default_value;
   if (!render(path, ids, vals, m + 1, in_l, in_r, a_l, a_r)) return -1;
-  vals[m] = far_of(&info[i]);
+  vals[m] = target_v;
   if (!render(path, ids, vals, m + 1, in_l, in_r, b_l, b_r)) return -1;
   return memcmp(a_l, b_l, FRAMES * sizeof(float)) != 0 || memcmp(a_r, b_r, FRAMES * sizeof(float)) != 0;
 }
@@ -313,15 +332,34 @@ static int live(const char *path) {
   for (uint32_t i = 0; i < n; i++) {
     if (info[i].flags & CLAP_PARAM_IS_BYPASS) continue;
     checked++;
-    int setting = 0, r = 0;
+    if (info[i].flags & CLAP_PARAM_IS_HIDDEN) {
+      /* a hidden parameter is one the plugin declared and no longer reads (docs/chain-order-positions.md): the
+       * inverse arm, it must leave the output byte-identical in every setting */
+      int moved = 0;
+      target_v = far_of(&info[i]);
+      for (int setting = 0; setting < 5 && moved == 0; setting++) moved = moves(path, info, n, i, setting, 0, 0.0);
+      if (moved < 0) return 1;
+      if (moved) printf("FAIL live %s: hidden (declared but unused), yet %g moves the output\n", info[i].name, far_of(&info[i])), fails++;
+      else printf("PASS live %s: hidden (declared but unused), the output byte-identical in every setting\n", info[i].name);
+      continue;
+    }
+    /* the far value first; then a choice's other end, when the far one leaves every setting byte-identical: a chain's
+     * position at its top ties the last element's and, ties going by declared index, the second-to-last element
+     * stays where it was (docs/chain-order-positions.md section 2), while at 0 it runs first */
+    const double other = info[i].default_value == info[i].min_value ? info[i].max_value : info[i].min_value;
+    const int two = is_choice(&info[i]) && other != far_of(&info[i]) && other != info[i].default_value;
+    int setting = 0, r = 0, ends = 0;
+    uint32_t k_at = 0;
+    double kv = 0.0;
+    for (int pass = 0; r == 0 && pass < 1 + two; pass++) {
+    target_v = pass ? other : far_of(&info[i]);
+    setting = 0, ends = 0;
     for (; setting < 5; setting++) {
       r = moves(path, info, n, i, setting, 0, 0.0);
       if (r != 0) break;
     }
     /* then each value of every other choice or toggle in turn: a control read only under one value
      * (a reverb's plate depth under the plate algorithm) is moved where it is read */
-    uint32_t k_at = 0;
-    double kv = 0.0;
     for (uint32_t k = 0; r == 0 && k < n; k++) {
       if (k == i || !(is_choice(&info[k]) || is_toggle(&info[k]))) continue;
       for (double v = info[k].min_value; r == 0 && v <= info[k].max_value; v += 1.0) {
@@ -331,7 +369,6 @@ static int live(const char *path) {
       }
     }
     /* then, every other toggle on, each other travel in turn at either end of it */
-    int ends = 0;
     for (uint32_t k = 0; r == 0 && k < n; k++) {
       if (k == i || is_choice(&info[k]) || is_toggle(&info[k]) || (info[k].flags & CLAP_PARAM_IS_BYPASS)) continue;
       const double end[2] = {info[k].min_value, info[k].max_value};
@@ -377,7 +414,9 @@ static int live(const char *path) {
           }
       }
     }
+    }
     if (r < 0) return 1;
+    if (r && target_v != far_of(&info[i])) printf("note live %s: %g runs nothing new, moved to %g instead\n", info[i].name, far_of(&info[i]), target_v);
     if (r && ends == 4) {
       printf("PASS live %s moves the output (%s at %g and %s at %g, the rest at their defaults)\n", info[i].name, info[k_at].name, kv,
              info[pair_at].name, pair_v);

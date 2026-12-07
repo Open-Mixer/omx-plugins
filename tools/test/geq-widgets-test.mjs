@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /*
- * geq-widgets-test.mjs — omx-geq's 31 bands are drawn as faders (FreeMixer/omx-plugins#231: the declaration named
+ * geq-widgets-test.mjs — omx-geq's 31 bands are drawn as faders (Open-Mixer/omx-plugins#231: the declaration named
  * no widget, so every band was served as a knob although the summary promises one fader per band). Compared by value:
  *
  *   1. the declaration's panel names the fader widget for each of the 31 band parameters, and no other;

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 Name: omx-plugins
-Version: 0.21.1
+Version: 0.22.11
 Release: 1%{?dist}
 License: GPL-3.0-or-later
 Summary: The OpenMixer console's delay, drive, EQ, channel strip, keyed gate and effects, as plugins for your DAW
@@ -9,8 +9,20 @@ URL: https://github.com/Open-Mixer/omx-plugins
 
 Source0: %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
 
+# A shipped plugin's bytes are its pin (plugin-qualify keeps a record while they are unchanged), so the package's own
+# version-release never reaches them: no build id seeded with it, no debuginfo name carrying it (each tested for being
+# defined, so undefined, never 0), no package note (.note.package, the NVR in every ELF), and no dwz multifile, which
+# ties every plugin's .gnu_debuglink CRC to every other plugin's debug info (BUILDING.md, "The same sources, the same bytes")
+%undefine _unique_build_ids
+%undefine _unique_debug_names
+%undefine _unique_debug_srcs
+%undefine _package_note_flags
+%global _find_debuginfo_dwz_opts %{nil}
+
 BuildRequires: gcc
 BuildRequires: make
+# make install-debug-sources lists the sources the debug info names (debugedit -l)
+BuildRequires: debugedit
 BuildRequires: pkgconf-pkg-config
 # The releases this tree builds against: a floor each and no ceiling (floors only, as 0.8.0 ruled), once here and
 # in debian/control the same (tools/deps-check.sh).
@@ -45,6 +57,7 @@ BuildRequires: nodejs >= 20.19
 BuildRequires: python3
 # make selftest copies the tree with tar
 BuildRequires: tar
+# git get-tar-commit-id: the source commit the tarball was made from, stamped into each installed descriptor (#32);
 # %%check: make debt-base runs git (tools/test/debt-base-test.mjs builds its fixture repositories with it)
 BuildRequires: git-core
 BuildRequires: diffutils
@@ -104,6 +117,12 @@ Its documentation is on openmixer.org.
 Summary: OpenMixer delay, drive, EQ, strip, gate and effects as LV2 plugins
 Requires: lv2
 Recommends: omx-panel
+# omx-hrp.lv2 moved here from openmixer (the effects as plugins), whose openmixer-lv2-hrp last shipped it in 0.2.12:
+# for one release this package takes that one's place, so an upgrade replaces it instead of failing on the file both
+# carry (tools/deps-check.sh holds the moved names; the line goes when the release after it ships)
+Obsoletes: openmixer-lv2-hrp < 0.2.13
+Provides: openmixer-lv2-hrp = 0.2.13
+Provides: openmixer-lv2-hrp%{?_isa} = 0.2.13
 
 %description lv2
 The OpenMixer console's delay, drive, 8-, 16- and 32-band EQ, 31-band graphic
@@ -171,11 +190,19 @@ Its documentation is on openmixer.org.
 
 %install
 %make_install PREFIX=%{_prefix} LIBDIR=%{_libdir} CLAPDIR=/usr/lib/clap
-%{__make} install-devel DESTDIR=%{buildroot} PREFIX=%{_prefix} LIBDIR=%{_libdir}
+# each installed descriptor carries the commit the source tarball was made from (git archive records it): #32
+%{__make} install-devel DESTDIR=%{buildroot} PREFIX=%{_prefix} LIBDIR=%{_libdir} SOURCE_COMMIT=$(gzip -dc %{SOURCE0} | git get-tar-commit-id)
 %{__make} install-test DESTDIR=%{buildroot} PREFIX=%{_prefix} TESTCLAPDIR=%{_libexecdir}/omx-plugins/test
+# the sources the debug info names, under /usr/src/debug/omx-plugins with no version: find-debuginfo puts them into
+# omx-plugins-debugsource (it collects only sources under the build directory, and none is there)
+%{__make} install-debug-sources DESTDIR=%{buildroot}
 
 %check
-%make_build test
+# make test runs in the unpacked tarball, which has no git tree: it is handed the tarball's commit to stamp (#32)
+%make_build test SOURCE_COMMIT=$(gzip -dc %{SOURCE0} | git get-tar-commit-id)
+# every shipped descriptor carries its plugin's own version and the source tarball's commit (sabotage: one unstamped,
+# another commit or another version goes red)
+tools/integrity-check.sh %{buildroot}%{_datadir}/omx-contract/contract.d $(gzip -dc %{SOURCE0} | git get-tar-commit-id)
 
 %files
 %license LICENSE
@@ -204,9 +231,11 @@ Its documentation is on openmixer.org.
 /usr/lib/clap/omx-eq8.clap
 /usr/lib/clap/omx-eq16.clap
 /usr/lib/clap/omx-eq32.clap
+/usr/lib/clap/omx-fbs.clap
 /usr/lib/clap/omx-flanger.clap
 /usr/lib/clap/omx-geq.clap
 /usr/lib/clap/omx-glue.clap
+/usr/lib/clap/omx-hrp.clap
 /usr/lib/clap/omx-keyed-gate.clap
 /usr/lib/clap/omx-limiter.clap
 /usr/lib/clap/omx-loudlevel.clap
@@ -273,9 +302,11 @@ Its documentation is on openmixer.org.
 %{_libdir}/lv2/omx-eq8.lv2/
 %{_libdir}/lv2/omx-eq16.lv2/
 %{_libdir}/lv2/omx-eq32.lv2/
+%{_libdir}/lv2/omx-fbs.lv2/
 %{_libdir}/lv2/omx-flanger.lv2/
 %{_libdir}/lv2/omx-geq.lv2/
 %{_libdir}/lv2/omx-glue.lv2/
+%{_libdir}/lv2/omx-hrp.lv2/
 %{_libdir}/lv2/omx-keyed-gate.lv2/
 %{_libdir}/lv2/omx-limiter.lv2/
 %{_libdir}/lv2/omx-loudlevel.lv2/
@@ -383,6 +414,64 @@ English source sentence.
 # END langpacks
 
 %changelog
+* Tue Dec 01 2026 Pau Aliagas <linuxnow@gmail.com> - 0.22.11-1
+- face: a quiet block publishes no applied values (#280)
+
+* Tue Dec 01 2026 Pau Aliagas <linuxnow@gmail.com> - 0.22.10-1
+- qualify-release: a record belongs to its binary by the pin digest, plugin-
+  db's (#277)
+
+* Tue Dec 01 2026 Pau Aliagas <linuxnow@gmail.com> - 0.22.9-1
+- omx-hrp and omx-fbs, the correctors over omx-dsp's live shells, recovered
+  (omx-plugins#141, #143): an LV2 and a CLAP face each, the CLAP worker the
+  host's main thread; their round trip measured at 48, 96 and 192 kHz
+
+* Tue Dec 01 2026 Pau Aliagas <linuxnow@gmail.com> - 0.22.8-1
+- Each plugin has its own version, raised only when its content changes; one
+  plugin's release leaves the rest byte-identical (#258)
+
+* Mon Nov 30 2026 Pau Aliagas <linuxnow@gmail.com> - 0.22.7-1
+- a chain's order is one position parameter per element, sorted by
+  (position, declared index), no order table; omx-strip's packed Order
+  is declared but unused and hidden everywhere (#262, #265)
+
+* Mon Nov 30 2026 Pau Aliagas <linuxnow@gmail.com> - 0.22.6-1
+- rebuilt against omx-clap 0.37.0 (ABI 23: the CLAP instance and stage
+  layouts change, omx-clap-core#278), in the devel wave that builds it
+
+* Sat Nov 28 2026 Pau Aliagas <linuxnow@gmail.com> - 0.22.5-1
+- the served remote-controls pages are named by omx-panel's labels rule
+  (Gate, Gate 2/3, EQ: EQ 1)
+- ci, release: every add-openmixer step reads the wave's devel channel and
+  its base wave
+- Debian is trixie only
+- gen --check holds a generated file to its content, never to the omx-dsp
+  release its links were read at; an unchanged plugin keeps its files (#256)
+- the plugins build reproducibly: the build directory and the package's
+  version-release never reach a shipped plugin's bytes
+- docs: Open-Mixer and OpenMixer throughout (#244)
+
+* Sat Nov 28 2026 Pau Aliagas <linuxnow@gmail.com> - 0.22.4-1
+- CLAP face: a choice whose points are every whole step is an enumeration,
+  its value texts the declared labels; 18 parameter contracts move (#97)
+
+* Sat Nov 28 2026 Pau Aliagas <linuxnow@gmail.com> - 0.22.3-1
+- each installed descriptor carries integrity, its version and the source
+  commit of the build, held by the package build (#32)
+
+* Sat Nov 28 2026 Pau Aliagas <linuxnow@gmail.com> - 0.22.2-1
+- release.yml publishes only by tagging; a dispatch is a dry run, and the
+  qualification and Zynthian artifacts no longer read inputs.publish (#109).
+
+* Sat Nov 28 2026 Pau Aliagas <linuxnow@gmail.com> - 0.22.1-1
+- Release: the trixie DEBs are built for amd64 beside arm64; the Zynthian
+  tarball stays arm64 (#238).
+
+* Fri Nov 27 2026 Pau Aliagas <linuxnow@gmail.com> - 0.22.0-1
+- CLAP face: every plugin serves its panel cut down as
+  org.openmixer.control-layout.draft/1, drawn whole by omx-clap-scan's host
+  rules (#233).
+
 * Thu Nov 26 2026 Pau Aliagas <linuxnow@gmail.com> - 0.21.1-1
 - The RPMs are built for Fedora aarch64 as well as x86_64: the release
   matrix is Open-Mixer/.github's shared releases and architectures, with no
@@ -574,7 +663,7 @@ English source sentence.
   (clap.preset-discovery-factory, files in /usr/share/omx/presets/<clap id>/) and clap.preset-load,
   which applies a preset's parameters and asks the host to rescan the values, and a presets.ttl in each
   LV2 bundle with one pset:Preset per file. make test lists and loads them through CLAP discovery,
-  preset-load and lilv (FreeMixer/omx-plugins issue #214).
+  preset-load and lilv (Open-Mixer/omx-plugins issue #214).
 - omx-eq8, omx-eq16, omx-eq32 and omx-strip install their descriptors too: tools/gen.mjs renders the
   descriptor of a base of variants and of a chain, so the contract directory holds all nineteen and
   MANIFEST.json lists them; their CLAP faces state the parameter modules and their LV2 faces the
@@ -587,7 +676,7 @@ English source sentence.
   time stay undeclared until a measurement backs them. Builds against omx-contract >= 3.1.0.
 - The Zynthian tarball is repacked from the trixie arm64 DEBs, for ZynthianOS Vangelis (Debian
   trixie); Oram (bookworm) gets no upstream updates. The bundle check refuses a glibc symbol above
-  trixie's 2.41 and a library a bare trixie lacks (tools/zynthian-bundle.sh, FreeMixer/omx-plugins
+  trixie's 2.41 and a library a bare trixie lacks (tools/zynthian-bundle.sh, Open-Mixer/omx-plugins
   issue #225).
 
 * Wed Oct 21 2026 Pau Aliagas <linuxnow@gmail.com> - 0.13.0-1

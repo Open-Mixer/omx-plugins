@@ -42,7 +42,7 @@
  *      written whole, its parameter list flattened (each element's switch, then its parameters,
  *      then `order`), and its `make test` is green: both faces bit-identical to the chain of faces
  *      called directly at every declared rate, each parameter one step off seen. The generated
- *      core with two orders swapped makes the oracle red; restored, green. gen refuses a `key` on
+ *      core's sort turned round makes the oracle red; restored, green. gen refuses a `key` on
  *      an element whose face takes none, and a parameter of another element's kernel; held to a
  *      released tag (`shipped`), a list that differs from it is refused, each index named, unless
  *      `shippedDiff` names exactly those, and a tree with no such tag says it was not checked.
@@ -234,7 +234,7 @@ async function main() {
     `the draft has one parameter per resolve() argument, named by the contract (${draft.decl?.params.map((p) => `${p.symbol}:${p.name}`).join(' ')})`);
   expect(draft.decl?.params.every((p) => p.ref && !('min' in p) && !('def' in p)), 'the draft is by reference only');
   const marks = reviewMarks(draft.decl);
-  expect(marks.join(' ') === '/description /clap/features/1 /lv2/class /params/0/meaning /params/1/meaning /params/2/meaning /params/3/meaning /params/3/values/0 /params/3/values/1 /console/placement/group',
+  expect(marks.join(' ') === '/category /description /clap/features/1 /lv2/class /params/0/meaning /params/1/meaning /params/2/meaning /params/3/meaning /params/3/values/0 /params/3/values/1 /console/placement/group',
     `the draft marks every design choice REVIEW (${marks.join(' ')})`);
   const unsettled = await planPlugin(draft.decl, src, { root: tree, recipe });
   expect(!unsettled.ok && unsettled.refusals.length === marks.length, `a draft with REVIEW marks is refused, each named (${unsettled.refusals.map((r) => r.field).join(' ')})`);
@@ -408,6 +408,11 @@ async function main() {
     ['sharedListed', 'static-table', () => edit('lib/omx_clap_static.c', (s) => s.replace('{"org.openmixer.drive", &omx_clap_entry_drive},\n', ''))],
     ['sharedListed', 'catalogue-row', () => edit('docs/catalogue.md', (s) => s.replace('`org.openmixer.drive`', '`org.openmixer.x`'))],
     ['sharedListed', 'manual-section', () => edit('docs/catalogue.md', (s) => s.replace('### omx drive\n', '### drive\n'))],
+    ['labelsListed', 'labels-item', () => edit('contract.d/omx-plugin-labels/omx-plugin-labels.json', (s) => {
+      const doc = JSON.parse(s);
+      delete doc.components.schemas.OMX_PLUGIN_LABELS_DRIVE;
+      return `${JSON.stringify(doc, null, 2)}\n`;
+    })],
     ['noFiles', 'no-cpp', () => add(`${P}/shell.cpp`, '// SPDX-License-Identifier: GPL-3.0-or-later\n')],
     ['noText', 'no-dpf', () => add(`${P}/dpf_shell.h`, '#include "DistrhoPlugin.hpp"\n')],
     ['noCopiedDsp', 'no-copied-dsp', () => add(`${P}/copied.h`, `static inline float ${dspName}(float x) {\n  return x;\n}\n`)],
@@ -765,7 +770,7 @@ static inline float omx_wobble_instance_level_db(const OmxWobbleInstance *s) { r
       writeFileSync(decl8, JSON.stringify(d, null, 2));
       writeFileSync(ttl8, emitPluginTtl(loadDecl(dir8)));
     };
-    regen((ps) => ps.splice(ps.findIndex((p) => p.symbol === 'type'), 1, { symbol: 'type', name: 'Type', perBand: true, own: 'switch', unit: '', min: 0, max: 5, def: 0, kind: 'integer' }));
+    regen((ps) => ps.splice(ps.findIndex((p) => p.symbol === 'type'), 1, { symbol: 'type', name: 'Type', perBand: true, own: 'switch', unit: 'none', min: 0, max: 5, def: 0, kind: 'integer' }));
     named('a declaration that drops a band type\'s labels', 'omx-eq8: port "b1_type" lost the scale point 0 Bell');
     regen((ps) => (ps.find((p) => p.symbol === 'hpf_freq').scale = 'linear'));
     named('a frequency declared linear', 'omx-eq8: port "hpf_freq" lost pprops:logarithmic');
@@ -969,15 +974,16 @@ static inline float omx_wobble_instance_level_db(const OmxWobbleInstance *s) { r
     for (const p of comp.params.filter((x) => x.ref === 'DETECTOR_TOPOLOGY')) p.values = ['Feedforward', 'Feedback'];
     // each parameter's role, a person's reading (the draft marks every one REVIEW), by the contract control it reads
     for (const el of settled.chain) for (const p of el.params) p.meaning = CHAIN_MEANINGS[p.symbol.slice(el.id.length).replace(/^\d+/, '').toLowerCase()] ?? p.meaning;
-    settled.order = 'permutable';
+    settled.order = 'positions';
     settled.panel = defaultPanel(settled); // the settled elements' parameters, one section each
     const plan = await planChain(settled, csrc, { root: ct, recipe });
     expect(plan.ok, `chain: the settled chain is accepted${plan.ok ? '' : `: ${plan.refusals.map((r) => `${r.field} ${r.reason}`).join('; ')}`}`);
     if (!plan.ok) return;
     const symbols = plan.resolved.map((p) => p.symbol);
     expect(symbols[0] === 'eqOn' && symbols[symbols.indexOf('gateOn') - 1] === 'eq8BandOn' && symbols[symbols.indexOf('gateOn') + 1] === 'gateThresholdDb' &&
-      symbols[symbols.indexOf('compOn') + 1] === 'compThresholdDb' && symbols.at(-1) === 'order' && plan.resolved.at(-1).max === 5,
-      `chain: the flattened list is each element's switch then its parameters, then order over 3! orders (${symbols.length} parameters)`);
+      symbols[symbols.indexOf('compOn') + 1] === 'compThresholdDb' && !symbols.includes('order') &&
+      symbols.slice(-3).join(',') === 'eqPosition,gatePosition,compPosition' && plan.resolved.at(-1).max === 2 && plan.resolved.at(-1).def === 2,
+      `chain: the flattened list is each element's switch then its parameters, then one position per element, 0..2 (${symbols.length} parameters)`);
     const written = writePlugin(plan, { root: ct });
     for (const f of ['Makefile', 'omx_chainproof_core.h', 'omx_chainproof_clap.c', 'omx_chainproof_lv2.c', 'test/chainproof-oracle.c', 'generated/omx_chainproof_params.h'])
       expect(written.includes(`${CP}/${f}`), `chain: the wizard wrote ${CP}/${f}`);
@@ -1012,9 +1018,12 @@ static inline float omx_wobble_instance_level_db(const OmxWobbleInstance *s) { r
       const r = spawnSync(join(ct, CP, 'build/chainproof-oracle'), ['clap', join(ct, CP, 'build/omx-chainproof.clap')], { encoding: 'utf8' });
       return r.stdout.split('\n').find((l) => /^ORACLE-/.test(l)) ?? `no verdict (${r.status})`;
     };
-    writeFileSync(coreFile, core.replace('    { 0, 1, 2 },\n    { 0, 2, 1 },', '    { 0, 2, 1 },\n    { 0, 1, 2 },'));
+    // the core's sort turned round, positions running from the highest: the oracle computes its reference order itself
+    const sortBy = 'place[by[j - 1]] > place[m]';
+    expect(core.includes(sortBy), `chain: the core sorts by position (${sortBy})`);
+    writeFileSync(coreFile, core.replace(sortBy, 'place[by[j - 1]] < place[m]'));
     const red = oracle();
-    expect(/^ORACLE-RED/.test(red), `sabotage chain: the core with two orders swapped makes the oracle red (${red})`);
+    expect(/^ORACLE-RED/.test(red), `sabotage chain: the core's sort turned round makes the oracle red (${red})`);
     writeFileSync(coreFile, core);
     const back = oracle();
     expect(/^ORACLE-GREEN/.test(back), `chain: restored, the oracle is green (${back})`);

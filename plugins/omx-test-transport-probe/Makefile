@@ -23,7 +23,11 @@ DSP_CFLAGS := $(shell $(PKG_CONFIG) --cflags omxdsp 2>/dev/null)
 CC      ?= cc
 CFLAGS  ?= -O2 -g
 WARN    := -std=gnu11 -Wall -Wextra -Werror
-PLUGIN  := -fPIC -shared -Wl,-z,defs -fvisibility=hidden -I$(GEN) -I.
+# the tree's own path never reaches the binary (debug info, __FILE__): it is written as the path the debug sources are
+# installed at, with no version, so one plugin built from the same sources is the same bytes wherever and in whichever
+# release it was built, and a debugger finds its sources there (BUILDING.md; tools/test/reproducible-check.sh)
+DEBUG_SRC := /usr/src/debug/omx-plugins
+PLUGIN  := -fPIC -shared -Wl,-z,defs -fvisibility=hidden -ffile-prefix-map=$(ROOT)=$(DEBUG_SRC) -I$(GEN) -I.
 
 all: $(B)/$(NAME).clap
 

@@ -8,7 +8,7 @@
  * arithmetic on the audio path: drain the events, resolve, run.
  *
  * Extensions: params, latency, audio-ports, state, preset-load; org.openmixer.declaration/1, panel-description/1
- * and param-contract/1; clap.remote-controls (the panel's sections as pages of eight) and
+ * (and the same panel cut down as org.openmixer.control-layout.draft/1) and param-contract/1; clap.remote-controls (the panel's sections as pages of eight) and
  * clap.track-info (a placement's defaults, the contract's per-kind ones, on every parameter the host
  * or a state has not set); org.openmixer.resource-hints.draft/0 (the declaration's resource hints).
  * clap.meters/1, for a plugin that declares meters: every one coherent: after each block the face publishes
@@ -52,6 +52,7 @@
 #include "omx_plugin_face_ids.h"    /* the host bypass's permanent CLAP id, rendered from contract/plugin-face.json */
 #include <omx-clap-host/omx_clap_ext.h>
 #include <omx-clap-host/clap_meters.h>
+#include "omx_clap_rows.h"           /* control-layout and param-contract answered from the rows, the live faces' too */
 #include "omx_meter_ring.h"
 
 #include <omx-clap-host/clap_host.h>  /* OMX_CLAP_METER_IS_HELD and OMX_CLAP_METER_HAS_CLIP, the flags its host reads */
@@ -288,7 +289,9 @@ static clap_process_status g_process(const clap_plugin_t *p, const clap_process_
     key = ak && ak->channel_count > 0 && ak->data32 ? ak->data32[0] : NULL;
   }
   f->core->run(g->core, key, ai->data32[0], ai->data32[1], ao->data32[0], ao->data32[1], pr->frames_count);
-  g_publish(g);
+  /* the applied values move only with the values, so a quiet block publishes nothing: every value and every page's
+   * governor already reads what it held at the last publish */
+  if (dirty) g_publish(g);
   if (f->meter_count) {
     omx_face_meter_readings(f, g->core, bypassed, mv);
     omx_face_meter_levels(f, OMX_FACE_METER_OUT, ao->data32[0], ao->data32[1], pr->frames_count, mv);
@@ -314,11 +317,16 @@ static bool g_params_info(const clap_plugin_t *p, uint32_t i, clap_param_info_t 
   memset(info, 0, sizeof *info);
   info->id = g_id(g, i);
   info->flags = CLAP_PARAM_IS_AUTOMATABLE;
+  /* a parameter declared but unused: hidden, and out of automation (docs/chain-order-positions.md) */
+  if (i < G_DECLARED(g) && (g->face->params[i].flags & OMX_PLUGIN_PARAM_UNUSED)) info->flags = CLAP_PARAM_IS_HIDDEN;
   if (i == G_BYPASS(g)) {
     info->flags |= CLAP_PARAM_IS_STEPPED | CLAP_PARAM_IS_BYPASS;
     snprintf(info->name, sizeof info->name, "%s", "Bypass");
   } else {
     if (g->face->params[i].flags & (OMX_PLUGIN_PARAM_INTEGER | OMX_PLUGIN_PARAM_TOGGLE)) info->flags |= CLAP_PARAM_IS_STEPPED;
+    /* a choice is CLAP's enumeration: a text per whole step (value_to_text), so a host reads a choice, never a stepped
+     * travel or, over 0..1, a toggle (omx-contract docs/descriptors.md, "A scanned CLAP parameter's kind") */
+    if (g->face->params[i].flags & OMX_PLUGIN_PARAM_CHOICE) info->flags |= CLAP_PARAM_IS_ENUM | CLAP_PARAM_IS_STEPPED;
     snprintf(info->name, sizeof info->name, "%s", g->face->params[i].name);
     snprintf(info->module, sizeof info->module, "%s", g->face->modules[i]);
   }
@@ -337,18 +345,38 @@ static bool g_params_value(const clap_plugin_t *p, clap_id id, double *out) {
   return true;
 }
 
+/** A choice's labels (the face's table), or NULL for a travel, a toggle and the host's bypass. */
+static const char *const *g_labels(const G *g, uint32_t i) {
+  return i < G_DECLARED(g) && g->face->labels ? g->face->labels[i] : NULL;
+}
+
 static bool g_params_to_text(const clap_plugin_t *p, clap_id id, double v, char *out, uint32_t size) {
   const G *g = G_OF(p);
   const uint32_t i = g_slot(g, id);
   if (i == G_NO_SLOT) return false;
+  const char *const *labels = g_labels(g, i);
+  if (labels) {
+    const double at = (double)(long)(v >= 0.0 ? v + 0.5 : v - 0.5) - (double)g->face->params[i].min;
+    if (at < 0.0 || at > (double)(g->face->params[i].max - g->face->params[i].min)) return false;
+    snprintf(out, size, "%s", labels[(size_t)at]);
+    return true;
+  }
   const char *unit = i < G_DECLARED(g) ? g->face->params[i].unit : "";
   snprintf(out, size, unit[0] ? "%g %s" : "%g", v, unit);
   return true;
 }
 
 static bool g_params_from_text(const clap_plugin_t *p, clap_id id, const char *text, double *out) {
+  const G *g = G_OF(p);
+  const uint32_t i = g_slot(g, id);
   char *end = NULL;
-  if (g_slot(G_OF(p), id) == G_NO_SLOT || !text) return false;
+  if (i == G_NO_SLOT || !text) return false;
+  const char *const *labels = g_labels(g, i);
+  if (labels) {
+    const uint32_t steps = (uint32_t)(g->face->params[i].max - g->face->params[i].min) + 1u;
+    for (uint32_t k = 0; k < steps; k++)
+      if (strcmp(labels[k], text) == 0) return *out = (double)g->face->params[i].min + (double)k, true;
+  }
   *out = strtod(text, &end);
   return end != text;
 }
@@ -523,6 +551,30 @@ static bool g_panel_get(const clap_plugin_t *p, uint32_t table, uint32_t index, 
 static const omx_clap_plugin_panel_description_t G_PANEL_EXT = {g_panel_fingerprint, g_panel_family, g_panel_count,
                                                                 g_panel_get};
 
+/* ---- org.openmixer.control-layout.draft/1: the panel cut down (include/omx_clap_rows.h) ----------- */
+
+static uint32_t g_layout_section_count(const clap_plugin_t *p) { return G_OF(p)->face->panel->section_count; }
+
+static uint32_t g_layout_control_count(const clap_plugin_t *p) { return G_OF(p)->face->panel->control_count; }
+
+static uint32_t g_layout_display_count(const clap_plugin_t *p) { return omx_layout_display_count(G_OF(p)->face->panel); }
+
+static bool g_layout_get_section(const clap_plugin_t *p, uint32_t index, omx_clap_control_layout_section_t *out) {
+  return omx_layout_get_section(G_OF(p)->face->panel, index, out);
+}
+
+static bool g_layout_get_control(const clap_plugin_t *p, uint32_t index, omx_clap_control_layout_control_t *out) {
+  return omx_layout_get_control(G_OF(p)->face->panel, index, out);
+}
+
+static bool g_layout_get_display(const clap_plugin_t *p, uint32_t index, omx_clap_control_layout_display_t *out) {
+  return omx_layout_get_display(G_OF(p)->face->panel, index, out);
+}
+
+static const omx_clap_plugin_control_layout_t G_LAYOUT_EXT = {g_layout_section_count, g_layout_control_count,
+                                                              g_layout_display_count, g_layout_get_section,
+                                                              g_layout_get_control, g_layout_get_display};
+
 /* ---- org.openmixer.param-contract/1: the declaration's contract, the bypass last --------------- */
 
 static uint32_t g_contract_version(const clap_plugin_t *p) { return G_OF(p)->face->contract_version; }
@@ -538,14 +590,7 @@ static bool g_contract_get(const clap_plugin_t *p, clap_id id, omx_clap_param_co
   if (!entry || (id >= count && !bypass_id)) return false;
   const struct omx_param_contract_row bypass = {OMX_CLAP_UNIT_NONE, OMX_CLAP_SCALE_STEPPED, 1.0};
   const struct omx_param_contract_row *r = bypass_id ? &bypass : &g->face->contract[id];
-  const char *s = bypass_id ? "bypass" : g->face->params[id].symbol;
-  uint32_t i = 0;
-  for (; s && s[i] && i + 1 < OMX_CLAP_PARAM_CONTRACT_SYMBOL_SIZE; ++i) entry->symbol[i] = s[i];
-  entry->symbol[i] = 0;
-  entry->param_id = id;
-  entry->unit = r->unit;
-  entry->scale = r->scale;
-  entry->step = r->step;
+  omx_contract_entry(entry, id, bypass_id ? "bypass" : g->face->params[id].symbol, r);
   return true;
 }
 
@@ -689,6 +734,7 @@ static const void *g_get_extension(const clap_plugin_t *p, const char *id) {
   if (strcmp(id, CLAP_EXT_PRESET_LOAD) == 0 || strcmp(id, CLAP_EXT_PRESET_LOAD_COMPAT) == 0) return &G_PRESET_LOAD_EXT;
   if (strcmp(id, OMX_CLAP_EXT_DECLARATION) == 0) return &G_DECL_EXT;
   if (strcmp(id, OMX_PANEL_DESCRIPTION_ID) == 0) return &G_PANEL_EXT;
+  if (strcmp(id, OMX_CLAP_EXT_CONTROL_LAYOUT) == 0) return &G_LAYOUT_EXT;
   if (strcmp(id, OMX_CLAP_EXT_PARAM_CONTRACT) == 0) return &G_CONTRACT_EXT;
   if (strcmp(id, CLAP_EXT_REMOTE_CONTROLS) == 0) return &G_PAGES_EXT;
   if (strcmp(id, CLAP_EXT_TRACK_INFO) == 0) return &G_TRACK_INFO_EXT;

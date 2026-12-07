@@ -1,0 +1,158 @@
+{
+  "$comment": "Each plugin's version and content at the last release (BUILDING.md, \"A plugin's own version\"): written by `make plugin-versions-record` at a release's own commit, read by `make plugin-versions`. The content is tools/plugin-versions.mjs contentOf.",
+  "release": "0.22.4",
+  "plugins": {
+    "omx-balancer": {
+      "version": "0.22.4",
+      "content": "efbba765aa855e6402c6a1b7af28bf3970f3c0355419763bc93cd729ec0ffffc"
+    },
+    "omx-chorus": {
+      "version": "0.22.4",
+      "content": "9e5101e29f4c8e46d72e66cc766491f6c2bc1faa6373312efc6b91aab2da87a0"
+    },
+    "omx-clipper": {
+      "version": "0.22.4",
+      "content": "8e6ed88a972e9f3e620a1a09affd1cba70b153d2894e8a156fd2fc5bcce56df0"
+    },
+    "omx-comp": {
+      "version": "0.22.4",
+      "content": "cfbe2e2d881ae7a0eaa68a22041d139ae967b9ceb31224b77c43c9b6b90173bd"
+    },
+    "omx-deesser": {
+      "version": "0.22.4",
+      "content": "c5f2793abd5c0dafe37a9a0e5d4cdc9e187c5eaaa2887859088d49203e221ffa"
+    },
+    "omx-delay": {
+      "version": "0.22.4",
+      "content": "3935eb896b3df9ea8044d79ef3993ff04a2fac0f6829ad0f85347b07296b2573"
+    },
+    "omx-doubler": {
+      "version": "0.22.4",
+      "content": "6672e3056bdc3a39d2bb1a088e49125b4de009d2550954f34606a26f0e7e28b1"
+    },
+    "omx-drive": {
+      "version": "0.22.4",
+      "content": "6b4f76f7954c83c4507aee409ebd2118f4c77dfb91e4e7d8af82af6c5647b68e"
+    },
+    "omx-ducker": {
+      "version": "0.22.4",
+      "content": "fbf00951d98c35c87c2bce1a09f7f004e4523e15b5d99190b3bd734041a74e61"
+    },
+    "omx-dyneq": {
+      "version": "0.22.4",
+      "content": "d84bbe23c9c9c58e39e5ac0e9c1dc06199092c5d52bde8ee9edba57f08ab0621"
+    },
+    "omx-eq16": {
+      "version": "0.22.4",
+      "content": "7c0d37e75910d57851f22a7fac791ce4c9258da102ac5ed5242e87420a2a802c"
+    },
+    "omx-eq32": {
+      "version": "0.22.4",
+      "content": "04ba7a9ae0fb210f0859efcbdf4e6fd81a64dfc60a3661258a2d902c5105b469"
+    },
+    "omx-eq8": {
+      "version": "0.22.4",
+      "content": "9b59f7504966caeb5c067e0a17f7092eeb437d3279f29844ab45857e2ecafc48"
+    },
+    "omx-flanger": {
+      "version": "0.22.4",
+      "content": "564d712de90c89affd07e0d0dd4b0bf889aeaec2a9919d34b0d7fcb0a6b533c3"
+    },
+    "omx-geq": {
+      "version": "0.22.4",
+      "content": "4d675e77e2ac87c1fcd113cae27fe709f70f1eab1dbceab7e07fb2fa30e60481"
+    },
+    "omx-glue": {
+      "version": "0.22.4",
+      "content": "41d943ba50b46f44c52a086a6a97a77ccf094ebfbda880e06468d791a95d122b"
+    },
+    "omx-keyed-gate": {
+      "version": "0.22.4",
+      "content": "347cf67bd25f20f5c3d328f10207b7fc61bac20552bdbcbe2d5770b0ae43acc9"
+    },
+    "omx-limiter": {
+      "version": "0.22.4",
+      "content": "f98263cb92b3f32d111830e5b80b104f3f9d4a271f331bf6383d7fed5af3c010"
+    },
+    "omx-loudlevel": {
+      "version": "0.22.4",
+      "content": "3a3220bfd6d326f29e39df4176f362bd764ef39b5bbafa9b2c5142e8908a61ba"
+    },
+    "omx-multiband": {
+      "version": "0.22.4",
+      "content": "3b3970a3608076c049639b5721f139e756b0f4509c796446d549b9012cd1bd9e"
+    },
+    "omx-phaser": {
+      "version": "0.22.4",
+      "content": "eb3f9e6be4732400a39c53b246c1b132918a1baf670762c596401c0f88d53586"
+    },
+    "omx-pitch": {
+      "version": "0.22.4",
+      "content": "0eef2304fe616bbbbfd80f2b87ec5b09662d7096b2a621c4edfb92c0d106575c"
+    },
+    "omx-plosive": {
+      "version": "0.22.4",
+      "content": "18a218433d8366b38d30acbb42d27cf6ea15834252d43b9481a1b87284b936c1"
+    },
+    "omx-reverb": {
+      "version": "0.22.4",
+      "content": "c8f20efb97c0f80a49c0f5582b1d9d415329b90ea47e8e9ab8efeb818a55d7da"
+    },
+    "omx-rotary": {
+      "version": "0.22.4",
+      "content": "19a8e8ca291852db79e55bf70dfdcf71007049b306d2299c546c0b74b4337db7"
+    },
+    "omx-spring": {
+      "version": "0.22.4",
+      "content": "52d5bcdad253e34eefdaf3f7e71e0bb90f536fcab0c5cb9e386e5af3354aa679"
+    },
+    "omx-strip": {
+      "version": "0.22.4",
+      "content": "f8a91df434993e84f34069bb3129a9c946993c8257e07d34611ca711c259152c"
+    },
+    "omx-suboct": {
+      "version": "0.22.4",
+      "content": "015c723c3dcc4d85bf71d05e3fdde7ad9523a5465f89855b090050a11711e831"
+    },
+    "omx-test-note-echo": {
+      "version": "0.22.4",
+      "content": "c01ed81925c3291e39571dcee2ba9d2e1f741c9b36937d4fc60f5fb01d4241a2"
+    },
+    "omx-test-pool-voice": {
+      "version": "0.22.4",
+      "content": "bf0a0bb20d12c53e67c6b92f910e2bc9167a75710cadeb29bfa8f60955137018"
+    },
+    "omx-test-sine-voice": {
+      "version": "0.22.4",
+      "content": "1e5c8a7dddf95f731245be3917c1af5f9813136a489e0038b60ea672b4742459"
+    },
+    "omx-test-transport-probe": {
+      "version": "0.22.4",
+      "content": "3f8e16ea79869bb4bcab08f3a105cf180a2f5e5fa86710c9fd8494dd2b8b3163"
+    },
+    "omx-tone": {
+      "version": "0.22.4",
+      "content": "af4711496b73fa8649cb6d9a282b598d0baaa3a0a3c6d78d5d5654272c32d38d"
+    },
+    "omx-transient": {
+      "version": "0.22.4",
+      "content": "d1e8049a91ec2000a3bf67444f0718ff7a8aa5daac85e55ecd37bdf6dd97a3e7"
+    },
+    "omx-tremolo": {
+      "version": "0.22.4",
+      "content": "16b36989b1f4ffdafb2dea8bb7826ffa59eb12f44d02e7f2a5964f8b3f1f16dc"
+    },
+    "omx-trim": {
+      "version": "0.22.4",
+      "content": "ad8fc25af79445699b1505227a5a43d4f91e153daf6d6f5f260abd14161f93ae"
+    },
+    "omx-upward": {
+      "version": "0.22.4",
+      "content": "b59d829603e46df7dfe2a18d408a4707dc44e1227351652382e415b9a15f2478"
+    },
+    "omx-width": {
+      "version": "0.22.4",
+      "content": "81e500de631e3e3531de4f5412d05d21a8329df1fa7a0d7058922374abacfa7d"
+    }
+  }
+}

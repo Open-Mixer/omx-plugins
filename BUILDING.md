@@ -118,6 +118,11 @@ Makefiles and CI to it, so a step cannot fall out of both. Together they run, in
    a control in its section and order, the roles and displays equal the declaration's panel, the
    fingerprint is the SHA-256 of what it serves, and every meter a display reads is one the face
    serves (a `clap.meters/1` meter of that id on CLAP, the meter's output port on LV2).
+   The CLAP face also serves the same panel cut down, `org.openmixer.control-layout.draft/1` (the shape OpenMixer
+   would propose to CLAP: sections, controls and the displays that read `clap.meters/1`; no family, roles,
+   placement defaults or fingerprint). `make control-layout` (`tools/test/control-layout-check.mjs`, part of
+   `make test`) reads every shipped face with `omx-clap-scan --json`, whose host rules leave none of it out, and
+   holds it equal to the panel description cut down.
 8. **CLAP extensions** (`tools/clap-ext-probe.c`, `tools/clap-ext-check.mjs`): the CLAP face's
    `org.openmixer.param-contract/1` (each parameter's symbol, unit, scale and step, version 1, the
    fingerprint of what it serves), its `clap.remote-controls` pages (each section's controls, eight
@@ -166,10 +171,87 @@ recipes/                  plugin.recipe.json, the templates tools/gen.mjs writes
 schema/                   plugin.decl.schema.json, the shape of a declaration
 ```
 
+## The same sources, the same bytes
+
+A plugin's qualification pin is the SHA-256 of the files a host loads, and a qualification record applies while they
+are unchanged, so a plugin nobody changed must keep its bytes. No build directory reaches a binary: every face and
+the library are compiled with `-ffile-prefix-map=<tree>=/usr/src/debug/omx-plugins` (`DEBUG_SRC`, in the Makefiles'
+own flags, which come after the distribution's `CFLAGS` and so win over a map of theirs, Debian's `fixfilepath` too). `make reproducible` builds every plugin twice, at two directories of different names and
+depths, and fails on any `.clap` or LV2 bundle file that differs (`tools/test/reproducible-check.sh`, with its
+`--self-test`: a random build id and the build path put back each go red); CI runs it with the RPM's flags. The RPM
+spec seeds no build id with the package's version-release, names no debuginfo file with it, writes no package note
+(`.note.package`, the NVR in every ELF) and runs no dwz multifile,
+which would tie every plugin's `.gnu_debuglink` CRC to every other plugin's debug info; `debian/rules` skips `dh_dwz`
+for the same reason.
+
+What still changes a plugin's bytes is its own version (below, never the package's), and a dependency header whose
+types change the debug info and so the build id and the `.gnu_debuglink` CRC even when the code is the same.
+**The debug sources.** The path every binary's debug info names its sources by is `/usr/src/debug/omx-plugins/`
+followed by the source's path in the tree: the distribution's place for debug sources, with the package's name and
+no version (owner, 2026-11-28), so two releases of an unchanged plugin name the same paths and are the same bytes.
+rpm's `find-debuginfo` rewrites and collects only sources under the build directory, and none is there, so the spec
+installs them itself: `make install-debug-sources DESTDIR=<root>` (`tools/install-debug-sources.sh`) reads, from every
+built plugin's and the test instruments' debug info, each source it names under `/usr/src/debug/omx-plugins/`, copies
+that file of the tree there, and fails, naming it, when a named source is not a file of the tree or no binary names
+one; `find-debuginfo` puts every file under `/usr/src/debug` into `omx-plugins-debugsource`. The Debian packages
+carry no debug sources (`dh_strip` makes the `-dbgsym` packages of the debug info alone), and their binaries name the
+same paths, from the same Makefiles.
+
+## A plugin's own version
+
+Each plugin has a version of its own, declared once, and an omx-plugins release leaves every plugin it did not change
+byte-identical: the same `.clap`, the same LV2 bundle, so the same pin and the same qualification records (owner,
+2026-11-28). The package's `VERSION` names the package and its archive only and reaches no plugin's bytes.
+
+**Where it is declared.** In the plugin's own contract, the word omx-contract's descriptor has for it: `plugin.version`
+of `plugins/<stem>/<stem>.descriptor.json`. A plugin whose descriptor is rendered from a whole declaration states it
+in that declaration: `version` of `plugins/<stem>/<stem>.decl.json` for a chain (omx-strip) and a test instrument, and
+the variant's own entry of the base's `variants.of[]` (`{ "stem": "omx-eq8", "count": "eq8", "version": ... }`) for a
+variant. `tools/gen.mjs` reads it there and writes it into both faces: the generated header's `<NAME>_VERSION` (the
+CLAP descriptor's `version`) and the LV2 plugin file's `lv2:minorVersion` and `lv2:microVersion`; every generated file
+that states a version states the plugin's (`make release-version`). The first version of every plugin is 0.22.4, the
+release they all shipped in when each got its own; a new plugin starts at 0.1.0 (the wizard drafts it).
+
+**When it rises.** When the plugin's CONTENT changes, and only then. The content is the SHA-256 of what the plugin's
+shipped files are made from:
+
+- every file its faces compile: each face's source and every header the compiler reads for it (each face's compile
+  line as `make -n -C plugins/<stem>` prints it, run again with `-M`: the compiler's own dependency list), the tree's
+  files (its own and the shared `lib/` and `include/`) and the installed headers of omx-dsp, omx-contract and omx-clap
+  (those under `omxdsp/`, `omxcontract/` and `omx-clap-host/` of the include directory); these carry its sources,
+  its contract (the generated header, from the descriptor and the kernel's linked values) and its DSP inputs;
+- every file of its LV2 bundle's text (`generated/<stem>.lv2/`);
+
+each file as one line `<name> <sha256 of its bytes>`, sorted by name (bytewise), the name of a tree file its path from
+the tree's root and of an installed header its path under the package's include directory (`omxdsp/fx/...`), so the
+same headers installed anywhere give the same content; and in each file the plugin's own version masked (the
+`<NAME>_VERSION` define, the two LV2 version lines), so the version is not its own content. A system header (libc,
+CLAP's, LV2's) is no content. Its tests, its declaration's prose that reaches no generated file, and the Makefile are
+not content either. What this content does not see is named: a compiler flag (the Makefile, `CFLAGS`), the compiler,
+and the code omx-dsp's static archive links in behind an unchanged header; `make reproducible` holds the first two to
+one tree and one toolchain, and the pin of the release's built plugins (plugin-hostd's, over the loaded segments) is
+where the third shows.
+
+**The record and the check.** `tools/plugin-versions.json` holds, for every plugin, the version and the content it had
+at the last release (`release`: the package version it was recorded at). `make plugin-versions`, one of `make test`'s
+checks, reads each plugin's declared version and its content now and is red, naming the plugin, for:
+
+- `content-without-version`: the content differs from the record and the version is the recorded one;
+- `version-without-content`: the version is above the record and the content is the recorded one;
+- `version-went-down`: the version is below the record;
+
+a plugin not in the record (a new one) has no rule until it is recorded. Its `--self-test` sabotages a copy of the tree
+(one plugin's source changed, its version raised alone, lowered) and expects each red. It cannot measure without the
+compiler and the three packages installed, and then exits 2, which is never a pass. A release writes the record at
+the release's own commit (`make plugin-versions-record`, which refuses a tree `make plugin-versions` is red on), so
+the next development compares with what that release shipped. Several commits may change a plugin between two
+releases under one raised version: the record is the release's, not the commit's.
+
 ## Changing a plugin
 
 Edit the declaration, run `make -C plugins/<name> gen`, commit the declaration and `generated/`
-together. Parameter order is append-only: hosts save sessions by parameter id. DSP changes go to
+together. A change that moves the plugin's content raises its own version, once per release (`make plugin-versions`
+says so). Parameter order is append-only: hosts save sessions by parameter id. DSP changes go to
 omx-dsp, never here.
 
 ## Adding a plugin
@@ -188,7 +270,9 @@ REFERENCE into the kernel's file in omx-contract (`"ref"`, `"field"`); no number
 declaration. The release read is the installed one, through its JSON render (`omx-contract.json` in
 `pkg-config --variable=datadir omx-contract`), and its version must lie in the spec's range;
 `$OMX_CONTRACT_DIR`, a directory holding an `omx-contract.json`, stands in for it (the perturbation
-proofs point it at a moved copy). The kernel must
+proofs point it at a moved copy); `$OMX_CONTRACT_KIND_VECTORS` names a checkout's `clap-kind-vectors.json` (the rule a
+describing host reads a CLAP parameter's kind by, shipped from omx-contract 3.19.0) for `tools/clap-params-check.mjs`
+when the installed one lacks it. The kernel must
 have its instance face in omx-dsp (`<omxdsp/fx/omx_<kernel>_instance.h>`): each parameter binds to
 the `resolve()` argument named after its contract control, and `"binding": "instance"` makes
 `tools/gen.mjs` write the binding, the kernel-identity test, both faces and the Makefile. A kernel
@@ -223,18 +307,25 @@ metapackage that requires both, `omx-plugins-devel` (the headers, `libomxplugins
 `omxplugins.pc`), `omx-plugins-contract` (noarch; each plugin's descriptor, the param-contract units
 and the manifest in omx-contract's contract directory, which a host and the console read at run time; `omx-plugins` and
 `omx-plugins-devel` require it at their own version) and `omx-plugins-test` (the test instruments, in `/usr/libexec/omx-plugins/test`,
-outside every CLAP search path, for host tests and for measuring them on a console), and runs `make test` in `%check`; `debian/` builds the same packages for bookworm
-and trixie (`omx-plugins-dev`, with the archive in the multiarch directory, and `omx-plugins-contract`,
+outside every CLAP search path, for host tests and for measuring them on a console), and runs `make test` in `%check`; `debian/` builds the same packages for Debian
+trixie (`omx-plugins-dev`, with the archive in the multiarch directory, and `omx-plugins-contract`,
 `Architecture: all`) and runs `make test`
 unless `nocheck` is set. The version lives in three places that CI keeps equal: the top-level
 `Makefile` (`make version`), the spec's `Version:` and the top of `debian/changelog`.
 
-A `v<version>` tag runs `.github/workflows/release.yml`: RPMs for Fedora 44 (x86_64, aarch64)
-and DEBs for bookworm and trixie (amd64, arm64), signed and published into the OpenMixer package
+A `v<version>` tag runs `.github/workflows/release.yml`: RPMs for Fedora 45 (x86_64, aarch64)
+and DEBs for Debian trixie (amd64, arm64), signed and published into the OpenMixer package
 channel and attached to the GitHub release. Beside them goes
 `omx-plugins-zynthian-<version>-arm64.tar.gz`: the files of the trixie arm64 `omx-plugins-lv2` and
 `omx-plugins-clap` packages, repacked by `tools/zynthian-bundle.sh` as `lv2/` and `clap/` directories for
 a Zynthian's plugin directories, after checking every ELF (architecture, glibc no newer than trixie's
 2.41, no library a bare trixie lacks, `clap_entry` in every CLAP) and running every LV2 plugin
-through `lv2bench` on arm64. Pull requests run the same workflow as a dry run that signs and publishes
-nothing; there the tarball is packed and checked from the amd64 build.
+through `lv2bench` on arm64. Publishing is by tagging only: pull requests and a `workflow_dispatch` run the same
+workflow as a dry run that signs and publishes nothing, the qualification and Zynthian artifacts included; there the
+tarball is packed and checked from the amd64 build.
+
+`make install-contract` stamps each descriptor it installs with `integrity { version, commit }`: the plugin's own
+version (its `plugin.version`, never the package's) and the source commit of the build (`SOURCE_COMMIT`, the commit the RPM's tarball or the deb's checkout was made from,
+else the tree's HEAD; none refuses the install, `tools/stamp-integrity.mjs`). `tools/integrity-check.sh` reads the
+installed `<contractdir>/omx-plugins/plugins/` and refuses a descriptor that is unstamped, whose version is not its
+plugin's, or that carries another commit; the package build runs it on every shipped descriptor.

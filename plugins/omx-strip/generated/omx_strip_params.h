@@ -215,7 +215,12 @@ enum {
   OMX_STRIP_PARAM_EQ32_GAIN = 189,
   OMX_STRIP_PARAM_EQ32_Q = 190,
   OMX_STRIP_PARAM_EQ32_ON = 191,
-  OMX_STRIP_PARAM_COUNT = 192
+  OMX_STRIP_PARAM_TRIM_POSITION = 192,
+  OMX_STRIP_PARAM_FILTER_POSITION = 193,
+  OMX_STRIP_PARAM_GATE_POSITION = 194,
+  OMX_STRIP_PARAM_EQ_POSITION = 195,
+  OMX_STRIP_PARAM_COMP_POSITION = 196,
+  OMX_STRIP_PARAM_COUNT = 197
 };
 
 static const omx_plugin_param OMX_STRIP_PARAMS[OMX_STRIP_PARAM_COUNT] = {
@@ -239,22 +244,22 @@ static const omx_plugin_param OMX_STRIP_PARAMS[OMX_STRIP_PARAM_COUNT] = {
   { "gateHold", "Gate Hold", "ms", 0.0f, 2000.0f, 10.0f, OMX_PLUGIN_PARAM_INTEGER },
   { "gateHysteresis", "Gate Hysteresis", "dB", 0.0f, 24.0f, 3.0f, 0u },
   { "eqOn", "EQ", "", 0.0f, 1.0f, 1.0f, OMX_PLUGIN_PARAM_TOGGLE },
-  { "eq1Type", "EQ 1 Type", "", 0.0f, 5.0f, 1.0f, OMX_PLUGIN_PARAM_INTEGER },
+  { "eq1Type", "EQ 1 Type", "", 0.0f, 5.0f, 1.0f, OMX_PLUGIN_PARAM_INTEGER | OMX_PLUGIN_PARAM_CHOICE },
   { "eq1Freq", "EQ 1 Freq", "Hz", 20.0f, 20000.0f, 100.0f, OMX_PLUGIN_PARAM_INTEGER },
   { "eq1Gain", "EQ 1 Gain", "dB", -15.0f, 15.0f, 0.0f, 0u },
   { "eq1Q", "EQ 1 Q", "", 0.3f, 116.0f, 1.0f, 0u },
   { "eq1On", "EQ 1", "", 0.0f, 1.0f, 0.0f, OMX_PLUGIN_PARAM_TOGGLE },
-  { "eq2Type", "EQ 2 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER },
+  { "eq2Type", "EQ 2 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER | OMX_PLUGIN_PARAM_CHOICE },
   { "eq2Freq", "EQ 2 Freq", "Hz", 20.0f, 20000.0f, 400.0f, OMX_PLUGIN_PARAM_INTEGER },
   { "eq2Gain", "EQ 2 Gain", "dB", -15.0f, 15.0f, 0.0f, 0u },
   { "eq2Q", "EQ 2 Q", "", 0.3f, 116.0f, 1.0f, 0u },
   { "eq2On", "EQ 2", "", 0.0f, 1.0f, 0.0f, OMX_PLUGIN_PARAM_TOGGLE },
-  { "eq3Type", "EQ 3 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER },
+  { "eq3Type", "EQ 3 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER | OMX_PLUGIN_PARAM_CHOICE },
   { "eq3Freq", "EQ 3 Freq", "Hz", 20.0f, 20000.0f, 2000.0f, OMX_PLUGIN_PARAM_INTEGER },
   { "eq3Gain", "EQ 3 Gain", "dB", -15.0f, 15.0f, 0.0f, 0u },
   { "eq3Q", "EQ 3 Q", "", 0.3f, 116.0f, 1.0f, 0u },
   { "eq3On", "EQ 3", "", 0.0f, 1.0f, 0.0f, OMX_PLUGIN_PARAM_TOGGLE },
-  { "eq4Type", "EQ 4 Type", "", 0.0f, 5.0f, 2.0f, OMX_PLUGIN_PARAM_INTEGER },
+  { "eq4Type", "EQ 4 Type", "", 0.0f, 5.0f, 2.0f, OMX_PLUGIN_PARAM_INTEGER | OMX_PLUGIN_PARAM_CHOICE },
   { "eq4Freq", "EQ 4 Freq", "Hz", 20.0f, 20000.0f, 8000.0f, OMX_PLUGIN_PARAM_INTEGER },
   { "eq4Gain", "EQ 4 Gain", "dB", -15.0f, 15.0f, 0.0f, 0u },
   { "eq4Q", "EQ 4 Q", "", 0.3f, 116.0f, 1.0f, 0u },
@@ -266,151 +271,156 @@ static const omx_plugin_param OMX_STRIP_PARAMS[OMX_STRIP_PARAM_COUNT] = {
   { "compAttack", "Comp Attack", "ms", 0.1f, 100.0f, 5.0f, 0u },
   { "compRelease", "Comp Release", "ms", 5.0f, 3000.0f, 200.0f, 0u },
   { "compMakeup", "Comp Makeup", "dB", 0.0f, 24.0f, 0.0f, 0u },
-  { "compKind", "Comp Kind", "", 0.0f, 1.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER },
+  { "compKind", "Comp Kind", "", 0.0f, 1.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER | OMX_PLUGIN_PARAM_CHOICE },
   { "compMix", "Comp Mix", "%", 0.0f, 100.0f, 100.0f, OMX_PLUGIN_PARAM_INTEGER },
-  { "compDetectorOversampling", "Comp Detector Oversampling", "", 0.0f, 2.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER },
-  { "order", "Order", "", 0.0f, 119.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER },
+  { "compDetectorOversampling", "Comp Detector Oversampling", "", 0.0f, 2.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER | OMX_PLUGIN_PARAM_CHOICE },
+  { "order", "Order", "", 0.0f, 119.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER | OMX_PLUGIN_PARAM_UNUSED },
   { "eqBands", "EQ Bands", "", 1.0f, 32.0f, 4.0f, OMX_PLUGIN_PARAM_INTEGER },
-  { "eq5Type", "EQ 5 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER },
+  { "eq5Type", "EQ 5 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER | OMX_PLUGIN_PARAM_CHOICE },
   { "eq5Freq", "EQ 5 Freq", "Hz", 20.0f, 20000.0f, 50.0f, OMX_PLUGIN_PARAM_INTEGER },
   { "eq5Gain", "EQ 5 Gain", "dB", -15.0f, 15.0f, 0.0f, 0u },
   { "eq5Q", "EQ 5 Q", "", 0.3f, 116.0f, 1.0f, 0u },
   { "eq5On", "EQ 5", "", 0.0f, 1.0f, 0.0f, OMX_PLUGIN_PARAM_TOGGLE },
-  { "eq6Type", "EQ 6 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER },
+  { "eq6Type", "EQ 6 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER | OMX_PLUGIN_PARAM_CHOICE },
   { "eq6Freq", "EQ 6 Freq", "Hz", 20.0f, 20000.0f, 63.0f, OMX_PLUGIN_PARAM_INTEGER },
   { "eq6Gain", "EQ 6 Gain", "dB", -15.0f, 15.0f, 0.0f, 0u },
   { "eq6Q", "EQ 6 Q", "", 0.3f, 116.0f, 1.0f, 0u },
   { "eq6On", "EQ 6", "", 0.0f, 1.0f, 0.0f, OMX_PLUGIN_PARAM_TOGGLE },
-  { "eq7Type", "EQ 7 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER },
+  { "eq7Type", "EQ 7 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER | OMX_PLUGIN_PARAM_CHOICE },
   { "eq7Freq", "EQ 7 Freq", "Hz", 20.0f, 20000.0f, 80.0f, OMX_PLUGIN_PARAM_INTEGER },
   { "eq7Gain", "EQ 7 Gain", "dB", -15.0f, 15.0f, 0.0f, 0u },
   { "eq7Q", "EQ 7 Q", "", 0.3f, 116.0f, 1.0f, 0u },
   { "eq7On", "EQ 7", "", 0.0f, 1.0f, 0.0f, OMX_PLUGIN_PARAM_TOGGLE },
-  { "eq8Type", "EQ 8 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER },
+  { "eq8Type", "EQ 8 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER | OMX_PLUGIN_PARAM_CHOICE },
   { "eq8Freq", "EQ 8 Freq", "Hz", 20.0f, 20000.0f, 100.0f, OMX_PLUGIN_PARAM_INTEGER },
   { "eq8Gain", "EQ 8 Gain", "dB", -15.0f, 15.0f, 0.0f, 0u },
   { "eq8Q", "EQ 8 Q", "", 0.3f, 116.0f, 1.0f, 0u },
   { "eq8On", "EQ 8", "", 0.0f, 1.0f, 0.0f, OMX_PLUGIN_PARAM_TOGGLE },
-  { "eq9Type", "EQ 9 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER },
+  { "eq9Type", "EQ 9 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER | OMX_PLUGIN_PARAM_CHOICE },
   { "eq9Freq", "EQ 9 Freq", "Hz", 20.0f, 20000.0f, 125.0f, OMX_PLUGIN_PARAM_INTEGER },
   { "eq9Gain", "EQ 9 Gain", "dB", -15.0f, 15.0f, 0.0f, 0u },
   { "eq9Q", "EQ 9 Q", "", 0.3f, 116.0f, 1.0f, 0u },
   { "eq9On", "EQ 9", "", 0.0f, 1.0f, 0.0f, OMX_PLUGIN_PARAM_TOGGLE },
-  { "eq10Type", "EQ 10 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER },
+  { "eq10Type", "EQ 10 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER | OMX_PLUGIN_PARAM_CHOICE },
   { "eq10Freq", "EQ 10 Freq", "Hz", 20.0f, 20000.0f, 160.0f, OMX_PLUGIN_PARAM_INTEGER },
   { "eq10Gain", "EQ 10 Gain", "dB", -15.0f, 15.0f, 0.0f, 0u },
   { "eq10Q", "EQ 10 Q", "", 0.3f, 116.0f, 1.0f, 0u },
   { "eq10On", "EQ 10", "", 0.0f, 1.0f, 0.0f, OMX_PLUGIN_PARAM_TOGGLE },
-  { "eq11Type", "EQ 11 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER },
+  { "eq11Type", "EQ 11 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER | OMX_PLUGIN_PARAM_CHOICE },
   { "eq11Freq", "EQ 11 Freq", "Hz", 20.0f, 20000.0f, 200.0f, OMX_PLUGIN_PARAM_INTEGER },
   { "eq11Gain", "EQ 11 Gain", "dB", -15.0f, 15.0f, 0.0f, 0u },
   { "eq11Q", "EQ 11 Q", "", 0.3f, 116.0f, 1.0f, 0u },
   { "eq11On", "EQ 11", "", 0.0f, 1.0f, 0.0f, OMX_PLUGIN_PARAM_TOGGLE },
-  { "eq12Type", "EQ 12 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER },
+  { "eq12Type", "EQ 12 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER | OMX_PLUGIN_PARAM_CHOICE },
   { "eq12Freq", "EQ 12 Freq", "Hz", 20.0f, 20000.0f, 250.0f, OMX_PLUGIN_PARAM_INTEGER },
   { "eq12Gain", "EQ 12 Gain", "dB", -15.0f, 15.0f, 0.0f, 0u },
   { "eq12Q", "EQ 12 Q", "", 0.3f, 116.0f, 1.0f, 0u },
   { "eq12On", "EQ 12", "", 0.0f, 1.0f, 0.0f, OMX_PLUGIN_PARAM_TOGGLE },
-  { "eq13Type", "EQ 13 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER },
+  { "eq13Type", "EQ 13 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER | OMX_PLUGIN_PARAM_CHOICE },
   { "eq13Freq", "EQ 13 Freq", "Hz", 20.0f, 20000.0f, 315.0f, OMX_PLUGIN_PARAM_INTEGER },
   { "eq13Gain", "EQ 13 Gain", "dB", -15.0f, 15.0f, 0.0f, 0u },
   { "eq13Q", "EQ 13 Q", "", 0.3f, 116.0f, 1.0f, 0u },
   { "eq13On", "EQ 13", "", 0.0f, 1.0f, 0.0f, OMX_PLUGIN_PARAM_TOGGLE },
-  { "eq14Type", "EQ 14 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER },
+  { "eq14Type", "EQ 14 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER | OMX_PLUGIN_PARAM_CHOICE },
   { "eq14Freq", "EQ 14 Freq", "Hz", 20.0f, 20000.0f, 355.0f, OMX_PLUGIN_PARAM_INTEGER },
   { "eq14Gain", "EQ 14 Gain", "dB", -15.0f, 15.0f, 0.0f, 0u },
   { "eq14Q", "EQ 14 Q", "", 0.3f, 116.0f, 1.0f, 0u },
   { "eq14On", "EQ 14", "", 0.0f, 1.0f, 0.0f, OMX_PLUGIN_PARAM_TOGGLE },
-  { "eq15Type", "EQ 15 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER },
+  { "eq15Type", "EQ 15 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER | OMX_PLUGIN_PARAM_CHOICE },
   { "eq15Freq", "EQ 15 Freq", "Hz", 20.0f, 20000.0f, 450.0f, OMX_PLUGIN_PARAM_INTEGER },
   { "eq15Gain", "EQ 15 Gain", "dB", -15.0f, 15.0f, 0.0f, 0u },
   { "eq15Q", "EQ 15 Q", "", 0.3f, 116.0f, 1.0f, 0u },
   { "eq15On", "EQ 15", "", 0.0f, 1.0f, 0.0f, OMX_PLUGIN_PARAM_TOGGLE },
-  { "eq16Type", "EQ 16 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER },
+  { "eq16Type", "EQ 16 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER | OMX_PLUGIN_PARAM_CHOICE },
   { "eq16Freq", "EQ 16 Freq", "Hz", 20.0f, 20000.0f, 560.0f, OMX_PLUGIN_PARAM_INTEGER },
   { "eq16Gain", "EQ 16 Gain", "dB", -15.0f, 15.0f, 0.0f, 0u },
   { "eq16Q", "EQ 16 Q", "", 0.3f, 116.0f, 1.0f, 0u },
   { "eq16On", "EQ 16", "", 0.0f, 1.0f, 0.0f, OMX_PLUGIN_PARAM_TOGGLE },
-  { "eq17Type", "EQ 17 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER },
+  { "eq17Type", "EQ 17 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER | OMX_PLUGIN_PARAM_CHOICE },
   { "eq17Freq", "EQ 17 Freq", "Hz", 20.0f, 20000.0f, 710.0f, OMX_PLUGIN_PARAM_INTEGER },
   { "eq17Gain", "EQ 17 Gain", "dB", -15.0f, 15.0f, 0.0f, 0u },
   { "eq17Q", "EQ 17 Q", "", 0.3f, 116.0f, 1.0f, 0u },
   { "eq17On", "EQ 17", "", 0.0f, 1.0f, 0.0f, OMX_PLUGIN_PARAM_TOGGLE },
-  { "eq18Type", "EQ 18 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER },
+  { "eq18Type", "EQ 18 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER | OMX_PLUGIN_PARAM_CHOICE },
   { "eq18Freq", "EQ 18 Freq", "Hz", 20.0f, 20000.0f, 900.0f, OMX_PLUGIN_PARAM_INTEGER },
   { "eq18Gain", "EQ 18 Gain", "dB", -15.0f, 15.0f, 0.0f, 0u },
   { "eq18Q", "EQ 18 Q", "", 0.3f, 116.0f, 1.0f, 0u },
   { "eq18On", "EQ 18", "", 0.0f, 1.0f, 0.0f, OMX_PLUGIN_PARAM_TOGGLE },
-  { "eq19Type", "EQ 19 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER },
+  { "eq19Type", "EQ 19 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER | OMX_PLUGIN_PARAM_CHOICE },
   { "eq19Freq", "EQ 19 Freq", "Hz", 20.0f, 20000.0f, 1120.0f, OMX_PLUGIN_PARAM_INTEGER },
   { "eq19Gain", "EQ 19 Gain", "dB", -15.0f, 15.0f, 0.0f, 0u },
   { "eq19Q", "EQ 19 Q", "", 0.3f, 116.0f, 1.0f, 0u },
   { "eq19On", "EQ 19", "", 0.0f, 1.0f, 0.0f, OMX_PLUGIN_PARAM_TOGGLE },
-  { "eq20Type", "EQ 20 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER },
+  { "eq20Type", "EQ 20 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER | OMX_PLUGIN_PARAM_CHOICE },
   { "eq20Freq", "EQ 20 Freq", "Hz", 20.0f, 20000.0f, 1400.0f, OMX_PLUGIN_PARAM_INTEGER },
   { "eq20Gain", "EQ 20 Gain", "dB", -15.0f, 15.0f, 0.0f, 0u },
   { "eq20Q", "EQ 20 Q", "", 0.3f, 116.0f, 1.0f, 0u },
   { "eq20On", "EQ 20", "", 0.0f, 1.0f, 0.0f, OMX_PLUGIN_PARAM_TOGGLE },
-  { "eq21Type", "EQ 21 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER },
+  { "eq21Type", "EQ 21 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER | OMX_PLUGIN_PARAM_CHOICE },
   { "eq21Freq", "EQ 21 Freq", "Hz", 20.0f, 20000.0f, 1600.0f, OMX_PLUGIN_PARAM_INTEGER },
   { "eq21Gain", "EQ 21 Gain", "dB", -15.0f, 15.0f, 0.0f, 0u },
   { "eq21Q", "EQ 21 Q", "", 0.3f, 116.0f, 1.0f, 0u },
   { "eq21On", "EQ 21", "", 0.0f, 1.0f, 0.0f, OMX_PLUGIN_PARAM_TOGGLE },
-  { "eq22Type", "EQ 22 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER },
+  { "eq22Type", "EQ 22 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER | OMX_PLUGIN_PARAM_CHOICE },
   { "eq22Freq", "EQ 22 Freq", "Hz", 20.0f, 20000.0f, 2000.0f, OMX_PLUGIN_PARAM_INTEGER },
   { "eq22Gain", "EQ 22 Gain", "dB", -15.0f, 15.0f, 0.0f, 0u },
   { "eq22Q", "EQ 22 Q", "", 0.3f, 116.0f, 1.0f, 0u },
   { "eq22On", "EQ 22", "", 0.0f, 1.0f, 0.0f, OMX_PLUGIN_PARAM_TOGGLE },
-  { "eq23Type", "EQ 23 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER },
+  { "eq23Type", "EQ 23 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER | OMX_PLUGIN_PARAM_CHOICE },
   { "eq23Freq", "EQ 23 Freq", "Hz", 20.0f, 20000.0f, 2500.0f, OMX_PLUGIN_PARAM_INTEGER },
   { "eq23Gain", "EQ 23 Gain", "dB", -15.0f, 15.0f, 0.0f, 0u },
   { "eq23Q", "EQ 23 Q", "", 0.3f, 116.0f, 1.0f, 0u },
   { "eq23On", "EQ 23", "", 0.0f, 1.0f, 0.0f, OMX_PLUGIN_PARAM_TOGGLE },
-  { "eq24Type", "EQ 24 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER },
+  { "eq24Type", "EQ 24 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER | OMX_PLUGIN_PARAM_CHOICE },
   { "eq24Freq", "EQ 24 Freq", "Hz", 20.0f, 20000.0f, 3150.0f, OMX_PLUGIN_PARAM_INTEGER },
   { "eq24Gain", "EQ 24 Gain", "dB", -15.0f, 15.0f, 0.0f, 0u },
   { "eq24Q", "EQ 24 Q", "", 0.3f, 116.0f, 1.0f, 0u },
   { "eq24On", "EQ 24", "", 0.0f, 1.0f, 0.0f, OMX_PLUGIN_PARAM_TOGGLE },
-  { "eq25Type", "EQ 25 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER },
+  { "eq25Type", "EQ 25 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER | OMX_PLUGIN_PARAM_CHOICE },
   { "eq25Freq", "EQ 25 Freq", "Hz", 20.0f, 20000.0f, 4000.0f, OMX_PLUGIN_PARAM_INTEGER },
   { "eq25Gain", "EQ 25 Gain", "dB", -15.0f, 15.0f, 0.0f, 0u },
   { "eq25Q", "EQ 25 Q", "", 0.3f, 116.0f, 1.0f, 0u },
   { "eq25On", "EQ 25", "", 0.0f, 1.0f, 0.0f, OMX_PLUGIN_PARAM_TOGGLE },
-  { "eq26Type", "EQ 26 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER },
+  { "eq26Type", "EQ 26 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER | OMX_PLUGIN_PARAM_CHOICE },
   { "eq26Freq", "EQ 26 Freq", "Hz", 20.0f, 20000.0f, 5000.0f, OMX_PLUGIN_PARAM_INTEGER },
   { "eq26Gain", "EQ 26 Gain", "dB", -15.0f, 15.0f, 0.0f, 0u },
   { "eq26Q", "EQ 26 Q", "", 0.3f, 116.0f, 1.0f, 0u },
   { "eq26On", "EQ 26", "", 0.0f, 1.0f, 0.0f, OMX_PLUGIN_PARAM_TOGGLE },
-  { "eq27Type", "EQ 27 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER },
+  { "eq27Type", "EQ 27 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER | OMX_PLUGIN_PARAM_CHOICE },
   { "eq27Freq", "EQ 27 Freq", "Hz", 20.0f, 20000.0f, 6300.0f, OMX_PLUGIN_PARAM_INTEGER },
   { "eq27Gain", "EQ 27 Gain", "dB", -15.0f, 15.0f, 0.0f, 0u },
   { "eq27Q", "EQ 27 Q", "", 0.3f, 116.0f, 1.0f, 0u },
   { "eq27On", "EQ 27", "", 0.0f, 1.0f, 0.0f, OMX_PLUGIN_PARAM_TOGGLE },
-  { "eq28Type", "EQ 28 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER },
+  { "eq28Type", "EQ 28 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER | OMX_PLUGIN_PARAM_CHOICE },
   { "eq28Freq", "EQ 28 Freq", "Hz", 20.0f, 20000.0f, 8000.0f, OMX_PLUGIN_PARAM_INTEGER },
   { "eq28Gain", "EQ 28 Gain", "dB", -15.0f, 15.0f, 0.0f, 0u },
   { "eq28Q", "EQ 28 Q", "", 0.3f, 116.0f, 1.0f, 0u },
   { "eq28On", "EQ 28", "", 0.0f, 1.0f, 0.0f, OMX_PLUGIN_PARAM_TOGGLE },
-  { "eq29Type", "EQ 29 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER },
+  { "eq29Type", "EQ 29 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER | OMX_PLUGIN_PARAM_CHOICE },
   { "eq29Freq", "EQ 29 Freq", "Hz", 20.0f, 20000.0f, 9000.0f, OMX_PLUGIN_PARAM_INTEGER },
   { "eq29Gain", "EQ 29 Gain", "dB", -15.0f, 15.0f, 0.0f, 0u },
   { "eq29Q", "EQ 29 Q", "", 0.3f, 116.0f, 1.0f, 0u },
   { "eq29On", "EQ 29", "", 0.0f, 1.0f, 0.0f, OMX_PLUGIN_PARAM_TOGGLE },
-  { "eq30Type", "EQ 30 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER },
+  { "eq30Type", "EQ 30 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER | OMX_PLUGIN_PARAM_CHOICE },
   { "eq30Freq", "EQ 30 Freq", "Hz", 20.0f, 20000.0f, 11200.0f, OMX_PLUGIN_PARAM_INTEGER },
   { "eq30Gain", "EQ 30 Gain", "dB", -15.0f, 15.0f, 0.0f, 0u },
   { "eq30Q", "EQ 30 Q", "", 0.3f, 116.0f, 1.0f, 0u },
   { "eq30On", "EQ 30", "", 0.0f, 1.0f, 0.0f, OMX_PLUGIN_PARAM_TOGGLE },
-  { "eq31Type", "EQ 31 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER },
+  { "eq31Type", "EQ 31 Type", "", 0.0f, 5.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER | OMX_PLUGIN_PARAM_CHOICE },
   { "eq31Freq", "EQ 31 Freq", "Hz", 20.0f, 20000.0f, 14000.0f, OMX_PLUGIN_PARAM_INTEGER },
   { "eq31Gain", "EQ 31 Gain", "dB", -15.0f, 15.0f, 0.0f, 0u },
   { "eq31Q", "EQ 31 Q", "", 0.3f, 116.0f, 1.0f, 0u },
   { "eq31On", "EQ 31", "", 0.0f, 1.0f, 0.0f, OMX_PLUGIN_PARAM_TOGGLE },
-  { "eq32Type", "EQ 32 Type", "", 0.0f, 5.0f, 2.0f, OMX_PLUGIN_PARAM_INTEGER },
+  { "eq32Type", "EQ 32 Type", "", 0.0f, 5.0f, 2.0f, OMX_PLUGIN_PARAM_INTEGER | OMX_PLUGIN_PARAM_CHOICE },
   { "eq32Freq", "EQ 32 Freq", "Hz", 20.0f, 20000.0f, 18000.0f, OMX_PLUGIN_PARAM_INTEGER },
   { "eq32Gain", "EQ 32 Gain", "dB", -15.0f, 15.0f, 0.0f, 0u },
   { "eq32Q", "EQ 32 Q", "", 0.3f, 116.0f, 1.0f, 0u },
   { "eq32On", "EQ 32", "", 0.0f, 1.0f, 0.0f, OMX_PLUGIN_PARAM_TOGGLE },
+  { "trimPosition", "Input Position", "", 0.0f, 4.0f, 0.0f, OMX_PLUGIN_PARAM_INTEGER },
+  { "filterPosition", "Filters Position", "", 0.0f, 4.0f, 1.0f, OMX_PLUGIN_PARAM_INTEGER },
+  { "gatePosition", "Gate Position", "", 0.0f, 4.0f, 2.0f, OMX_PLUGIN_PARAM_INTEGER },
+  { "eqPosition", "EQ Position", "", 0.0f, 4.0f, 3.0f, OMX_PLUGIN_PARAM_INTEGER },
+  { "compPosition", "Comp Position", "", 0.0f, 4.0f, 4.0f, OMX_PLUGIN_PARAM_INTEGER },
 };
 
 /* Each parameter's CLAP module (clap_param_info.module): its descriptor control's group as a module path, "" for a
@@ -466,7 +476,7 @@ static const char *const OMX_STRIP_PARAM_MODULES[OMX_STRIP_PARAM_COUNT] = {
   "Comp",
   "Comp",
   "Comp",
-  "Order",
+  "",
   "EQ",
   "EQ/EQ 5",
   "EQ/EQ 5",
@@ -608,6 +618,247 @@ static const char *const OMX_STRIP_PARAM_MODULES[OMX_STRIP_PARAM_COUNT] = {
   "EQ/EQ 32",
   "EQ/EQ 32",
   "EQ/EQ 32",
+  "Order",
+  "Order",
+  "Order",
+  "Order",
+  "Order",
+};
+
+/* Each parameter's value texts, one per whole step from its min: a choice's labels (OMX_PLUGIN_PARAM_CHOICE), what the
+ * CLAP face answers to value_to_text and the LV2 face lists as scale points; NULL for a travel and a toggle. */
+static const char *const OMX_STRIP_PARAM_EQ1_TYPE_LABELS[] = { "Bell", "Low Shelf", "High Shelf", "Notch", "All-pass 1st", "All-pass 2nd" };
+static const char *const OMX_STRIP_PARAM_EQ2_TYPE_LABELS[] = { "Bell", "Low Shelf", "High Shelf", "Notch", "All-pass 1st", "All-pass 2nd" };
+static const char *const OMX_STRIP_PARAM_EQ3_TYPE_LABELS[] = { "Bell", "Low Shelf", "High Shelf", "Notch", "All-pass 1st", "All-pass 2nd" };
+static const char *const OMX_STRIP_PARAM_EQ4_TYPE_LABELS[] = { "Bell", "Low Shelf", "High Shelf", "Notch", "All-pass 1st", "All-pass 2nd" };
+static const char *const OMX_STRIP_PARAM_COMP_KIND_LABELS[] = { "Compressor", "Limiter" };
+static const char *const OMX_STRIP_PARAM_COMP_DETECTOR_OVERSAMPLING_LABELS[] = { "Auto", "Off", "4x" };
+static const char *const OMX_STRIP_PARAM_EQ5_TYPE_LABELS[] = { "Bell", "Low Shelf", "High Shelf", "Notch", "All-pass 1st", "All-pass 2nd" };
+static const char *const OMX_STRIP_PARAM_EQ6_TYPE_LABELS[] = { "Bell", "Low Shelf", "High Shelf", "Notch", "All-pass 1st", "All-pass 2nd" };
+static const char *const OMX_STRIP_PARAM_EQ7_TYPE_LABELS[] = { "Bell", "Low Shelf", "High Shelf", "Notch", "All-pass 1st", "All-pass 2nd" };
+static const char *const OMX_STRIP_PARAM_EQ8_TYPE_LABELS[] = { "Bell", "Low Shelf", "High Shelf", "Notch", "All-pass 1st", "All-pass 2nd" };
+static const char *const OMX_STRIP_PARAM_EQ9_TYPE_LABELS[] = { "Bell", "Low Shelf", "High Shelf", "Notch", "All-pass 1st", "All-pass 2nd" };
+static const char *const OMX_STRIP_PARAM_EQ10_TYPE_LABELS[] = { "Bell", "Low Shelf", "High Shelf", "Notch", "All-pass 1st", "All-pass 2nd" };
+static const char *const OMX_STRIP_PARAM_EQ11_TYPE_LABELS[] = { "Bell", "Low Shelf", "High Shelf", "Notch", "All-pass 1st", "All-pass 2nd" };
+static const char *const OMX_STRIP_PARAM_EQ12_TYPE_LABELS[] = { "Bell", "Low Shelf", "High Shelf", "Notch", "All-pass 1st", "All-pass 2nd" };
+static const char *const OMX_STRIP_PARAM_EQ13_TYPE_LABELS[] = { "Bell", "Low Shelf", "High Shelf", "Notch", "All-pass 1st", "All-pass 2nd" };
+static const char *const OMX_STRIP_PARAM_EQ14_TYPE_LABELS[] = { "Bell", "Low Shelf", "High Shelf", "Notch", "All-pass 1st", "All-pass 2nd" };
+static const char *const OMX_STRIP_PARAM_EQ15_TYPE_LABELS[] = { "Bell", "Low Shelf", "High Shelf", "Notch", "All-pass 1st", "All-pass 2nd" };
+static const char *const OMX_STRIP_PARAM_EQ16_TYPE_LABELS[] = { "Bell", "Low Shelf", "High Shelf", "Notch", "All-pass 1st", "All-pass 2nd" };
+static const char *const OMX_STRIP_PARAM_EQ17_TYPE_LABELS[] = { "Bell", "Low Shelf", "High Shelf", "Notch", "All-pass 1st", "All-pass 2nd" };
+static const char *const OMX_STRIP_PARAM_EQ18_TYPE_LABELS[] = { "Bell", "Low Shelf", "High Shelf", "Notch", "All-pass 1st", "All-pass 2nd" };
+static const char *const OMX_STRIP_PARAM_EQ19_TYPE_LABELS[] = { "Bell", "Low Shelf", "High Shelf", "Notch", "All-pass 1st", "All-pass 2nd" };
+static const char *const OMX_STRIP_PARAM_EQ20_TYPE_LABELS[] = { "Bell", "Low Shelf", "High Shelf", "Notch", "All-pass 1st", "All-pass 2nd" };
+static const char *const OMX_STRIP_PARAM_EQ21_TYPE_LABELS[] = { "Bell", "Low Shelf", "High Shelf", "Notch", "All-pass 1st", "All-pass 2nd" };
+static const char *const OMX_STRIP_PARAM_EQ22_TYPE_LABELS[] = { "Bell", "Low Shelf", "High Shelf", "Notch", "All-pass 1st", "All-pass 2nd" };
+static const char *const OMX_STRIP_PARAM_EQ23_TYPE_LABELS[] = { "Bell", "Low Shelf", "High Shelf", "Notch", "All-pass 1st", "All-pass 2nd" };
+static const char *const OMX_STRIP_PARAM_EQ24_TYPE_LABELS[] = { "Bell", "Low Shelf", "High Shelf", "Notch", "All-pass 1st", "All-pass 2nd" };
+static const char *const OMX_STRIP_PARAM_EQ25_TYPE_LABELS[] = { "Bell", "Low Shelf", "High Shelf", "Notch", "All-pass 1st", "All-pass 2nd" };
+static const char *const OMX_STRIP_PARAM_EQ26_TYPE_LABELS[] = { "Bell", "Low Shelf", "High Shelf", "Notch", "All-pass 1st", "All-pass 2nd" };
+static const char *const OMX_STRIP_PARAM_EQ27_TYPE_LABELS[] = { "Bell", "Low Shelf", "High Shelf", "Notch", "All-pass 1st", "All-pass 2nd" };
+static const char *const OMX_STRIP_PARAM_EQ28_TYPE_LABELS[] = { "Bell", "Low Shelf", "High Shelf", "Notch", "All-pass 1st", "All-pass 2nd" };
+static const char *const OMX_STRIP_PARAM_EQ29_TYPE_LABELS[] = { "Bell", "Low Shelf", "High Shelf", "Notch", "All-pass 1st", "All-pass 2nd" };
+static const char *const OMX_STRIP_PARAM_EQ30_TYPE_LABELS[] = { "Bell", "Low Shelf", "High Shelf", "Notch", "All-pass 1st", "All-pass 2nd" };
+static const char *const OMX_STRIP_PARAM_EQ31_TYPE_LABELS[] = { "Bell", "Low Shelf", "High Shelf", "Notch", "All-pass 1st", "All-pass 2nd" };
+static const char *const OMX_STRIP_PARAM_EQ32_TYPE_LABELS[] = { "Bell", "Low Shelf", "High Shelf", "Notch", "All-pass 1st", "All-pass 2nd" };
+static const char *const *const OMX_STRIP_PARAM_LABELS[OMX_STRIP_PARAM_COUNT] = {
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  OMX_STRIP_PARAM_EQ1_TYPE_LABELS,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  OMX_STRIP_PARAM_EQ2_TYPE_LABELS,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  OMX_STRIP_PARAM_EQ3_TYPE_LABELS,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  OMX_STRIP_PARAM_EQ4_TYPE_LABELS,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  OMX_STRIP_PARAM_COMP_KIND_LABELS,
+  NULL,
+  OMX_STRIP_PARAM_COMP_DETECTOR_OVERSAMPLING_LABELS,
+  NULL,
+  NULL,
+  OMX_STRIP_PARAM_EQ5_TYPE_LABELS,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  OMX_STRIP_PARAM_EQ6_TYPE_LABELS,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  OMX_STRIP_PARAM_EQ7_TYPE_LABELS,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  OMX_STRIP_PARAM_EQ8_TYPE_LABELS,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  OMX_STRIP_PARAM_EQ9_TYPE_LABELS,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  OMX_STRIP_PARAM_EQ10_TYPE_LABELS,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  OMX_STRIP_PARAM_EQ11_TYPE_LABELS,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  OMX_STRIP_PARAM_EQ12_TYPE_LABELS,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  OMX_STRIP_PARAM_EQ13_TYPE_LABELS,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  OMX_STRIP_PARAM_EQ14_TYPE_LABELS,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  OMX_STRIP_PARAM_EQ15_TYPE_LABELS,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  OMX_STRIP_PARAM_EQ16_TYPE_LABELS,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  OMX_STRIP_PARAM_EQ17_TYPE_LABELS,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  OMX_STRIP_PARAM_EQ18_TYPE_LABELS,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  OMX_STRIP_PARAM_EQ19_TYPE_LABELS,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  OMX_STRIP_PARAM_EQ20_TYPE_LABELS,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  OMX_STRIP_PARAM_EQ21_TYPE_LABELS,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  OMX_STRIP_PARAM_EQ22_TYPE_LABELS,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  OMX_STRIP_PARAM_EQ23_TYPE_LABELS,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  OMX_STRIP_PARAM_EQ24_TYPE_LABELS,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  OMX_STRIP_PARAM_EQ25_TYPE_LABELS,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  OMX_STRIP_PARAM_EQ26_TYPE_LABELS,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  OMX_STRIP_PARAM_EQ27_TYPE_LABELS,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  OMX_STRIP_PARAM_EQ28_TYPE_LABELS,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  OMX_STRIP_PARAM_EQ29_TYPE_LABELS,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  OMX_STRIP_PARAM_EQ30_TYPE_LABELS,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  OMX_STRIP_PARAM_EQ31_TYPE_LABELS,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  OMX_STRIP_PARAM_EQ32_TYPE_LABELS,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
+  NULL,
 };
 
 /* One macro per declared bound: what a C face reads where a constant is needed. */
@@ -1187,6 +1438,21 @@ static const char *const OMX_STRIP_PARAM_MODULES[OMX_STRIP_PARAM_COUNT] = {
 #define OMX_STRIP_PARAM_EQ32_ON_MIN 0.0f
 #define OMX_STRIP_PARAM_EQ32_ON_MAX 1.0f
 #define OMX_STRIP_PARAM_EQ32_ON_DEFAULT 0.0f
+#define OMX_STRIP_PARAM_TRIM_POSITION_MIN 0.0f
+#define OMX_STRIP_PARAM_TRIM_POSITION_MAX 4.0f
+#define OMX_STRIP_PARAM_TRIM_POSITION_DEFAULT 0.0f
+#define OMX_STRIP_PARAM_FILTER_POSITION_MIN 0.0f
+#define OMX_STRIP_PARAM_FILTER_POSITION_MAX 4.0f
+#define OMX_STRIP_PARAM_FILTER_POSITION_DEFAULT 1.0f
+#define OMX_STRIP_PARAM_GATE_POSITION_MIN 0.0f
+#define OMX_STRIP_PARAM_GATE_POSITION_MAX 4.0f
+#define OMX_STRIP_PARAM_GATE_POSITION_DEFAULT 2.0f
+#define OMX_STRIP_PARAM_EQ_POSITION_MIN 0.0f
+#define OMX_STRIP_PARAM_EQ_POSITION_MAX 4.0f
+#define OMX_STRIP_PARAM_EQ_POSITION_DEFAULT 3.0f
+#define OMX_STRIP_PARAM_COMP_POSITION_MIN 0.0f
+#define OMX_STRIP_PARAM_COMP_POSITION_MAX 4.0f
+#define OMX_STRIP_PARAM_COMP_POSITION_DEFAULT 4.0f
 
 /* The eq element's band count, read from the values the faces resolve: the word rounded into its travel, a
  * non-finite word its default. Its bands from this one on are passed switched off: out of the face's bank. */
@@ -1200,19 +1466,19 @@ static inline uint32_t omx_strip_eq_band_count(const float *values) {
 #define OMX_STRIP_NAME "omx strip"
 #define OMX_STRIP_VENDOR "openmixer"
 #define OMX_STRIP_URL "https://github.com/Open-Mixer/omx-plugins"
-#define OMX_STRIP_VERSION "0.21.1"
+#define OMX_STRIP_VERSION "0.22.7"
 #define OMX_STRIP_DESCRIPTION "The OpenMixer console's channel strip in one plugin: input trim, high- and low-pass filters, gate, a parametric EQ of as many bands as its Bands control says, and compressor, in the console's order or any other. No DSP of its own: each stage is omx-dsp's instance face of the console's kernel, called in order."
 #define OMX_STRIP_CLAP_ID "org.openmixer.strip"
 #define OMX_STRIP_CLAP_FEATURES "audio-effect", "mixing", "stereo"
 #define OMX_STRIP_LV2_URI "urn:openmixer:strip"
 /* org.openmixer.declaration/1: the declaration's plain description and the digest of its parameters. */
-#define OMX_STRIP_DECL_SOURCE "omx strip: Input 0 to 1, Trim -24 to 24 dB, Filters 0 to 1, HPF 0 to 1, HPF Freq 20 to 1000 Hz, HPF Slope 12 to 24 dB/oct, LPF 0 to 1, LPF Freq 1000 to 20000 Hz, LPF Slope 12 to 24 dB/oct, Gate 0 to 1, Gate Threshold -80 to 0 dB, Gate Ratio 1 to 100, Gate Range -90 to 0 dB, Gate Attack 0 to 500 ms, Gate Release 0 to 5000 ms, Gate Knee Start -80 to 0 dB, Gate Knee End -80 to 0 dB, Gate Hold 0 to 2000 ms, Gate Hysteresis 0 to 24 dB, EQ 0 to 1, EQ 1 Type 0 to 5, EQ 1 Freq 20 to 20000 Hz, EQ 1 Gain -15 to 15 dB, EQ 1 Q 0.3 to 116, EQ 1 0 to 1, EQ 2 Type 0 to 5, EQ 2 Freq 20 to 20000 Hz, EQ 2 Gain -15 to 15 dB, EQ 2 Q 0.3 to 116, EQ 2 0 to 1, EQ 3 Type 0 to 5, EQ 3 Freq 20 to 20000 Hz, EQ 3 Gain -15 to 15 dB, EQ 3 Q 0.3 to 116, EQ 3 0 to 1, EQ 4 Type 0 to 5, EQ 4 Freq 20 to 20000 Hz, EQ 4 Gain -15 to 15 dB, EQ 4 Q 0.3 to 116, EQ 4 0 to 1, Comp 0 to 1, Comp Threshold -60 to 0 dB, Comp Ratio 1 to 20, Comp Knee 0 to 24 dB, Comp Attack 0.1 to 100 ms, Comp Release 5 to 3000 ms, Comp Makeup 0 to 24 dB, Comp Kind 0 to 1, Comp Mix 0 to 100 %, Comp Detector Oversampling 0 to 2, Order 0 to 119, EQ Bands 1 to 32, EQ 5 Type 0 to 5, EQ 5 Freq 20 to 20000 Hz, EQ 5 Gain -15 to 15 dB, EQ 5 Q 0.3 to 116, EQ 5 0 to 1, EQ 6 Type 0 to 5, EQ 6 Freq 20 to 20000 Hz, EQ 6 Gain -15 to 15 dB, EQ 6 Q 0.3 to 116, EQ 6 0 to 1, EQ 7 Type 0 to 5, EQ 7 Freq 20 to 20000 Hz, EQ 7 Gain -15 to 15 dB, EQ 7 Q 0.3 to 116, EQ 7 0 to 1, EQ 8 Type 0 to 5, EQ 8 Freq 20 to 20000 Hz, EQ 8 Gain -15 to 15 dB, EQ 8 Q 0.3 to 116, EQ 8 0 to 1, EQ 9 Type 0 to 5, EQ 9 Freq 20 to 20000 Hz, EQ 9 Gain -15 to 15 dB, EQ 9 Q 0.3 to 116, EQ 9 0 to 1, EQ 10 Type 0 to 5, EQ 10 Freq 20 to 20000 Hz, EQ 10 Gain -15 to 15 dB, EQ 10 Q 0.3 to 116, EQ 10 0 to 1, EQ 11 Type 0 to 5, EQ 11 Freq 20 to 20000 Hz, EQ 11 Gain -15 to 15 dB, EQ 11 Q 0.3 to 116, EQ 11 0 to 1, EQ 12 Type 0 to 5, EQ 12 Freq 20 to 20000 Hz, EQ 12 Gain -15 to 15 dB, EQ 12 Q 0.3 to 116, EQ 12 0 to 1, EQ 13 Type 0 to 5, EQ 13 Freq 20 to 20000 Hz, EQ 13 Gain -15 to 15 dB, EQ 13 Q 0.3 to 116, EQ 13 0 to 1, EQ 14 Type 0 to 5, EQ 14 Freq 20 to 20000 Hz, EQ 14 Gain -15 to 15 dB, EQ 14 Q 0.3 to 116, EQ 14 0 to 1, EQ 15 Type 0 to 5, EQ 15 Freq 20 to 20000 Hz, EQ 15 Gain -15 to 15 dB, EQ 15 Q 0.3 to 116, EQ 15 0 to 1, EQ 16 Type 0 to 5, EQ 16 Freq 20 to 20000 Hz, EQ 16 Gain -15 to 15 dB, EQ 16 Q 0.3 to 116, EQ 16 0 to 1, EQ 17 Type 0 to 5, EQ 17 Freq 20 to 20000 Hz, EQ 17 Gain -15 to 15 dB, EQ 17 Q 0.3 to 116, EQ 17 0 to 1, EQ 18 Type 0 to 5, EQ 18 Freq 20 to 20000 Hz, EQ 18 Gain -15 to 15 dB, EQ 18 Q 0.3 to 116, EQ 18 0 to 1, EQ 19 Type 0 to 5, EQ 19 Freq 20 to 20000 Hz, EQ 19 Gain -15 to 15 dB, EQ 19 Q 0.3 to 116, EQ 19 0 to 1, EQ 20 Type 0 to 5, EQ 20 Freq 20 to 20000 Hz, EQ 20 Gain -15 to 15 dB, EQ 20 Q 0.3 to 116, EQ 20 0 to 1, EQ 21 Type 0 to 5, EQ 21 Freq 20 to 20000 Hz, EQ 21 Gain -15 to 15 dB, EQ 21 Q 0.3 to 116, EQ 21 0 to 1, EQ 22 Type 0 to 5, EQ 22 Freq 20 to 20000 Hz, EQ 22 Gain -15 to 15 dB, EQ 22 Q 0.3 to 116, EQ 22 0 to 1, EQ 23 Type 0 to 5, EQ 23 Freq 20 to 20000 Hz, EQ 23 Gain -15 to 15 dB, EQ 23 Q 0.3 to 116, EQ 23 0 to 1, EQ 24 Type 0 to 5, EQ 24 Freq 20 to 20000 Hz, EQ 24 Gain -15 to 15 dB, EQ 24 Q 0.3 to 116, EQ 24 0 to 1, EQ 25 Type 0 to 5, EQ 25 Freq 20 to 20000 Hz, EQ 25 Gain -15 to 15 dB, EQ 25 Q 0.3 to 116, EQ 25 0 to 1, EQ 26 Type 0 to 5, EQ 26 Freq 20 to 20000 Hz, EQ 26 Gain -15 to 15 dB, EQ 26 Q 0.3 to 116, EQ 26 0 to 1, EQ 27 Type 0 to 5, EQ 27 Freq 20 to 20000 Hz, EQ 27 Gain -15 to 15 dB, EQ 27 Q 0.3 to 116, EQ 27 0 to 1, EQ 28 Type 0 to 5, EQ 28 Freq 20 to 20000 Hz, EQ 28 Gain -15 to 15 dB, EQ 28 Q 0.3 to 116, EQ 28 0 to 1, EQ 29 Type 0 to 5, EQ 29 Freq 20 to 20000 Hz, EQ 29 Gain -15 to 15 dB, EQ 29 Q 0.3 to 116, EQ 29 0 to 1, EQ 30 Type 0 to 5, EQ 30 Freq 20 to 20000 Hz, EQ 30 Gain -15 to 15 dB, EQ 30 Q 0.3 to 116, EQ 30 0 to 1, EQ 31 Type 0 to 5, EQ 31 Freq 20 to 20000 Hz, EQ 31 Gain -15 to 15 dB, EQ 31 Q 0.3 to 116, EQ 31 0 to 1, EQ 32 Type 0 to 5, EQ 32 Freq 20 to 20000 Hz, EQ 32 Gain -15 to 15 dB, EQ 32 Q 0.3 to 116, EQ 32 0 to 1"
-#define OMX_STRIP_DECL_DIGEST "9b8186549c1de6c26b8a32927251e7d443a401534cccc47a6d11ae86be2e8145"
+#define OMX_STRIP_DECL_SOURCE "omx strip: Input 0 to 1, Trim -24 to 24 dB, Filters 0 to 1, HPF 0 to 1, HPF Freq 20 to 1000 Hz, HPF Slope 12 to 24 dB/oct, LPF 0 to 1, LPF Freq 1000 to 20000 Hz, LPF Slope 12 to 24 dB/oct, Gate 0 to 1, Gate Threshold -80 to 0 dB, Gate Ratio 1 to 100, Gate Range -90 to 0 dB, Gate Attack 0 to 500 ms, Gate Release 0 to 5000 ms, Gate Knee Start -80 to 0 dB, Gate Knee End -80 to 0 dB, Gate Hold 0 to 2000 ms, Gate Hysteresis 0 to 24 dB, EQ 0 to 1, EQ 1 Type 0 to 5, EQ 1 Freq 20 to 20000 Hz, EQ 1 Gain -15 to 15 dB, EQ 1 Q 0.3 to 116, EQ 1 0 to 1, EQ 2 Type 0 to 5, EQ 2 Freq 20 to 20000 Hz, EQ 2 Gain -15 to 15 dB, EQ 2 Q 0.3 to 116, EQ 2 0 to 1, EQ 3 Type 0 to 5, EQ 3 Freq 20 to 20000 Hz, EQ 3 Gain -15 to 15 dB, EQ 3 Q 0.3 to 116, EQ 3 0 to 1, EQ 4 Type 0 to 5, EQ 4 Freq 20 to 20000 Hz, EQ 4 Gain -15 to 15 dB, EQ 4 Q 0.3 to 116, EQ 4 0 to 1, Comp 0 to 1, Comp Threshold -60 to 0 dB, Comp Ratio 1 to 20, Comp Knee 0 to 24 dB, Comp Attack 0.1 to 100 ms, Comp Release 5 to 3000 ms, Comp Makeup 0 to 24 dB, Comp Kind 0 to 1, Comp Mix 0 to 100 %, Comp Detector Oversampling 0 to 2, Order 0 to 119, EQ Bands 1 to 32, EQ 5 Type 0 to 5, EQ 5 Freq 20 to 20000 Hz, EQ 5 Gain -15 to 15 dB, EQ 5 Q 0.3 to 116, EQ 5 0 to 1, EQ 6 Type 0 to 5, EQ 6 Freq 20 to 20000 Hz, EQ 6 Gain -15 to 15 dB, EQ 6 Q 0.3 to 116, EQ 6 0 to 1, EQ 7 Type 0 to 5, EQ 7 Freq 20 to 20000 Hz, EQ 7 Gain -15 to 15 dB, EQ 7 Q 0.3 to 116, EQ 7 0 to 1, EQ 8 Type 0 to 5, EQ 8 Freq 20 to 20000 Hz, EQ 8 Gain -15 to 15 dB, EQ 8 Q 0.3 to 116, EQ 8 0 to 1, EQ 9 Type 0 to 5, EQ 9 Freq 20 to 20000 Hz, EQ 9 Gain -15 to 15 dB, EQ 9 Q 0.3 to 116, EQ 9 0 to 1, EQ 10 Type 0 to 5, EQ 10 Freq 20 to 20000 Hz, EQ 10 Gain -15 to 15 dB, EQ 10 Q 0.3 to 116, EQ 10 0 to 1, EQ 11 Type 0 to 5, EQ 11 Freq 20 to 20000 Hz, EQ 11 Gain -15 to 15 dB, EQ 11 Q 0.3 to 116, EQ 11 0 to 1, EQ 12 Type 0 to 5, EQ 12 Freq 20 to 20000 Hz, EQ 12 Gain -15 to 15 dB, EQ 12 Q 0.3 to 116, EQ 12 0 to 1, EQ 13 Type 0 to 5, EQ 13 Freq 20 to 20000 Hz, EQ 13 Gain -15 to 15 dB, EQ 13 Q 0.3 to 116, EQ 13 0 to 1, EQ 14 Type 0 to 5, EQ 14 Freq 20 to 20000 Hz, EQ 14 Gain -15 to 15 dB, EQ 14 Q 0.3 to 116, EQ 14 0 to 1, EQ 15 Type 0 to 5, EQ 15 Freq 20 to 20000 Hz, EQ 15 Gain -15 to 15 dB, EQ 15 Q 0.3 to 116, EQ 15 0 to 1, EQ 16 Type 0 to 5, EQ 16 Freq 20 to 20000 Hz, EQ 16 Gain -15 to 15 dB, EQ 16 Q 0.3 to 116, EQ 16 0 to 1, EQ 17 Type 0 to 5, EQ 17 Freq 20 to 20000 Hz, EQ 17 Gain -15 to 15 dB, EQ 17 Q 0.3 to 116, EQ 17 0 to 1, EQ 18 Type 0 to 5, EQ 18 Freq 20 to 20000 Hz, EQ 18 Gain -15 to 15 dB, EQ 18 Q 0.3 to 116, EQ 18 0 to 1, EQ 19 Type 0 to 5, EQ 19 Freq 20 to 20000 Hz, EQ 19 Gain -15 to 15 dB, EQ 19 Q 0.3 to 116, EQ 19 0 to 1, EQ 20 Type 0 to 5, EQ 20 Freq 20 to 20000 Hz, EQ 20 Gain -15 to 15 dB, EQ 20 Q 0.3 to 116, EQ 20 0 to 1, EQ 21 Type 0 to 5, EQ 21 Freq 20 to 20000 Hz, EQ 21 Gain -15 to 15 dB, EQ 21 Q 0.3 to 116, EQ 21 0 to 1, EQ 22 Type 0 to 5, EQ 22 Freq 20 to 20000 Hz, EQ 22 Gain -15 to 15 dB, EQ 22 Q 0.3 to 116, EQ 22 0 to 1, EQ 23 Type 0 to 5, EQ 23 Freq 20 to 20000 Hz, EQ 23 Gain -15 to 15 dB, EQ 23 Q 0.3 to 116, EQ 23 0 to 1, EQ 24 Type 0 to 5, EQ 24 Freq 20 to 20000 Hz, EQ 24 Gain -15 to 15 dB, EQ 24 Q 0.3 to 116, EQ 24 0 to 1, EQ 25 Type 0 to 5, EQ 25 Freq 20 to 20000 Hz, EQ 25 Gain -15 to 15 dB, EQ 25 Q 0.3 to 116, EQ 25 0 to 1, EQ 26 Type 0 to 5, EQ 26 Freq 20 to 20000 Hz, EQ 26 Gain -15 to 15 dB, EQ 26 Q 0.3 to 116, EQ 26 0 to 1, EQ 27 Type 0 to 5, EQ 27 Freq 20 to 20000 Hz, EQ 27 Gain -15 to 15 dB, EQ 27 Q 0.3 to 116, EQ 27 0 to 1, EQ 28 Type 0 to 5, EQ 28 Freq 20 to 20000 Hz, EQ 28 Gain -15 to 15 dB, EQ 28 Q 0.3 to 116, EQ 28 0 to 1, EQ 29 Type 0 to 5, EQ 29 Freq 20 to 20000 Hz, EQ 29 Gain -15 to 15 dB, EQ 29 Q 0.3 to 116, EQ 29 0 to 1, EQ 30 Type 0 to 5, EQ 30 Freq 20 to 20000 Hz, EQ 30 Gain -15 to 15 dB, EQ 30 Q 0.3 to 116, EQ 30 0 to 1, EQ 31 Type 0 to 5, EQ 31 Freq 20 to 20000 Hz, EQ 31 Gain -15 to 15 dB, EQ 31 Q 0.3 to 116, EQ 31 0 to 1, EQ 32 Type 0 to 5, EQ 32 Freq 20 to 20000 Hz, EQ 32 Gain -15 to 15 dB, EQ 32 Q 0.3 to 116, EQ 32 0 to 1, Input Position 0 to 4, Filters Position 0 to 4, Gate Position 0 to 4, EQ Position 0 to 4, Comp Position 0 to 4"
+#define OMX_STRIP_DECL_DIGEST "4a92f1eb3a61f1d3f2677fe47a559b00eef07291dba02d633d3c2bad483b6496"
 
 /* org.openmixer.param-contract/1 (tools/param-contract.mjs): each parameter's unit, scale and step, in
  * id order; the host's bypass, CLAP id OMX_PLUGIN_FACE_BYPASS_CLAP_ID (contract/plugin-face.json), is the face's. */
-#define OMX_STRIP_PARAM_CONTRACT_VERSION 4u
-#define OMX_STRIP_PARAM_CONTRACT_FINGERPRINT "bc023787b6f643ee554120951c62f01bd8f09ae5581992a37d495567d33ae764"
+#define OMX_STRIP_PARAM_CONTRACT_VERSION 6u
+#define OMX_STRIP_PARAM_CONTRACT_FINGERPRINT "f8bdf9dc2a1f3c280cf3c5c57b8df7cba3fe6f10b41c96ad70874c37440bb26e"
 static const struct omx_param_contract_row OMX_STRIP_PARAM_CONTRACT[OMX_STRIP_PARAM_COUNT] = {
   { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* trimOn none */
   { 13u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* trimDb db */
@@ -1406,6 +1672,11 @@ static const struct omx_param_contract_row OMX_STRIP_PARAM_CONTRACT[OMX_STRIP_PA
   { 13u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* eq32Gain db */
   { 0u, OMX_CLAP_SCALE_LINEAR, 0.0 }, /* eq32Q none */
   { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* eq32On none */
+  { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* trimPosition none */
+  { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* filterPosition none */
+  { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* gatePosition none */
+  { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* eqPosition none */
+  { 0u, OMX_CLAP_SCALE_STEPPED, 1.0 }, /* compPosition none */
 };
 
 /* org.openmixer.resource-hints.draft/0 (omx-contract RESOURCE_HINTS, tools/resource-hints.mjs): the hints the
@@ -1419,7 +1690,7 @@ static const omx_resource_hints_t OMX_STRIP_RESOURCE_HINTS = {
 
 /* org.openmixer.panel-description/1 (tools/panel-description.mjs): the declaration's panel as the rows
  * include/omx_panel_description.h serves, parameter ids the declaration's. Family none. */
-#define OMX_STRIP_PANEL_FINGERPRINT "5e6c841c4cc1dbdc88760e11566c7b6b415ccbd3ce21fb051a0173a98ec7f545"
+#define OMX_STRIP_PANEL_FINGERPRINT "3bccdfdc49868a97a44d0ad656f47380284b410f1926ebab15a12e16ddb5df5d"
 static const struct omx_panel_section_row OMX_STRIP_PANEL_SECTIONS[] = {
   { "trim", "fx.strip.section.trim", "Input" },
   { "filter", "fx.strip.section.filter", "Filters" },
@@ -1620,7 +1891,11 @@ static const struct omx_panel_control_row OMX_STRIP_PANEL_CONTROLS[] = {
   { 47u, 4u, OMX_CLAP_WIDGET_AUTO, "fx.strip.comp_kind", "Comp Kind", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
   { 48u, 4u, OMX_CLAP_WIDGET_KNOB, "fx.strip.comp_mix", "Comp Mix", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
   { 49u, 4u, OMX_CLAP_WIDGET_AUTO, "fx.strip.comp_detector_oversampling", "Comp Detector Oversampling", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
-  { 50u, 5u, OMX_CLAP_WIDGET_KNOB, "fx.strip.order", "Order", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 192u, 5u, OMX_CLAP_WIDGET_KNOB, "fx.strip.trim_position", "Input Position", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 193u, 5u, OMX_CLAP_WIDGET_KNOB, "fx.strip.filter_position", "Filters Position", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 194u, 5u, OMX_CLAP_WIDGET_KNOB, "fx.strip.gate_position", "Gate Position", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 195u, 5u, OMX_CLAP_WIDGET_KNOB, "fx.strip.eq_position", "EQ Position", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+  { 196u, 5u, OMX_CLAP_WIDGET_KNOB, "fx.strip.comp_position", "Comp Position", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
 };
 /* clap.remote-controls/2: the pages of the page rule over the sections, every control's id in its slot; a face blanks the
  * slot of a control its governing values hide (lib/omx_clap_face.c). */
@@ -1628,49 +1903,49 @@ static const struct omx_panel_page_row OMX_STRIP_PANEL_PAGES[] = {
   { "Easy", "Easy", { 1u, 4u, 5u, 7u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
   { "Input", "Input", { 0u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
   { "Filters", "Filters", { 2u, 3u, 6u, 8u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
-  { "Gate", "Gate: Gate - Gate Knee End", { 9u, 10u, 11u, 12u, 13u, 14u, 15u, 16u } },
-  { "Gate", "Gate: Gate Hold - Gate Hysteresis", { 17u, 18u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
-  { "EQ", "EQ: EQ - EQ 1", { 19u, 51u, 20u, 21u, 22u, 23u, 24u, OMX_CLAP_PANEL_INVALID_ID } },
-  { "EQ", "EQ: EQ 2 Type - EQ 2", { 25u, 26u, 27u, 28u, 29u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
-  { "EQ", "EQ: EQ 3 Type - EQ 3", { 30u, 31u, 32u, 33u, 34u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
-  { "EQ", "EQ: EQ 4 Type - EQ 4", { 35u, 36u, 37u, 38u, 39u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
-  { "EQ", "EQ: EQ 5 Type - EQ 5", { 52u, 53u, 54u, 55u, 56u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
-  { "EQ", "EQ: EQ 6 Type - EQ 6", { 57u, 58u, 59u, 60u, 61u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
-  { "EQ", "EQ: EQ 7 Type - EQ 7", { 62u, 63u, 64u, 65u, 66u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
-  { "EQ", "EQ: EQ 8 Type - EQ 8", { 67u, 68u, 69u, 70u, 71u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
-  { "EQ", "EQ: EQ 9 Type - EQ 9", { 72u, 73u, 74u, 75u, 76u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
-  { "EQ", "EQ: EQ 10 Type - EQ 10", { 77u, 78u, 79u, 80u, 81u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
-  { "EQ", "EQ: EQ 11 Type - EQ 11", { 82u, 83u, 84u, 85u, 86u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
-  { "EQ", "EQ: EQ 12 Type - EQ 12", { 87u, 88u, 89u, 90u, 91u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
-  { "EQ", "EQ: EQ 13 Type - EQ 13", { 92u, 93u, 94u, 95u, 96u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
-  { "EQ", "EQ: EQ 14 Type - EQ 14", { 97u, 98u, 99u, 100u, 101u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
-  { "EQ", "EQ: EQ 15 Type - EQ 15", { 102u, 103u, 104u, 105u, 106u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
-  { "EQ", "EQ: EQ 16 Type - EQ 16", { 107u, 108u, 109u, 110u, 111u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
-  { "EQ", "EQ: EQ 17 Type - EQ 17", { 112u, 113u, 114u, 115u, 116u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
-  { "EQ", "EQ: EQ 18 Type - EQ 18", { 117u, 118u, 119u, 120u, 121u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
-  { "EQ", "EQ: EQ 19 Type - EQ 19", { 122u, 123u, 124u, 125u, 126u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
-  { "EQ", "EQ: EQ 20 Type - EQ 20", { 127u, 128u, 129u, 130u, 131u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
-  { "EQ", "EQ: EQ 21 Type - EQ 21", { 132u, 133u, 134u, 135u, 136u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
-  { "EQ", "EQ: EQ 22 Type - EQ 22", { 137u, 138u, 139u, 140u, 141u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
-  { "EQ", "EQ: EQ 23 Type - EQ 23", { 142u, 143u, 144u, 145u, 146u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
-  { "EQ", "EQ: EQ 24 Type - EQ 24", { 147u, 148u, 149u, 150u, 151u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
-  { "EQ", "EQ: EQ 25 Type - EQ 25", { 152u, 153u, 154u, 155u, 156u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
-  { "EQ", "EQ: EQ 26 Type - EQ 26", { 157u, 158u, 159u, 160u, 161u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
-  { "EQ", "EQ: EQ 27 Type - EQ 27", { 162u, 163u, 164u, 165u, 166u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
-  { "EQ", "EQ: EQ 28 Type - EQ 28", { 167u, 168u, 169u, 170u, 171u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
-  { "EQ", "EQ: EQ 29 Type - EQ 29", { 172u, 173u, 174u, 175u, 176u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
-  { "EQ", "EQ: EQ 30 Type - EQ 30", { 177u, 178u, 179u, 180u, 181u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
-  { "EQ", "EQ: EQ 31 Type - EQ 31", { 182u, 183u, 184u, 185u, 186u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
-  { "EQ", "EQ: EQ 32 Type - EQ 32", { 187u, 188u, 189u, 190u, 191u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
-  { "Comp", "Comp: Comp - Comp Kind", { 40u, 41u, 42u, 43u, 44u, 45u, 46u, 47u } },
-  { "Comp", "Comp: Comp Mix - Comp Detector Oversampling", { 48u, 49u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
-  { "Order", "Order", { 50u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
+  { "Gate", "Gate", { 9u, 10u, 11u, 12u, 13u, 14u, 15u, 16u } },
+  { "Gate", "Gate 2/2", { 17u, 18u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
+  { "EQ", "EQ: EQ 1", { 19u, 51u, 20u, 21u, 22u, 23u, 24u, OMX_CLAP_PANEL_INVALID_ID } },
+  { "EQ", "EQ: EQ 2", { 25u, 26u, 27u, 28u, 29u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
+  { "EQ", "EQ: EQ 3", { 30u, 31u, 32u, 33u, 34u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
+  { "EQ", "EQ: EQ 4", { 35u, 36u, 37u, 38u, 39u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
+  { "EQ", "EQ: EQ 5", { 52u, 53u, 54u, 55u, 56u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
+  { "EQ", "EQ: EQ 6", { 57u, 58u, 59u, 60u, 61u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
+  { "EQ", "EQ: EQ 7", { 62u, 63u, 64u, 65u, 66u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
+  { "EQ", "EQ: EQ 8", { 67u, 68u, 69u, 70u, 71u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
+  { "EQ", "EQ: EQ 9", { 72u, 73u, 74u, 75u, 76u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
+  { "EQ", "EQ: EQ 10", { 77u, 78u, 79u, 80u, 81u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
+  { "EQ", "EQ: EQ 11", { 82u, 83u, 84u, 85u, 86u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
+  { "EQ", "EQ: EQ 12", { 87u, 88u, 89u, 90u, 91u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
+  { "EQ", "EQ: EQ 13", { 92u, 93u, 94u, 95u, 96u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
+  { "EQ", "EQ: EQ 14", { 97u, 98u, 99u, 100u, 101u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
+  { "EQ", "EQ: EQ 15", { 102u, 103u, 104u, 105u, 106u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
+  { "EQ", "EQ: EQ 16", { 107u, 108u, 109u, 110u, 111u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
+  { "EQ", "EQ: EQ 17", { 112u, 113u, 114u, 115u, 116u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
+  { "EQ", "EQ: EQ 18", { 117u, 118u, 119u, 120u, 121u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
+  { "EQ", "EQ: EQ 19", { 122u, 123u, 124u, 125u, 126u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
+  { "EQ", "EQ: EQ 20", { 127u, 128u, 129u, 130u, 131u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
+  { "EQ", "EQ: EQ 21", { 132u, 133u, 134u, 135u, 136u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
+  { "EQ", "EQ: EQ 22", { 137u, 138u, 139u, 140u, 141u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
+  { "EQ", "EQ: EQ 23", { 142u, 143u, 144u, 145u, 146u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
+  { "EQ", "EQ: EQ 24", { 147u, 148u, 149u, 150u, 151u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
+  { "EQ", "EQ: EQ 25", { 152u, 153u, 154u, 155u, 156u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
+  { "EQ", "EQ: EQ 26", { 157u, 158u, 159u, 160u, 161u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
+  { "EQ", "EQ: EQ 27", { 162u, 163u, 164u, 165u, 166u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
+  { "EQ", "EQ: EQ 28", { 167u, 168u, 169u, 170u, 171u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
+  { "EQ", "EQ: EQ 29", { 172u, 173u, 174u, 175u, 176u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
+  { "EQ", "EQ: EQ 30", { 177u, 178u, 179u, 180u, 181u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
+  { "EQ", "EQ: EQ 31", { 182u, 183u, 184u, 185u, 186u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
+  { "EQ", "EQ: EQ 32", { 187u, 188u, 189u, 190u, 191u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
+  { "Comp", "Comp", { 40u, 41u, 42u, 43u, 44u, 45u, 46u, 47u } },
+  { "Comp", "Comp 2/2", { 48u, 49u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
+  { "Order", "Order", { 192u, 193u, 194u, 195u, 196u, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID, OMX_CLAP_PANEL_INVALID_ID } },
 };
 #define OMX_STRIP_PANEL_PAGE_COUNT 40u
 static const struct omx_panel_rows OMX_STRIP_PANEL = {
   OMX_STRIP_PANEL_FINGERPRINT, OMX_CLAP_FAMILY_NONE,
   OMX_STRIP_PANEL_SECTIONS, 6u,
-  OMX_STRIP_PANEL_CONTROLS, 192u,
+  OMX_STRIP_PANEL_CONTROLS, 196u,
   NULL, 0u,
   NULL, 0u,
   NULL, 0u,
@@ -1686,7 +1961,7 @@ static const struct omx_panel_rows OMX_STRIP_PANEL = {
 #define OMX_STRIP_LV2_PORT_OUT_R 5u
 #define OMX_STRIP_LV2_PORT_FIRST_PARAM 6u
 /* The meters' output control ports, one per channel in the order their values are published, from here on. */
-#define OMX_STRIP_LV2_PORT_FIRST_METER 198u
-#define OMX_STRIP_LV2_PORT_COUNT 198u
+#define OMX_STRIP_LV2_PORT_FIRST_METER 203u
+#define OMX_STRIP_LV2_PORT_COUNT 203u
 
 #endif /* OMX_STRIP_PARAMS_H */

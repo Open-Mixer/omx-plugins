@@ -21,7 +21,7 @@
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { descriptorFile, descriptorOf, descriptorText, parseLink } from '../descriptor.mjs';
+import { descriptorFile, descriptorOf, descriptorText, parseLink, sameContent } from '../descriptor.mjs';
 import { clapFeatureValue } from '../format-tables.mjs';
 import { ROOT, loadDecl, pluginDirs } from '../gen.mjs';
 import { OWNERS, findName, installedContractDir, installedDataDir, items, locateContract } from '../omx-contract.mjs';
@@ -47,7 +47,7 @@ const described = pluginDirs().filter((dir) => existsSync(join(dir, descriptorFi
 check('at least one plugin is described', described.length > 0, true);
 for (const dir of described) {
   const stem = dir.split('/').pop();
-  check(`${stem}: the descriptor is what its declaration renders`, descriptorText(loadDecl(dir)) === readFileSync(join(dir, descriptorFile(stem)), 'utf8'), true);
+  check(`${stem}: the descriptor is what its declaration renders`, sameContent(descriptorText(loadDecl(dir)), readFileSync(join(dir, descriptorFile(stem)), 'utf8')), true);
 }
 
 // a band-Q control states the travel its source link resolves to (tools/descriptor.mjs promises it): eq's q is
@@ -119,7 +119,7 @@ if (schema?.$defs?.descriptor) {
   check(`the render read carries ${OWNERS}`, existsSync(join(where.dir, OWNERS)), true);
   if (existsSync(join(where.dir, OWNERS))) cpSync(join(where.dir, OWNERS), join(render, OWNERS));
   const want = readFileSync(join(first, descriptorFile(firstStem)), 'utf8');
-  check(`${firstStem}: OMX_CONTRACT_DIR alone gives the committed descriptor, its links' owners included`, lone(render) === want, true);
+  check(`${firstStem}: OMX_CONTRACT_DIR alone gives the committed descriptor, its links' owners included`, sameContent(lone(render), want), true);
   rmSync(join(render, OWNERS), { force: true });
   const without = lone(render);
   check(`arm: the same render without ${OWNERS} is refused, naming ${OWNERS}`, without.startsWith('refused:') && without.includes(OWNERS) ? 'refused by name' : without.slice(0, 200), 'refused by name');
@@ -149,7 +149,7 @@ fresh();
 editJson(DESC, (x) => { x.controls[travelled.id].travel.max += 1; });
 const edited = loadDecl(copy);
 check(`arm: ${travelled.symbol}'s max edited by hand is not read`, edited.params[travelled.id].max, want.max);
-check(`arm: ${travelled.symbol}'s max edited by hand is stale`, descriptorText(edited) === readFileSync(join(copy, DESC), 'utf8'), false);
+check(`arm: ${travelled.symbol}'s max edited by hand is stale`, sameContent(descriptorText(edited), readFileSync(join(copy, DESC), 'utf8')), false);
 
 const other = JSON.parse(readFileSync(join(dir, DESC), 'utf8')).controls.find((c) => c.kind === 'travel' && c.source?.from && c.id !== travelled.id);
 fresh();

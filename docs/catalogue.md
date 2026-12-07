@@ -591,10 +591,14 @@ Five stages, each omx-dsp's instance face of the console's own kernel, run one a
 | EQ | on/off; Bands, how many bands run (1 to 32, whole steps); each band on/off, type (bell, low or high shelf, notch, all-pass 1st or 2nd order), frequency, gain, Q |
 | Comp | on/off, threshold, ratio, knee, attack, release, make-up, kind (compressor: RMS detector; limiter: peak), mix, detector oversampling (auto, off, 4x) |
 
-**Order** (0 to 119) picks the order of the five stages: 0 is the desk's input > filters > gate > EQ >
-comp, and the rest follow in lexicographic order (1 is input > filters > gate > comp > EQ, ... 119 is
-comp > EQ > gate > filters > input). Plus the host's bypass. The latency reported is the sum of the
+**Order**: each stage has its own Position, from first to last, and the stages run sorted by
+position, a tie going to the desk's own order, input > filters > gate > EQ > comp, which is also the come-up
+order: every set of positions is a valid order, so a slider, an automation lane or a MIDI knob can never make one
+the strip cannot run. A host that draws the order as blocks writes the positions a drag gives, renumbered from 0 up.
+Plus the host's bypass. The latency reported is the sum of the
 stages': the gate's and the compressor's 4x detector paths while they are engaged, else zero.
+
+The packed Order of earlier releases (one number, 0 to 119, over every permutation) is kept at its id and read by nothing: it is hidden and out of automation. A session that set it comes back in the desk's order.
 
 0.3.0 changed the parameter list (the Input and Filters switches, the gate's knee, hold and hysteresis, the compressor's kind, mix and detector oversampling, five-stage orders): a session saved with 0.2.0 does not load as it was, though at 0.2.0's settings the strip sounds the same, sample for sample.
 
@@ -686,6 +690,13 @@ Plus the host's bypass.
 pages a host shows (LV2 port groups, CLAP modules) and a table of every parameter with its unit, range, default,
 steps or values and flags. The pages are generated from the declarations by `tools/params-doc.mjs` (`make params-doc`),
 and `make check-params-doc` fails when a committed page differs from what they say.
+
+Each page shows the plugin's panel, `docs/images/panels/<stem>.png`, drawn from its declaration alone: `make panel-images`
+(`tools/panel-images.mjs`) hands omx-panel's `omx-panel picture` the descriptor and the declared panel, which lays it out as
+every host does and draws it with omx-panel's renderer, each control at its default. Nothing is drawn by hand or taken from a
+running host. `make check-panel-images` fails on a picture missing, of no plugin, or not what its declaration draws now (pixels
+compared, not bytes), after its self-test has made each of those red on purpose. It needs omx-panel 0.17.3 or later and its
+renderer (`$OMX_PANEL_DIR`, `$OMX_PANEL_RENDER` name a tree's).
 
 ## Factory presets
 

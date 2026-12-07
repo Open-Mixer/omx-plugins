@@ -4,13 +4,15 @@
 /*
  * params-doc.mjs — the parameter reference of every shipped plugin, written from its declaration.
  *
- *   node tools/params-doc.mjs           write docs/plugins/<stem>.md for every plugin and docs/plugins/README.md
+ *   node tools/params-doc.mjs           write docs/plugins/<stem>.md for every plugin, docs/plugins/README.md and the same
+ *                                       as data, docs/plugins/plugins.json
  *   node tools/params-doc.mjs --check   write nothing; exit 1 naming each page that is not what the declarations say
  *                                       (make check-params-doc)
  *
  * The text comes from the plugin's descriptor (plugins/<stem>/<stem>.descriptor.json: identity, description, ports, every
  * control with its resolved travel or choices) and the panel its declaration draws (plugins/<stem>/<stem>.decl.json, or
- * the base declaration of a variant: the section keys). It reads no built file, no installed package and no version.
+ * the base declaration of a variant: the section keys and the panel part). It reads no built file, no installed package and no version;
+ * the panel's picture it links is docs/images/panels/<stem>.png, which tools/panel-images.mjs draws and checks.
  * A page is the LV2 port group and the CLAP module of a control (tools/descriptor.mjs portGroupsOf): the group path of
  * the control is the page, and its priority counts the groups down section by section (pagesOf).
  */
@@ -20,6 +22,7 @@ import { fileURLToPath } from 'node:url';
 import { unitSymbol } from './format-tables.mjs';
 import { faceIds } from './param-contract.mjs';
 import { rawDeclOf } from './variants.mjs';
+import { FACES as LIVE_FACES } from './live-faces.mjs';
 import { isMain } from './omx-contract.mjs';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -35,8 +38,9 @@ export function describedStems(root = ROOT) {
   return readdirSync(join(root, 'plugins')).sort().filter((n) => existsSync(join(root, 'plugins', n, `${n}.descriptor.json`)));
 }
 
-/** The declaration (raw) whose panel and own units `stem` draws: its own, or its base's for a variant. */
-const panelOwner = (root, stem) => rawDeclOf(join(root, 'plugins', stem));
+/** The declaration (raw) whose panel and own units `stem` draws: its own, or its base's for a variant. A hand-written
+ * face (tools/live-faces.mjs) has no declaration and its TTL declares no port groups: it has no pages. */
+const panelOwner = (root, stem) => (stem in LIVE_FACES ? { ungrouped: true } : rawDeclOf(join(root, 'plugins', stem)));
 
 /** The pages of a descriptor: each distinct group path, with its LV2 symbol and priority, a panel section's pages
  * together where the section's first control comes and, within the section, in the order their first control comes
@@ -45,7 +49,8 @@ export function pagesOf(descriptor, decl) {
   const sections = new Map((decl.panel?.sections ?? []).map((s) => [s.label, s.key]));
   const pages = [];
   for (const c of descriptor.controls) {
-    const path = c.group ?? [];
+    if (!c.group) continue; // a control on no page (one declared but unused) is in no page
+    const path = c.group;
     const id = path.join('/');
     if (pages.some((p) => p.id === id)) {
       pages.find((p) => p.id === id).controls.push(c);
@@ -64,24 +69,39 @@ export function pagesOf(descriptor, decl) {
 const valueOf = (c) => {
   if (c.kind === 'toggle') return { min: 'off', max: 'on', def: c.default ? 'on' : 'off', step: 'toggle' };
   if (c.kind === 'choice') {
+    // a choice with no numeric values (a hand-written face's, tools/live-faces.mjs) is told by its ids
+    const values = c.values ?? c.ids;
     const at = c.ids.indexOf(c.default);
-    return { min: c.values[0], max: c.values[c.values.length - 1], def: `${c.labels[at]} (${c.values[at]})`, step: c.values.map((v, i) => `${v} ${c.labels[i]}`).join(', ') };
+    return { min: values[0], max: values[values.length - 1], def: `${c.labels[at]} (${values[at]})`, step: values.map((v, i) => `${v} ${c.labels[i]}`).join(', ') };
   }
   const t = c.travel;
   return { min: num(t.min), max: num(t.max), def: num(t.default), step: t.step === 1 ? 'whole steps' : `continuous, ${t.scale}` };
 };
+
+/** The panel part of a page: the picture `make panel-images` draws from the declaration (tools/panel-images.mjs,
+ * docs/images/panels/<stem>.png) and the declared panel's sections with their controls in order, by name. None for a
+ * plugin whose declaration draws no panel. */
+export function panelPart(stem, decl, descriptor) {
+  if (!decl.panel?.sections?.length) return [];
+  const nameOf = new Map(descriptor.controls.map((c) => [c.symbol, c.name]));
+  return ['## Panel', '',
+    `![The panel of ${descriptor.plugin.name}, drawn from its declaration](../images/panels/${stem}.png)`, '',
+    'The panel as a host draws it from the declaration alone, every control at its default (`make panel-images`: omx-panel lays it out and its renderer draws it). Its sections and their controls, in order:', '',
+    '| Section | Controls |', '|---|---|',
+    ...decl.panel.sections.map((sec) => `| ${cell(sec.label)} | ${cell(sec.controls.map((sym) => nameOf.get(sym) ?? sym).join(', '))} |`), ''];
+}
 
 /** The page of one plugin. */
 export function pluginPage(root, stem) {
   const descriptor = JSON.parse(readFileSync(join(root, 'plugins', stem, `${stem}.descriptor.json`), 'utf8'));
   const decl = panelOwner(root, stem);
   const pl = descriptor.plugin;
-  const pages = pagesOf(descriptor, decl);
+  const pages = decl.ungrouped ? [] : pagesOf(descriptor, decl);
   const priorityOf = new Map(pages.map((p) => [p.id, p.priority]));
   const n = descriptor.controls.length;
   const out = [BANNER, `# ${pl.name}`, '', pl.doc, '',
     `- CLAP id: \`${pl.id}\``, `- LV2 URI: \`${pl.uri}\``,
-    `- Parameters: ${n}, plus the host's bypass`, '', '## Audio ports', '',
+    `- Parameters: ${n}, plus the host's bypass`, '', ...panelPart(stem, decl, descriptor), '## Audio ports', '',
     '| Direction | Name | Role | Channels |', '|---|---|---|---|',
     ...descriptor.ports.map((p) => `| ${p.direction} | ${cell(p.name)} | ${p.role} | ${p.channels} (${p.layout}) |`), '',
     '## Pages', '',
@@ -95,28 +115,43 @@ export function pluginPage(root, stem) {
     const v = valueOf(c);
     // the unit as a person reads it, its PARAM_UNITS id's x-symbol (percent is %), or its own unit's
     const unit = unitSymbol(c.kind === 'travel' ? c.travel.unit : c.unit, decl.units);
-    const flags = [c.automatable ? 'automatable' : null, c.group ? null : 'hidden'].filter(Boolean).join(', ');
-    const page = c.group ? `${c.group.join(' / ')} (${priorityOf.get(c.group.join('/'))})` : '';
+    // a control the descriptor hides is one the plugin declared and no longer reads (docs/chain-order-positions.md)
+    const flags = c.hidden ? 'unused: hidden, not automatable' : [c.automatable ? 'automatable' : null, c.group || decl.ungrouped ? null : 'hidden'].filter(Boolean).join(', ');
+    const page = c.group && !decl.ungrouped ? `${c.group.join(' / ')} (${priorityOf.get(c.group.join('/'))})` : '';
     out.push(`| ${c.id} | \`${c.symbol}\` | ${cell(c.name)} | ${cell(unit)} | ${cell(v.min)} | ${cell(v.max)} | ${cell(v.def)} | ${cell(v.step)} | ${flags} | ${cell(page)} |`);
   }
   out.push('', '## Bypass', '',
     `CLAP: the host's bypass, a parameter named Bypass at id ${faceIds().bypassClapId} (0x${faceIds().bypassClapId.toString(16).toUpperCase()}) in every plugin, flagged automatable, stepped and bypass; 0 is processing, 1 bypassed. The id never moves when a parameter is appended.`,
     `LV2: the port \`enabled\` (\`lv2:designation lv2:enabled\`) at index ${faceIds().enabledLv2Index}, 1 is processing, 0 is bypassed; the output port \`latency\` at index ${faceIds().latencyLv2Index} reports the latency in frames. Both come before the audio and parameter ports in every plugin, so neither moves; a preset or a session names a port by its symbol.`, '');
-  return { text: `${out.join('\n')}`, name: pl.name, id: pl.id, uri: pl.uri, doc: pl.doc, controls: n, pages: pages.length };
+  // the same plugin as data, for a page made elsewhere (the website): its words, its panel's sections with each control
+  // as the table words it, and its picture
+  const byId = new Map(descriptor.controls.map((c) => [c.symbol, c]));
+  const controlOf = (c) => {
+    const v = valueOf(c);
+    return { symbol: c.symbol, name: c.name, unit: unitSymbol(c.kind === 'travel' ? c.travel.unit : c.unit, decl.units), min: v.min, max: v.max, default: v.def, values: v.step };
+  };
+  const data = { stem, name: pl.name, doc: pl.doc, clapId: pl.id, lv2Uri: pl.uri, parameters: n,
+    image: decl.panel?.sections?.length ? `images/panels/${stem}.png` : null,
+    sections: (decl.panel?.sections ?? []).map((sec) => ({ label: sec.label, controls: sec.controls.filter((sym) => byId.has(sym)).map((sym) => controlOf(byId.get(sym))) })) };
+  return { text: `${out.join('\n')}`, name: pl.name, id: pl.id, uri: pl.uri, doc: pl.doc, controls: n, pages: pages.length, data };
 }
 
 /** Every file docs/plugins holds, by path relative to the repository: the pages and their index. */
 export function generate(root = ROOT) {
   const files = {};
-  const rows = [];
+  const rows = [], plugins = [];
   for (const stem of describedStems(root)) {
     const p = pluginPage(root, stem);
+    plugins.push(p.data);
     files[`${OUT}/${stem}.md`] = p.text;
     rows.push(`| [${p.name}](${stem}.md) | \`${p.id}\` | \`${p.uri}\` | ${p.controls} | ${p.pages} |`);
   }
   files[`${OUT}/README.md`] = [BANNER, '# Plugin parameter reference', '',
-    'One page for each plugin: its ids, its audio ports, its pages (the LV2 port groups and CLAP modules a host shows) and a table of every parameter. The pages are generated by `tools/params-doc.mjs` from the plugins\' declarations; `make check-params-doc` fails when a page differs from them.', '',
+    'One page for each plugin: its ids, its panel as its declaration draws it, its audio ports, its pages (the LV2 port groups and CLAP modules a host shows) and a table of every parameter. The pages are generated by `tools/params-doc.mjs` from the plugins\' declarations; `make check-params-doc` fails when a page differs from them.', '',
     '| Plugin | CLAP id | LV2 URI | Parameters | Pages |', '|---|---|---|---|---|', ...rows, ''].join('\n');
+  // the pages as data (docs/plugins/plugins.json): each plugin's words, its panel's sections and controls, its picture's
+  // path under docs/; what a page made elsewhere reads, never the Markdown
+  files[`${OUT}/plugins.json`] = `${JSON.stringify({ $comment: 'Generated by tools/params-doc.mjs from the declarations; edit them and run `make params-doc`.', plugins }, null, 2)}\n`;
   return files;
 }
 

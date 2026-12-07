@@ -254,7 +254,9 @@ export function descriptorOf(d) {
     // a fixed filter's response: the parameter's own word, or (a described control) the descriptor's
     const response = responseOfControl({ symbol: p.symbol, response: p.response ?? d.descriptor?.controls[i]?.response }, `plugins/${d.stem}`, typedBand(p, d.params));
     if (response !== undefined) c.response = response;
-    c.automatable = true;
+    // a parameter declared but unused is hidden everywhere and drawn nowhere (docs/chain-order-positions.md)
+    if (p.unused) Object.assign(c, { hidden: true, automatable: false });
+    else c.automatable = true;
     c.source = p.from ? { from: atOf(p.from) ? { link: p.from, at: atOf(p.from) } : p.from } : { impl: face };
     if (p.byKind) byKind[p.symbol] = p.byKind;
     return c;
@@ -303,6 +305,22 @@ export function descriptorOf(d) {
 
 /** The descriptor file's text: what `node tools/gen.mjs` writes and `--check` holds equal. */
 export const descriptorText = (d) => `${JSON.stringify(descriptorOf(d).descriptor, null, 2)}\n`;
+
+/** A link's provenance stamp, `"at": "<package>@<version>"`, its package kept and its version taken (contentOf). */
+const AT_VERSION = /("at": "[a-z][a-z0-9]*(?:-[a-z0-9]+)*)@[A-Za-z0-9._+-]+"/g;
+
+/**
+ * A generated file's content: its text with every link's provenance version left out, `"at": "<package>@<version>"`
+ * read as `"at": "<package>@"`. The version is only the release of the link's owner the value was read at (atOf
+ * above); a release of omx-dsp (or of any owner) that leaves every linked value as it was changes nothing a plugin is
+ * made of, so the generator keeps the file as committed, stamped with the release it was last really generated at,
+ * and `--check` holds it fresh. The package is kept: a link that moves to another owner is a change of content, and so
+ * is every other byte.
+ */
+export const contentOf = (text) => text.replace(AT_VERSION, '$1@"');
+
+/** Whether two texts of a generated file say the same (contentOf); null, a missing file, is never the same. */
+export const sameContent = (a, b) => a === b || (a !== null && b !== null && contentOf(a) === contentOf(b));
 
 /**
  * The description of declaration `d` (as tools/gen.mjs loads it): its descriptor laid out by omx-panel under its

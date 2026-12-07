@@ -6,13 +6,18 @@
 # packaging/omx-plugins.spec, debian/control, lib/omxplugins.pc.in, the Makefiles or their template. A build uses what is
 # installed; a relation that must exist is generated (soname dependencies, `= %{version}-%{release}`). A third party's
 # floor (CLAP, Node.js) stays, with no ceiling. Also held here: no Breaks, Replaces, Conflicts or Obsoletes between our
-# packages, the recommendations of omx-panel and plugin-hostd, and debian/rules running make test.
+# packages but a MOVE's (a package another source shipped that a package here now takes over, carried for one release:
+# the spec's Obsoletes + Provides, debian/control's Replaces + Breaks + Provides, all four present), the recommendations
+# of omx-panel and plugin-hostd, and debian/rules running make test.
 #
 #   tools/deps-check.sh              the check
 #   tools/deps-check.sh --self-test  each sabotage must go red
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 OURS='((lib)?(omx|plugin)-[a-z0-9-]+|libomx[a-z0-9-]+)'
+# the moves, each "<old package>:<the package here that takes it over>": openmixer-lv2-hrp, omx-hrp.lv2's package in
+# openmixer up to 0.2.12. A move's relations live one release; its entry goes with them.
+MOVED='openmixer-lv2-hrp:lv2'
 
 say() { echo "deps-check: $1" >&2; fail=1; }
 check() {
@@ -30,9 +35,25 @@ check() {
   # no ceiling on any dependency, a third party's included
   if sed '/^%changelog/q' "$spec" | grep -E '^(BuildRequires|Requires|Recommends|Suggests)[(:].*<' > /dev/null; then say "the spec states a ceiling (<) on a dependency"; fi
   if grep -vE '^(Breaks|Replaces|Conflicts):' "$control" | grep '(<' > /dev/null; then say "debian/control states a ceiling (<< or <) on a dependency"; fi
-  # no Breaks, Replaces or Conflicts between any of our packages, a package of this source included
-  if grep -qE '^(Breaks|Replaces|Conflicts):' "$control"; then say "debian/control has a Breaks, Replaces or Conflicts field"; fi
-  if sed '/^%changelog/q' "$spec" | grep -E '^(Conflicts|Obsoletes):' > /dev/null; then say "the spec has a Conflicts or Obsoletes line"; fi
+  # no Breaks, Replaces or Conflicts between any of our packages, a package of this source included, but a move's
+  local moved_re m old sub
+  moved_re=$(for m in $MOVED; do printf '%s|' "${m%%:*}"; done); moved_re="(${moved_re%|})"
+  hits=$(grep -E '^(Breaks|Replaces|Conflicts):' "$control" | grep -vE "^(Breaks|Replaces): $moved_re \(<< [0-9.]+~\)$" || true)
+  [ -z "$hits" ] || say "debian/control has a Breaks, Replaces or Conflicts field that is no move's: $hits"
+  if sed '/^%changelog/q' "$spec" | grep -E '^Conflicts:' > /dev/null; then say "the spec has a Conflicts line"; fi
+  hits=$(sed '/^%changelog/q' "$spec" | grep -E '^Obsoletes:' | grep -vE "^Obsoletes: $moved_re < [0-9.]+$" || true)
+  [ -z "$hits" ] || say "the spec has an Obsoletes line that is no move's: $hits"
+  # each move whole, on the package that takes it over: an Obsoletes without its Provides, or a Replaces without its
+  # Breaks, is the half of a move an upgrade fails on
+  for m in $MOVED; do
+    old=${m%%:*} sub=${m#*:}
+    for f in "Obsoletes: $old < " "Provides: $old = " "Provides: $old%{?_isa} = "; do
+      sed -n "/^%package $sub\$/,/^%description $sub\$/p" "$spec" | grep -qF "$f" || say "the spec's $sub package does not carry the move of $old ($f)"
+    done
+    for f in "Replaces: $old (<< " "Breaks: $old (<< " "Provides: $old (= "; do
+      sed -n "/^Package: omx-plugins-$sub\$/,/^Description:/p" "$control" | grep -qF "$f" || say "debian/control's omx-plugins-$sub does not carry the move of $old ($f)"
+    done
+  done
   # the LV2 package recommends omx-panel, so omx-modgui-sync (the host's MOD GUI generator) is there; plugin-hostd at run time
   sed -n '/^%package lv2$/,/^%description lv2$/p' "$spec" | grep -x 'Recommends: omx-panel' > /dev/null || say "the spec's lv2 package does not recommend omx-panel (omx-modgui-sync)"
   sed -n '/^Package: omx-plugins-lv2$/,/^Description:/p' "$control" | grep -x 'Recommends: omx-panel' > /dev/null || say "debian/control's omx-plugins-lv2 does not recommend omx-panel (omx-modgui-sync)"
@@ -48,7 +69,7 @@ check() {
 if [ "${1:-}" = --self-test ]; then
   scratch="$(mktemp -d)"; trap 'rm -rf "${scratch:?}"' EXIT
   fail=0
-  for s in spec-floor spec-ceiling control-floor pc-floor makefile-check map-requires breaks obsoletes panel-recommends hostd-recommends rules-skip; do
+  for s in spec-floor spec-ceiling control-floor pc-floor makefile-check map-requires breaks obsoletes moved-conflicts moved-half-spec moved-half-control panel-recommends hostd-recommends rules-skip; do
     t="$scratch/$s"; mkdir -p "$t"
     (cd "$HERE" && tar -cf - packaging debian lib/omxplugins.pc.in Makefile recipes/templates contract plugins/*/Makefile plugins/*/*.descriptor.json) | tar -xf - -C "$t"
     case "$s" in
@@ -60,6 +81,9 @@ if [ "${1:-}" = --self-test ]; then
       map-requires) sed -i '1a "requires": {' "$t/contract/plugin-face.json" ;;
       breaks) sed -i 's/^Package: omx-plugins-lv2$/&\nBreaks: omx-panel/' "$t/debian/control" ;;
       obsoletes) sed -i 's/^Name:.*/&\nObsoletes: omx-x/' "$t/packaging/omx-plugins.spec" ;;
+      moved-conflicts) sed -i 's/^Breaks: openmixer-lv2-hrp /Conflicts: openmixer-lv2-hrp /' "$t/debian/control" ;;
+      moved-half-spec) sed -i '/^Provides: openmixer-lv2-hrp = /d' "$t/packaging/omx-plugins.spec" ;;
+      moved-half-control) sed -i '/^Breaks: openmixer-lv2-hrp /d' "$t/debian/control" ;;
       panel-recommends) sed -i '/^Recommends: omx-panel$/d' "$t/packaging/omx-plugins.spec" ;;
       hostd-recommends) sed -i '/^Recommends: plugin-hostd$/d' "$t/debian/control" ;;
       rules-skip) sed -i '$a # make test-faces' "$t/debian/rules" ;;
