@@ -170,7 +170,7 @@
 #                   the qualification store: `make instrument-packs-check` re-derives both regions through the store's
 #                   reader and refuses a -live pack whose plugin's record says otherwise; `make instrument-packs-write`
 #                   refills them
-VERSION := 0.22.11
+VERSION := 0.23.0
 PLUGINS := $(sort $(dir $(wildcard plugins/*/Makefile)))
 # A test plugin is built, tested and linked into libomxplugins.a like the others; `make install` never installs
 # it, and `make install-test` puts it outside the CLAP path: its declaration says `"role": "test"`
