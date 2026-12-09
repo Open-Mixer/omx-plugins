@@ -252,7 +252,7 @@ releases under one raised version: the record is the release's, not the commit's
 Edit the declaration, run `make -C plugins/<name> gen`, commit the declaration and `generated/`
 together. A change that moves the plugin's content raises its own version, once per release (`make plugin-versions`
 says so). Parameter order is append-only: hosts save sessions by parameter id. DSP changes go to
-omx-dsp, never here.
+omx-dsp, never here. A C function the change touches that is exported (non-static, declared in a header) states `PRE:` and `POST:` in its doc comment and checks its PRE (`OMXC_RT_PRE` of `<omxcontract/omx_check.h>` on the audio thread, compiled out of an NDEBUG build): `make contract-ratchet` runs omx-contract's `omx-contract-ratchet` ([docs/contract-ratchet.md](https://github.com/Open-Mixer/omx-contract/blob/devel/docs/contract-ratchet.md)) over the diff against devel on every pull request, and untouched code is never held to it.
 
 ## Adding a plugin
 
