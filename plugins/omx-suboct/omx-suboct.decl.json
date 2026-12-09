@@ -15,6 +15,7 @@
     "opens-sockets": false
   },
   "panel": {
+    "$comment": "TODO: family none (NO_FAMILY): it has no shift control (the octaves are fixed, each a level) so the pitch family is not backed; omx-panel 0.17.5 serves the utility family, and declaring it is owed.",
     "family": "none",
     "roles": {},
     "sections": [
