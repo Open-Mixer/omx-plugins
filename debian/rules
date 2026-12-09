@@ -19,9 +19,9 @@ override_dh_auto_install:
 	$(MAKE) install-devel DESTDIR=$(CURDIR)/debian/tmp PREFIX=/usr LIBDIR=/usr/lib/$(DEB_HOST_MULTIARCH) SOURCE_COMMIT=$(SOURCE_COMMIT)
 	# the test instruments are omx-plugins-test's, outside every CLAP search path
 	$(MAKE) install-test DESTDIR=$(CURDIR)/debian/tmp PREFIX=/usr TESTCLAPDIR=/usr/libexec/omx-plugins/test
-	@# every shipped descriptor carries this release's version and the checkout's commit, the tag's (#32)
+	@# every shipped descriptor carries its plugin's own version and the checkout's commit, the tag's (#32)
 	@test -n '$(SOURCE_COMMIT)' || { echo 'debian/rules: no source commit (git rev-parse HEAD answered nothing)' >&2; exit 1; }
-	tools/integrity-check.sh $(CURDIR)/debian/tmp/usr/share/omx-contract/contract.d $(shell dpkg-parsechangelog -S Version | sed 's/-[^-]*$$//; s/[~+].*//') $(SOURCE_COMMIT)
+	tools/integrity-check.sh $(CURDIR)/debian/tmp/usr/share/omx-contract/contract.d $(SOURCE_COMMIT)
 
 # a shipped plugin's bytes are its pin: no dwz multifile, which ties every plugin's .gnu_debuglink CRC to every other
 # plugin's debug info (the RPM spec likewise; tools/test/reproducible-check.sh)

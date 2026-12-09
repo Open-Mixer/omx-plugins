@@ -45,7 +45,7 @@ all: $(B)/$(NAME).clap $(BUNDLE)/$(NAME).so $(BUNDLE)/manifest.ttl
 
 # The CLAP face: this plugin's shell behind the face the live-shell plugins share (lib/omx_live_clap_face.c), its
 # parameter table generated/omx_fbs_face.h (tools/live-faces.mjs).
-LIVE_CLAP := $(ROOT)/lib/omx_live_clap_face.c $(ROOT)/include/omx_live_clap_face.h $(ROOT)/include/omx_live_face.h $(GEN)/omx_fbs_face.h
+LIVE_CLAP := $(ROOT)/lib/omx_live_clap_face.c $(ROOT)/include/omx_live_clap_face.h $(ROOT)/include/omx_live_face.h $(ROOT)/include/omx_clap_rows.h $(GEN)/omx_fbs_face.h
 $(B)/$(NAME).clap: omx_fbs_clap.c $(LIVE_CLAP) | $(B)
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(WARN) $(PLUGIN) -I$(GEN) -I$(ROOT)/include $(DSP_CFLAGS) $(ABI_CFLAGS) -o $@ $(filter %.c,$^) $(LDFLAGS) $(DSP_LIBS) -lm
 

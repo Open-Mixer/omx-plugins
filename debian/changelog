@@ -1,15 +1,3 @@
-omx-plugins (0.22.12) unstable; urgency=medium
-
-  * packaging: debug sources under /usr/src/debug/omx-plugins/ with no
-    version, carried by -debugsource (#260)
-  * families: loudlevel serves dynamics, every bound role published, the
-    three none effects name their TODO (#269)
-  * Remove back-compat: BuildConflicts, shipped lists, contract ledger
-    history, append-only proofs (#271)
-  * omx leveler: the 35th plugin, CLAP and LV2 over omx-dsp's leveler (#273)
-
- -- Pau Aliagas <linuxnow@gmail.com>  Tue, 01 Dec 2026 22:53:35 +0100
-
 omx-plugins (0.22.11) unstable; urgency=medium
 
   * face: a quiet block publishes no applied values (#280)
@@ -381,7 +369,7 @@ omx-plugins (0.14.0) unstable; urgency=medium
     preset's parameters and asks the host to rescan the values, and a
     presets.ttl in each LV2 bundle with one pset:Preset per file. make test
     lists and loads them through CLAP discovery, preset-load and lilv
-    (FreeMixer/omx-plugins issue #214).
+    (Open-Mixer/omx-plugins issue #214).
   * omx-eq8, omx-eq16, omx-eq32 and omx-strip install their descriptors too:
     tools/gen.mjs renders the descriptor of a base of variants and of a chain,
     so the contract directory holds all nineteen and MANIFEST.json lists them;
@@ -400,7 +388,7 @@ omx-plugins (0.14.0) unstable; urgency=medium
   * The Zynthian tarball is repacked from the trixie arm64 DEBs, for ZynthianOS
     Vangelis (Debian trixie); Oram (bookworm) gets no upstream updates. The
     bundle check refuses a glibc symbol above trixie's 2.41 and a library a
-    bare trixie lacks (tools/zynthian-bundle.sh, FreeMixer/omx-plugins issue
+    bare trixie lacks (tools/zynthian-bundle.sh, Open-Mixer/omx-plugins issue
     #225).
 
  -- Pau Aliagas <linuxnow@gmail.com>  Thu, 22 Oct 2026 08:00:00 +0000

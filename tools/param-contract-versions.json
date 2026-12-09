@@ -77,6 +77,9 @@
       "ef01c2de069f39e6f5d1827c8ddf744d540d6fd7b305647a10cf1cd64454b4a0",
       "a10f95349d6a17cba4d4b97af3546ff53ece92d0d3a82bacfe3cccdc4a05194d"
     ],
+    "omx-fbs": [
+      "b12770b8fbb71a94aa57846ef14f9a9e7b0ead4c6b68857416f5197d8aa06b36"
+    ],
     "omx-flanger": [
       "5fe17545e5852d6db37874ddaaadb5ba6a87a1b375a97ac936251fd39b6db747",
       "d7c23cf89dc365bbaf35bdff4e3435ac9aed1f5387a987c282a0a203c8143426"
@@ -89,6 +92,9 @@
       "7f2c2b19ab3474118548bdfffbb3316299e5cc3bbe8d22d40791f39656d0b848",
       "0d7112e4b0cdbdd2d87e1cc276fa30ee1c8b7e9c527ff618b9df7f2cf67ecc8b",
       "ae6a0d0f619d613ca7f337005f6891e61488c3c6511c79768416a6b6e5dddfef"
+    ],
+    "omx-hrp": [
+      "d1085691a3c3535dd60790214428dabd05c79b1edf2914254bed5d050a779237"
     ],
     "omx-keyed-gate": [
       "fb378b79e0e68a9b25293e3aeb0b134134cded48e07e07665f6f182c05092b3e",

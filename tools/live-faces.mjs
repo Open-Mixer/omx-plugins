@@ -12,6 +12,10 @@
  *   node tools/live-faces.mjs            write plugins/omx-fbs and plugins/omx-hrp's descriptor, panel file and TTLs
  *   node tools/live-faces.mjs --check    every one fresh, or exit 1 naming the file
  *
+ * A file is compared by its content, as gen.mjs compares (descriptor.mjs contentOf): a link's provenance version
+ * alone, `omx-dsp@<version>`, never makes it stale nor rewrites it, so an omx-dsp release with the same values
+ * regenerates nothing here either (tools/test/gen-content-check.mjs holds both generators to it).
+ *
  * Reads the kernel travels from the installed omx-contract (the union with omx-dsp's contract directory); nothing
  * kernel-defined is typed here. The report controls are the face's own: four read-only words per slot, which the
  * panel binds to the eq family's band roles with the planter that owns the bands (spec 7.7, "The description").
@@ -21,7 +25,10 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { controlOf, isMain, kernelControls, locateContract, resolveParam, ROOT } from './omx-contract.mjs';
-import { DESCRIPTOR_SCHEMA } from './descriptor.mjs';
+import { DESCRIPTOR_SCHEMA, sameContent } from './descriptor.mjs';
+import { panelRowsText } from './gen.mjs';
+import { panelLayout } from './omx-panel.mjs';
+import { contractFingerprint, contractRowC, contractUnit, contractVersionOf } from './param-contract.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
@@ -233,7 +240,7 @@ export function ttlOf(stem, dir) {
 @prefix work:  <${WORKER}> .
 @prefix xsd:   <http://www.w3.org/2001/XMLSchema#> .
 
-<https://github.com/FreeMixer/omx-plugins>
+<https://github.com/Open-Mixer/omx-plugins>
     a doap:Project ;
     doap:name "omx-plugins" ;
     doap:maintainer [ a foaf:Person ; foaf:name "Pau Aliagas" ; foaf:homepage <https://github.com/linuxnow> ] .
@@ -242,7 +249,7 @@ export function ttlOf(stem, dir) {
     a lv2:Plugin , lv2:EQPlugin ;
     doap:name ${ttlStr(f.title)} ;
     doap:license <https://www.gnu.org/licenses/gpl-3.0.html> ;
-    lv2:project <https://github.com/FreeMixer/omx-plugins> ;
+    lv2:project <https://github.com/Open-Mixer/omx-plugins> ;
     lv2:minorVersion ${v[1]} ;
     lv2:microVersion ${v[2]} ;
     rdfs:comment ${ttlStr(f.doc)} ;
@@ -267,27 +274,50 @@ export function ttlOf(stem, dir) {
   return { [`${stem}.ttl`]: `${head}${lines.join(' ,\n')} .\n`, 'manifest.ttl': manifest };
 }
 
+/** The panel as omx-panel lays it out for `stem`'s descriptor (the layout tools/test/live-faces-test.mjs holds): the
+ * rows the CLAP face serves org.openmixer.panel-description/1 and control-layout.draft/1 from. */
+export function layoutOf(stem, dir) {
+  return panelLayout(descriptorOf(stem, dir), { panel: panelOf(stem, dir), ns: `fx.${FACES[stem].kernel}`, where: `plugins/${stem}` });
+}
+
+const CLAP_STEPPED = 0x1, CLAP_READONLY = 0x8, CLAP_BYPASS = 0x10, CLAP_ENUM = 0x10000; // clap/ext/params.h flag bits
+
+/** org.openmixer.param-contract/1 of `stem`'s CLAP face: one row per parameter in id order, as tools/param-contract.mjs
+ * contractOf gives a declared face's (`{ id, symbol, unit, unitEnum, scale, min, max, def, step, flags }`), over the
+ * same table the face header writes. There is no appended host bypass: omx-hrp's bypass is its own parameter. A
+ * stepped parameter (a toggle, a choice, an integer travel) is the stepped scale, step 1; a travel the descriptor says
+ * is logarithmic is log only over a positive travel (a report frequency starts at 0, a free slot: linear). The flags
+ * are those get_info answers that a host hashes. */
+export function contractOf(stem, dir) {
+  return paramRows(stem, dir).map((q, id) => {
+    const c = q.control;
+    const stepped = q.flags.includes('OMX_LIVE_PARAM_STEPPED');
+    const [unit, unitEnum] = contractUnit(c.kind === 'travel' ? c.travel.unit : 'none');
+    const scale = stepped ? 'stepped' : c.travel?.scale === 'log' && q.min > 0 && q.max > 0 ? 'log' : 'linear';
+    const flags = (stepped ? CLAP_STEPPED : 0) | (q.flags.includes('OMX_LIVE_PARAM_ENUM') ? CLAP_ENUM : 0) |
+      (q.flags.includes('OMX_LIVE_PARAM_READONLY') ? CLAP_READONLY : 0) | (q.flags.includes('OMX_LIVE_PARAM_BYPASS') ? CLAP_BYPASS : 0);
+    return { id, symbol: c.symbol, unit, unitEnum, scale, min: q.min, max: q.max, def: q.def, step: stepped ? 1 : 0, flags };
+  });
+}
+
 const cStr = (s) => JSON.stringify(s);
 const cNum = (n) => { const t = nstr(n); return /[.e]/.test(t) ? t : `${t}.0`; };
 
-/** generated/omx_<k>_face.h: the CLAP face's parameter table (lib/omx_live_clap_face.c), the same controls in the same
- * order as the descriptor and the LV2 ports after the audio pair, so the CLAP id of a control is its descriptor id and
- * its LV2 index less two. Nothing in it is typed in C: the travels are the contract's, the report words this file's. */
-export function faceHeaderOf(stem, dir) {
-  const f = FACES[stem];
-  const K = f.kernel.toUpperCase();
+/** Each parameter of `stem`'s CLAP face as the face header writes it, in descriptor order: `{ control, min, max, def,
+ * flags, lab, report }`, the flags the OMX_LIVE_PARAM_ names, `lab` a choice's labels array (or NULL), `labels` its C
+ * definition. The values are the C literals' own (cNum), so what get_info answers is what the contract hashes. */
+function paramRows(stem, dir) {
+  const K = FACES[stem].kernel.toUpperCase();
   const d = descriptorOf(stem, dir);
-  const { table, slots } = controlTable(stem, dir);
-  const inputs = table.filter((c) => c.port === 'in').length;
-  const labels = [];
-  const rows = d.controls.map((c, i) => {
+  const { table } = controlTable(stem, dir);
+  return d.controls.map((c, i) => {
     const flags = [];
-    let min, max, def, lab = 'NULL';
+    let min, max, def, lab = 'NULL', labels = null;
     if (c.kind === 'toggle') { min = 0; max = 1; def = c.default ? 1 : 0; flags.push('OMX_LIVE_PARAM_STEPPED'); }
     else if (c.kind === 'choice') {
       min = 0; max = c.ids.length - 1; def = c.ids.indexOf(c.default); flags.push('OMX_LIVE_PARAM_STEPPED', 'OMX_LIVE_PARAM_ENUM');
       lab = `OMX_${K}_FACE_LABELS_${c.symbol.toUpperCase()}`;
-      labels.push(`static const char *const ${lab}[] = {${c.labels.map(cStr).join(', ')}, NULL};`);
+      labels = `static const char *const ${lab}[] = {${c.labels.map(cStr).join(', ')}, NULL};`;
     } else {
       ({ min, max, default: def } = c.travel);
       if (c.travel.step === 1) flags.push('OMX_LIVE_PARAM_STEPPED');
@@ -296,8 +326,26 @@ export function faceHeaderOf(stem, dir) {
     else flags.push('OMX_LIVE_PARAM_AUTOMATABLE');
     if (c.meaning === 'bypass') flags.push('OMX_LIVE_PARAM_BYPASS');
     const report = table[i].report ? `{${table[i].report.slot}, OMX_LIVE_REPORT_${table[i].report.word.toUpperCase()}}` : table[i].symbol === 'analysing' ? '{0, OMX_LIVE_REPORT_ANALYSING}' : '{0, OMX_LIVE_REPORT_NONE}';
-    return `    {${cStr(c.symbol)}, ${cStr(c.name)}, ${cStr(c.group.join('/'))}, ${cNum(min)}, ${cNum(max)}, ${cNum(def)}, ${flags.join(' | ')}, ${lab}, ${report}},`;
+    return { control: c, min: Number(cNum(min)), max: Number(cNum(max)), def: Number(cNum(def)), flags, lab, labels, report };
   });
+}
+
+/** generated/omx_<k>_face.h: the CLAP face's parameter table (lib/omx_live_clap_face.c), the same controls in the same
+ * order as the descriptor and the LV2 ports after the audio pair, so the CLAP id of a control is its descriptor id and
+ * its LV2 index less two; its org.openmixer.param-contract/1 rows (contractOf) and its panel's rows (layoutOf, written
+ * by tools/gen.mjs panelRowsText as every face's are). Nothing in it is typed in C: the travels are the contract's,
+ * the report words this file's. */
+export function faceHeaderOf(stem, dir) {
+  const f = FACES[stem];
+  const K = f.kernel.toUpperCase();
+  const d = descriptorOf(stem, dir);
+  const { table, slots } = controlTable(stem, dir);
+  const inputs = table.filter((c) => c.port === 'in').length;
+  const params = paramRows(stem, dir);
+  const labels = params.filter((q) => q.labels).map((q) => q.labels);
+  const rows = params.map((q) => `    {${cStr(q.control.symbol)}, ${cStr(q.control.name)}, ${cStr(q.control.group.join('/'))}, ${cNum(q.min)}, ${cNum(q.max)}, ${cNum(q.def)}, ${q.flags.join(' | ')}, ${q.lab}, ${q.report}},`);
+  const contract = contractOf(stem, dir);
+  const fingerprint = contractFingerprint(contract);
   const modeAt = table.findIndex((c) => c.symbol === 'mode');
   return `// SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
@@ -332,6 +380,15 @@ static const struct omx_live_param OMX_${K}_FACE_PARAMS[OMX_${K}_FACE_PARAM_COUN
 ${rows.join('\n')}
 };
 
+/* org.openmixer.param-contract/1 (tools/live-faces.mjs contractOf): each parameter's unit, scale and step, in id order;
+ * its version the fingerprint's place in tools/param-contract-versions.json. */
+#define OMX_${K}_FACE_CONTRACT_VERSION ${contractVersionOf(stem, fingerprint)}u
+#define OMX_${K}_FACE_CONTRACT_FINGERPRINT "${fingerprint}"
+static const struct omx_param_contract_row OMX_${K}_FACE_CONTRACT[OMX_${K}_FACE_PARAM_COUNT] = {
+${contract.map(contractRowC).join('\n')}
+};
+
+${panelRowsText(K, layoutOf(stem, dir), { whose: `${stem}'s panel (tools/live-faces.mjs panelOf) as omx-panel lays it out over its\n * descriptor, parameter ids the descriptor's` })}
 #endif /* OMX_${K}_FACE_H */
 `;
 }
@@ -358,7 +415,7 @@ function main(argv) {
     for (const [rel, text] of Object.entries(filesOf(stem, c.dir))) {
       const file = join(ROOT, rel);
       const have = existsSync(file) ? readFileSync(file, 'utf8') : null;
-      if (have === text) continue;
+      if (sameContent(have, text)) continue;
       if (check) { console.error(`live-faces: ${rel} is ${have === null ? 'missing' : 'stale'}: run node tools/live-faces.mjs`); stale = 1; continue; }
       mkdirSync(dirname(file), { recursive: true });
       writeFileSync(file, text);

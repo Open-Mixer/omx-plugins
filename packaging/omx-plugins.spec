@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 Name: omx-plugins
-Version: 0.22.12
+Version: 0.22.11
 Release: 1%{?dist}
 License: GPL-3.0-or-later
 Summary: The OpenMixer console's delay, drive, EQ, channel strip, keyed gate and effects, as plugins for your DAW
@@ -117,6 +117,12 @@ Its documentation is on openmixer.org.
 Summary: OpenMixer delay, drive, EQ, strip, gate and effects as LV2 plugins
 Requires: lv2
 Recommends: omx-panel
+# omx-hrp.lv2 moved here from openmixer (the effects as plugins), whose openmixer-lv2-hrp last shipped it in 0.2.12:
+# for one release this package takes that one's place, so an upgrade replaces it instead of failing on the file both
+# carry (tools/deps-check.sh holds the moved names; the line goes when the release after it ships)
+Obsoletes: openmixer-lv2-hrp < 0.2.13
+Provides: openmixer-lv2-hrp = 0.2.13
+Provides: openmixer-lv2-hrp%{?_isa} = 0.2.13
 
 %description lv2
 The OpenMixer console's delay, drive, 8-, 16- and 32-band EQ, 31-band graphic
@@ -194,9 +200,9 @@ Its documentation is on openmixer.org.
 %check
 # make test runs in the unpacked tarball, which has no git tree: it is handed the tarball's commit to stamp (#32)
 %make_build test SOURCE_COMMIT=$(gzip -dc %{SOURCE0} | git get-tar-commit-id)
-# every shipped descriptor carries this release's version and the source tarball's commit (sabotage: one unstamped,
+# every shipped descriptor carries its plugin's own version and the source tarball's commit (sabotage: one unstamped,
 # another commit or another version goes red)
-tools/integrity-check.sh %{buildroot}%{_datadir}/omx-contract/contract.d %{version} $(gzip -dc %{SOURCE0} | git get-tar-commit-id)
+tools/integrity-check.sh %{buildroot}%{_datadir}/omx-contract/contract.d $(gzip -dc %{SOURCE0} | git get-tar-commit-id)
 
 %files
 %license LICENSE
@@ -410,15 +416,6 @@ English source sentence.
 # END langpacks
 
 %changelog
-* Tue Dec 01 2026 Pau Aliagas <linuxnow@gmail.com> - 0.22.12-1
-- packaging: debug sources under /usr/src/debug/omx-plugins/ with no
-  version, carried by -debugsource (#260)
-- families: loudlevel serves dynamics, every bound role published, the three
-  none effects name their TODO (#269)
-- Remove back-compat: BuildConflicts, shipped lists, contract ledger
-  history, append-only proofs (#271)
-- omx leveler: the 35th plugin, CLAP and LV2 over omx-dsp's leveler (#273)
-
 * Tue Dec 01 2026 Pau Aliagas <linuxnow@gmail.com> - 0.22.11-1
 - face: a quiet block publishes no applied values (#280)
 
@@ -668,7 +665,7 @@ English source sentence.
   (clap.preset-discovery-factory, files in /usr/share/omx/presets/<clap id>/) and clap.preset-load,
   which applies a preset's parameters and asks the host to rescan the values, and a presets.ttl in each
   LV2 bundle with one pset:Preset per file. make test lists and loads them through CLAP discovery,
-  preset-load and lilv (FreeMixer/omx-plugins issue #214).
+  preset-load and lilv (Open-Mixer/omx-plugins issue #214).
 - omx-eq8, omx-eq16, omx-eq32 and omx-strip install their descriptors too: tools/gen.mjs renders the
   descriptor of a base of variants and of a chain, so the contract directory holds all nineteen and
   MANIFEST.json lists them; their CLAP faces state the parameter modules and their LV2 faces the
@@ -681,7 +678,7 @@ English source sentence.
   time stay undeclared until a measurement backs them. Builds against omx-contract >= 3.1.0.
 - The Zynthian tarball is repacked from the trixie arm64 DEBs, for ZynthianOS Vangelis (Debian
   trixie); Oram (bookworm) gets no upstream updates. The bundle check refuses a glibc symbol above
-  trixie's 2.41 and a library a bare trixie lacks (tools/zynthian-bundle.sh, FreeMixer/omx-plugins
+  trixie's 2.41 and a library a bare trixie lacks (tools/zynthian-bundle.sh, Open-Mixer/omx-plugins
   issue #225).
 
 * Wed Oct 21 2026 Pau Aliagas <linuxnow@gmail.com> - 0.13.0-1

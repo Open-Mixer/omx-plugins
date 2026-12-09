@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /*
- * summary-numbers-test.mjs — a plugin summary reads its numbers from the declaration (FreeMixer/omx-plugins#174).
+ * summary-numbers-test.mjs — a plugin summary reads its numbers from the declaration (Open-Mixer/omx-plugins#174).
  *
  * A number typed in a summary goes stale silently when omx-contract moves the travel it states. Two parts:
  *   1. NO TYPED LIMIT. A number in a shipped summary that is a limit or the default of one of the plugin's own

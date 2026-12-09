@@ -49,7 +49,7 @@ import { faceBinding } from './instance-face.mjs';
 import { contractFormat, descriptorFile, descriptorOf, descriptorText, isWhole, panelDescription, portGroupsOf, sameContent, travelUnit, viewOf } from './descriptor.mjs';
 import { declaredDesignation, lv2Designation, lv2UnitNames, lv2UnitRef, ownLv2Units, ownUnitOf, ownUnitRefusals, standardUnitOf, unitSymbol } from './format-tables.mjs';
 import { DISPLAY_KINDS, DISPLAY_SOURCES, FAMILIES, PLACEMENTS, WIDGETS, pagesOf, panelFingerprint } from './omx-panel.mjs';
-import { contractFingerprint, contractOf, contractVersionOf, faceIds } from './param-contract.mjs';
+import { contractFingerprint, contractOf, contractRowC, contractVersionOf, faceIds } from './param-contract.mjs';
 import { SPEC_FILE, controlOf, eqDefaultBands, findName, kernelControls, locateContract, paramKernel, renderKernels, resolveParam, isMain } from './omx-contract.mjs';
 import { bandsMacro, baseOf, expandVariant, variantStems } from './variants.mjs';
 import { omxdspInclude, render } from './template.mjs';
@@ -522,7 +522,7 @@ const inOrder = (small, big) => {
 };
 
 /**
- * What ties a parameter's symbol to the control its `ref` names (FreeMixer/omx-plugins#58): without it two refs can
+ * What ties a parameter's symbol to the control its `ref` names (Open-Mixer/omx-plugins#58): without it two refs can
  * be swapped and every generated check follows the swap. The symbol, a band's `b<n>_` prefix and an element's prefix
  * off, digits dropped, is the control's words (`rateHz` for rate_hz) or an in-order part of them (`threshold` of
  * thresholdDb) that is not exactly the words of another control; a symbol frozen from before the wizard drafted
@@ -690,14 +690,13 @@ const cf = (n) => `${Number.isInteger(n) ? `${n}.0` : `${n}`}f`;
 const macro = (s) => s.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toUpperCase();
 const cstr = (s) => `"${s.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
 
-/** The rows of org.openmixer.panel-description/1 in the parameter header: each table of
- * omx-panel's layout as C, and OMX_<K>_PANEL, the description a face serves. */
-function emitPanelRows(d) {
-  const K = d.kernel.toUpperCase();
-  const x = panelDescription(d);
+/** The rows of org.openmixer.panel-description/1 as C, for any face: each table of omx-panel's layout `x` as an array,
+ * OMX_<K>_PANEL_FINGERPRINT, and OMX_<K>_PANEL, the struct omx_panel_rows a face serves (include/omx_panel_description.h)
+ * the description and its control layout from. `whose` names where the panel and the parameter ids come from, in the
+ * comment; `between` is text set between the arrays and the struct (a declared face's page table). The declared faces'
+ * parameter header (emitPanelRows) and the live faces' (tools/live-faces.mjs faceHeaderOf) both write their rows here. */
+export function panelRowsText(K, x, { whose = "the declaration's panel as the rows\n * include/omx_panel_description.h serves, parameter ids the declaration's", between = '' } = {}) {
   const NONE = 'OMX_CLAP_PANEL_INVALID_ID';
-  // the page table holds every control in its slot: the boundaries do not move with the values, and the face blanks a hidden one
-  const everyShown = { ...x, controls: x.controls.map((c) => ({ ...c, visible: null })) };
   const id = (n) => (n === null || n === undefined ? NONE : `${n}u`);
   const enumOf = (prefix, list, v) => `OMX_CLAP_${prefix}_${list[list.indexOf(v)].toUpperCase()}`;
   const tables = [
@@ -710,22 +709,34 @@ function emitPanelRows(d) {
   const array = ([T, row, rows]) => (rows.length ? `static const struct omx_panel_${row}_row OMX_${K}_PANEL_${T}[] = {\n${rows.map((r) => `  ${r},`).join('\n')}\n};\n` : '');
   const ref = ([T, , rows]) => (rows.length ? `OMX_${K}_PANEL_${T}, ${rows.length}u` : 'NULL, 0u');
   const unpublished = x.unpublished.map((u) => ` *   ${u.role} (${u.symbol}): ${u.why}`).join('\n');
-  return `/* org.openmixer.panel-description/1 (tools/panel-description.mjs): the declaration's panel as the rows
- * include/omx_panel_description.h serves, parameter ids the declaration's. Family ${x.family}.${unpublished ? `
+  return `/* org.openmixer.panel-description/1 (tools/panel-description.mjs): ${whose}. Family ${x.family}.${unpublished ? `
  * Declared roles not published:
 ${unpublished}` : ''} */
 #define OMX_${K}_PANEL_FINGERPRINT "${panelFingerprint(x)}"
-${tables.map(array).join('')}/* clap.remote-controls/2: the pages of the page rule over the sections, every control's id in its slot; a face blanks the
+${tables.map(array).join('')}${between}static const struct omx_panel_rows OMX_${K}_PANEL = {
+  OMX_${K}_PANEL_FINGERPRINT, OMX_CLAP_FAMILY_${FAMILIES[FAMILIES.indexOf(x.family)].toUpperCase()},
+${tables.map((t) => `  ${ref(t)},`).join('\n')}
+};
+`;
+}
+
+/** The rows of org.openmixer.panel-description/1 in the parameter header (panelRowsText), and between them and the
+ * struct the page table of clap.remote-controls/2. */
+function emitPanelRows(d) {
+  const K = d.kernel.toUpperCase();
+  const x = panelDescription(d);
+  const NONE = 'OMX_CLAP_PANEL_INVALID_ID';
+  // the page table holds every control in its slot: the boundaries do not move with the values, and the face blanks a hidden one
+  const everyShown = { ...x, controls: x.controls.map((c) => ({ ...c, visible: null })) };
+  const id = (n) => (n === null || n === undefined ? NONE : `${n}u`);
+  const pages = `/* clap.remote-controls/2: the pages of the page rule over the sections, every control's id in its slot; a face blanks the
  * slot of a control its governing values hide (lib/omx_clap_face.c). */
 static const struct omx_panel_page_row OMX_${K}_PANEL_PAGES[] = {
 ${pagesOf(everyShown, d).map((g) => `  { ${cstr(g.sectionName)}, ${cstr(g.pageName)}, { ${g.ids.map(id).join(', ')} } },`).join('\n')}
 };
 #define OMX_${K}_PANEL_PAGE_COUNT ${pagesOf(everyShown, d).length}u
-static const struct omx_panel_rows OMX_${K}_PANEL = {
-  OMX_${K}_PANEL_FINGERPRINT, OMX_CLAP_FAMILY_${FAMILIES[FAMILIES.indexOf(x.family)].toUpperCase()},
-${tables.map((t) => `  ${ref(t)},`).join('\n')}
-};
 `;
+  return panelRowsText(K, x, { between: pages });
 }
 
 /** Parameter `p`'s row of plugin `d`'s C table (OMX_<K>_PARAMS): its unit text the x-symbol, what the CLAP face's
@@ -821,7 +832,7 @@ static inline uint32_t ${bandCountFn(d, el)}(const float *values) {
 #define OMX_${K}_PARAM_CONTRACT_VERSION ${contractVersionOf(d.stem, contractFingerprint(contractOf(d, scaleOf)))}u
 #define OMX_${K}_PARAM_CONTRACT_FINGERPRINT "${contractFingerprint(contractOf(d, scaleOf))}"
 static const struct omx_param_contract_row OMX_${K}_PARAM_CONTRACT[${P}_COUNT] = {
-${contractOf(d, scaleOf).slice(0, -1).map((r) => `  { ${r.unitEnum}u, OMX_CLAP_SCALE_${r.scale.toUpperCase()}, ${r.step}.0 }, /* ${r.symbol} ${r.unit} */`).join('\n')}
+${contractOf(d, scaleOf).slice(0, -1).map(contractRowC).join('\n')}
 };
 
 ${emitHintsC(K, d.hints ?? [])}
@@ -923,7 +934,7 @@ ${tempoOf(d) ? '    lv2:optionalFeature urid:map ;\n' : ''}${hintTriples(d.hintV
 ${lv2Ports(d).map(port).join(' ,\n')} .
 ${portGroupsOf(d).length ? `
 # lv2:displayPriority on a port group is the term Zynthian reads to order a plugin's groups (zynthian_lv2.py), and the
-# one FreeMixer/omx-plugins#257 rules; LV2 defines none in lv2core (port-props' pprops:displayPriority is a port's), so
+# one Open-Mixer/omx-plugins#257 rules; LV2 defines none in lv2core (port-props' pprops:displayPriority is a port's), so
 # it is stated here, for a validator, as what it is.
 lv2:displayPriority
     a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property> ;
@@ -1645,9 +1656,11 @@ export const SHARED = {
   },
   '.github/workflows/ci.yml': {
     // the test plugins' ids too: static-table-host expects them after `--test`, and a hand-written
-    // list in CI hides a new test plugin
+    // list in CI hides a new test plugin. The short names are every shipped face's, the live faces' included (the
+    // spec's clap-files and the static table list them); the kernels are the declared plugins', each with its
+    // installed omx_<kernel>_params.h, which a live face has none of
     plugins: (ds, ts = []) => [
-      `shorts="${ds.map((d) => d.stem.replace(/^omx-/, '')).join(' ')}"`,
+      `shorts="${staticFaces(ds).map((d) => d.stem.replace(/^omx-/, '')).join(' ')}"`,
       `kernels="${ds.map((d) => d.kernel).join(' ')}"`,
       `tests="${ts.map((d) => d.clap.id).join(' ')}"`,
       `teststems="${ts.map((d) => d.stem).join(' ')}"`,

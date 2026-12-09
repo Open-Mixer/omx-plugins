@@ -3,7 +3,7 @@
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /*
  * format-tables-test.mjs — the generators read plugin-hostd's installed format tables backwards
- * (tools/format-tables.mjs; FreeMixer/omx-plugins#210 P3), held by value:
+ * (tools/format-tables.mjs; Open-Mixer/omx-plugins#210 P3), held by value:
  *
  *   1. the LV2 units a face writes are the ones tools/gen.mjs held before it read the table (LV2_UNITS), each
  *      unit the table maps read from it, the declarations' own (dBu, dB/oct, ratio) beside it;

@@ -78,6 +78,12 @@ check(`no committed descriptor already names omx-dsp@${installed}.99`, stamped.s
 // 1. the whole tree, under the other omx-dsp version
 const whole = gen(bumped, ['--check']);
 check(`1. the whole tree is fresh under omx-dsp ${installed}.99 (${stamped.length} descriptors stamp another version)`, { status: whole.status, stale: whole.stale, err: whole.err }, { status: 0, stale: [], err: '' });
+// the live faces (omx-fbs, omx-hrp) have their own generator, held to the same content rule
+{
+  const r = spawnSync(process.execPath, [join(ROOT, 'tools', 'live-faces.mjs'), '--check'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, OMX_CONTRACT_DIR: bumped } });
+  const stale = (r.stderr.match(/^live-faces: \S+ is stale/gm) ?? []).map((l) => l.split(' ')[1]);
+  check(`1. live-faces --check: every live face is fresh under omx-dsp ${installed}.99`, { status: r.status, stale }, { status: 0, stale: [] });
+}
 
 // one plugin copied, to write in and to break
 const src = stamped[0], stem = src.split('/').pop(), DESC = descriptorFile(stem);
