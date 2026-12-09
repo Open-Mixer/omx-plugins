@@ -48,6 +48,7 @@
     "opens-sockets": false
   },
   "panel": {
+    "$comment": "TODO: family none (NO_FAMILY): a transient designer has no threshold or ratio meaning, so the dynamics family is not backed (omx-panel FamilyNotBacked); omx-panel 0.17.5 serves the utility family, and declaring it is owed.",
     "family": "none",
     "roles": {},
     "sections": [
