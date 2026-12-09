@@ -8,7 +8,7 @@ The OpenMixer console's channel strip in one plugin: input trim, high- and low-p
 
 - CLAP id: `org.openmixer.strip`
 - LV2 URI: `urn:openmixer:strip`
-- Parameters: 192, plus the host's bypass
+- Parameters: 197, plus the host's bypass
 
 ## Panel
 
@@ -23,7 +23,7 @@ The panel as a host draws it from the declaration alone, every control at its de
 | Gate | Gate, Gate Threshold, Gate Ratio, Gate Range, Gate Attack, Gate Release, Gate Knee Start, Gate Knee End, Gate Hold, Gate Hysteresis |
 | EQ | EQ, EQ Bands, EQ 1 Type, EQ 1 Freq, EQ 1 Gain, EQ 1 Q, EQ 1, EQ 2 Type, EQ 2 Freq, EQ 2 Gain, EQ 2 Q, EQ 2, EQ 3 Type, EQ 3 Freq, EQ 3 Gain, EQ 3 Q, EQ 3, EQ 4 Type, EQ 4 Freq, EQ 4 Gain, EQ 4 Q, EQ 4, EQ 5 Type, EQ 5 Freq, EQ 5 Gain, EQ 5 Q, EQ 5, EQ 6 Type, EQ 6 Freq, EQ 6 Gain, EQ 6 Q, EQ 6, EQ 7 Type, EQ 7 Freq, EQ 7 Gain, EQ 7 Q, EQ 7, EQ 8 Type, EQ 8 Freq, EQ 8 Gain, EQ 8 Q, EQ 8, EQ 9 Type, EQ 9 Freq, EQ 9 Gain, EQ 9 Q, EQ 9, EQ 10 Type, EQ 10 Freq, EQ 10 Gain, EQ 10 Q, EQ 10, EQ 11 Type, EQ 11 Freq, EQ 11 Gain, EQ 11 Q, EQ 11, EQ 12 Type, EQ 12 Freq, EQ 12 Gain, EQ 12 Q, EQ 12, EQ 13 Type, EQ 13 Freq, EQ 13 Gain, EQ 13 Q, EQ 13, EQ 14 Type, EQ 14 Freq, EQ 14 Gain, EQ 14 Q, EQ 14, EQ 15 Type, EQ 15 Freq, EQ 15 Gain, EQ 15 Q, EQ 15, EQ 16 Type, EQ 16 Freq, EQ 16 Gain, EQ 16 Q, EQ 16, EQ 17 Type, EQ 17 Freq, EQ 17 Gain, EQ 17 Q, EQ 17, EQ 18 Type, EQ 18 Freq, EQ 18 Gain, EQ 18 Q, EQ 18, EQ 19 Type, EQ 19 Freq, EQ 19 Gain, EQ 19 Q, EQ 19, EQ 20 Type, EQ 20 Freq, EQ 20 Gain, EQ 20 Q, EQ 20, EQ 21 Type, EQ 21 Freq, EQ 21 Gain, EQ 21 Q, EQ 21, EQ 22 Type, EQ 22 Freq, EQ 22 Gain, EQ 22 Q, EQ 22, EQ 23 Type, EQ 23 Freq, EQ 23 Gain, EQ 23 Q, EQ 23, EQ 24 Type, EQ 24 Freq, EQ 24 Gain, EQ 24 Q, EQ 24, EQ 25 Type, EQ 25 Freq, EQ 25 Gain, EQ 25 Q, EQ 25, EQ 26 Type, EQ 26 Freq, EQ 26 Gain, EQ 26 Q, EQ 26, EQ 27 Type, EQ 27 Freq, EQ 27 Gain, EQ 27 Q, EQ 27, EQ 28 Type, EQ 28 Freq, EQ 28 Gain, EQ 28 Q, EQ 28, EQ 29 Type, EQ 29 Freq, EQ 29 Gain, EQ 29 Q, EQ 29, EQ 30 Type, EQ 30 Freq, EQ 30 Gain, EQ 30 Q, EQ 30, EQ 31 Type, EQ 31 Freq, EQ 31 Gain, EQ 31 Q, EQ 31, EQ 32 Type, EQ 32 Freq, EQ 32 Gain, EQ 32 Q, EQ 32 |
 | Comp | Comp, Comp Threshold, Comp Ratio, Comp Knee, Comp Attack, Comp Release, Comp Makeup, Comp Kind, Comp Mix, Comp Detector Oversampling |
-| Order | Order |
+| Order | Input Position, Filters Position, Gate Position, EQ Position, Comp Position |
 
 ## Audio ports
 
@@ -75,11 +75,11 @@ A page is where a host shows a parameter. In LV2 each page is a port group, `pg:
 | EQ / EQ 31 | `eq31` | 4 | `EQ/EQ 31` | 5 |
 | EQ / EQ 32 | `eq32` | 3 | `EQ/EQ 32` | 5 |
 | Comp | `comp` | 2 | `Comp` | 10 |
-| Order | `order` | 1 | `Order` | 1 |
+| Order | `order` | 1 | `Order` | 5 |
 
 ## Parameters
 
-Ids are the order below, 0 to 191; a parameter appended later takes the next id. The bypass's id is its own (below).
+Ids are the order below, 0 to 196; a parameter appended later takes the next id. The bypass's id is its own (below).
 
 | Id | Symbol | Name | Unit | Min | Max | Default | Step or values | Flags | Page (priority) |
 |---|---|---|---|---|---|---|---|---|---|
@@ -133,7 +133,7 @@ Ids are the order below, 0 to 191; a parameter appended later takes the next id.
 | 47 | `compKind` | Comp Kind |  | 0 | 1 | Compressor (0) | 0 Compressor, 1 Limiter | automatable | Comp (2) |
 | 48 | `compMix` | Comp Mix | % | 0 | 100 | 100 | whole steps | automatable | Comp (2) |
 | 49 | `compDetectorOversampling` | Comp Detector Oversampling |  | 0 | 2 | Auto (0) | 0 Auto, 1 Off, 2 4x | automatable | Comp (2) |
-| 50 | `order` | Order |  | 0 | 119 | 0 | whole steps | automatable | Order (1) |
+| 50 | `order` | Order |  | 0 | 119 | 0 | whole steps | unused: hidden, not automatable |  |
 | 51 | `eqBands` | EQ Bands |  | 1 | 32 | 4 | whole steps | automatable | EQ (35) |
 | 52 | `eq5Type` | EQ 5 Type |  | 0 | 5 | Bell (0) | 0 Bell, 1 Low Shelf, 2 High Shelf, 3 Notch, 4 All-pass 1st, 5 All-pass 2nd | automatable | EQ / EQ 5 (30) |
 | 53 | `eq5Freq` | EQ 5 Freq | Hz | 20 | 20000 | 50 | whole steps | automatable | EQ / EQ 5 (30) |
@@ -275,6 +275,11 @@ Ids are the order below, 0 to 191; a parameter appended later takes the next id.
 | 189 | `eq32Gain` | EQ 32 Gain | dB | -15 | 15 | 0 | continuous, linear | automatable | EQ / EQ 32 (3) |
 | 190 | `eq32Q` | EQ 32 Q |  | 0.3 | 116 | 1 | continuous, linear | automatable | EQ / EQ 32 (3) |
 | 191 | `eq32On` | EQ 32 |  | off | on | off | toggle | automatable | EQ / EQ 32 (3) |
+| 192 | `trimPosition` | Input Position |  | 0 | 4 | 0 | whole steps | automatable | Order (1) |
+| 193 | `filterPosition` | Filters Position |  | 0 | 4 | 1 | whole steps | automatable | Order (1) |
+| 194 | `gatePosition` | Gate Position |  | 0 | 4 | 2 | whole steps | automatable | Order (1) |
+| 195 | `eqPosition` | EQ Position |  | 0 | 4 | 3 | whole steps | automatable | Order (1) |
+| 196 | `compPosition` | Comp Position |  | 0 | 4 | 4 | whole steps | automatable | Order (1) |
 
 ## Bypass
 

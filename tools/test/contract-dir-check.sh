@@ -39,7 +39,7 @@ COMMIT=${SOURCE_COMMIT:-$(git -C "$HERE" rev-parse HEAD 2>/dev/null || true)}
 case $COMMIT in *[!0-9a-f]*|'') echo "contract-dir: no source commit (SOURCE_COMMIT unset and $HERE no git tree)" >&2; exit 2 ;; esac
 [ "${#COMMIT}" = 40 ] || { echo "contract-dir: SOURCE_COMMIT $COMMIT is no full commit" >&2; exit 2; }
 
-# the plugins whose descriptor a host reads from the contract directory (FreeMixer/omx-plugins#219): each must ship
+# the plugins whose descriptor a host reads from the contract directory (Open-Mixer/omx-plugins#219): each must ship
 # one, and the install must list it
 REQUIRED="omx-eq8 omx-eq16 omx-eq32 omx-strip"
 

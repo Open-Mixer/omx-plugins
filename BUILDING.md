@@ -175,8 +175,8 @@ schema/                   plugin.decl.schema.json, the shape of a declaration
 
 A plugin's qualification pin is the SHA-256 of the files a host loads, and a qualification record applies while they
 are unchanged, so a plugin nobody changed must keep its bytes. No build directory reaches a binary: every face and
-the library are compiled with `-ffile-prefix-map=<tree>=.` (in the Makefiles' own flags, which the distribution's
-`CFLAGS` do not replace). `make reproducible` builds every plugin twice, at two directories of different names and
+the library are compiled with `-ffile-prefix-map=<tree>=/usr/src/debug/omx-plugins` (`DEBUG_SRC`, in the Makefiles'
+own flags, which come after the distribution's `CFLAGS` and so win over a map of theirs, Debian's `fixfilepath` too). `make reproducible` builds every plugin twice, at two directories of different names and
 depths, and fails on any `.clap` or LV2 bundle file that differs (`tools/test/reproducible-check.sh`, with its
 `--self-test`: a random build id and the build path put back each go red); CI runs it with the RPM's flags. The RPM
 spec seeds no build id with the package's version-release, names no debuginfo file with it, writes no package note
@@ -184,16 +184,74 @@ spec seeds no build id with the package's version-release, names no debuginfo fi
 which would tie every plugin's `.gnu_debuglink` CRC to every other plugin's debug info; `debian/rules` skips `dh_dwz`
 for the same reason.
 
-What still changes every plugin's bytes at a release is its own version, which today is the package's (`VERSION`,
-stamped into each face by `make release-version`), and a dependency header whose types change the debug info and so
-the build id and the `.gnu_debuglink` CRC even when the code is the same.
-Because the tree's path is mapped to `.`, debugedit finds no source under the build directory, so the
-`-debugsource` package carries none.
+What still changes a plugin's bytes is its own version (below, never the package's), and a dependency header whose
+types change the debug info and so the build id and the `.gnu_debuglink` CRC even when the code is the same.
+**The debug sources.** The path every binary's debug info names its sources by is `/usr/src/debug/omx-plugins/`
+followed by the source's path in the tree: the distribution's place for debug sources, with the package's name and
+no version (owner, 2026-11-28), so two releases of an unchanged plugin name the same paths and are the same bytes.
+rpm's `find-debuginfo` rewrites and collects only sources under the build directory, and none is there, so the spec
+installs them itself: `make install-debug-sources DESTDIR=<root>` (`tools/install-debug-sources.sh`) reads, from every
+built plugin's and the test instruments' debug info, each source it names under `/usr/src/debug/omx-plugins/`, copies
+that file of the tree there, and fails, naming it, when a named source is not a file of the tree or no binary names
+one; `find-debuginfo` puts every file under `/usr/src/debug` into `omx-plugins-debugsource`. The Debian packages
+carry no debug sources (`dh_strip` makes the `-dbgsym` packages of the debug info alone), and their binaries name the
+same paths, from the same Makefiles.
+
+## A plugin's own version
+
+Each plugin has a version of its own, declared once, and an omx-plugins release leaves every plugin it did not change
+byte-identical: the same `.clap`, the same LV2 bundle, so the same pin and the same qualification records (owner,
+2026-11-28). The package's `VERSION` names the package and its archive only and reaches no plugin's bytes.
+
+**Where it is declared.** In the plugin's own contract, the word omx-contract's descriptor has for it: `plugin.version`
+of `plugins/<stem>/<stem>.descriptor.json`. A plugin whose descriptor is rendered from a whole declaration states it
+in that declaration: `version` of `plugins/<stem>/<stem>.decl.json` for a chain (omx-strip) and a test instrument, and
+the variant's own entry of the base's `variants.of[]` (`{ "stem": "omx-eq8", "count": "eq8", "version": ... }`) for a
+variant. `tools/gen.mjs` reads it there and writes it into both faces: the generated header's `<NAME>_VERSION` (the
+CLAP descriptor's `version`) and the LV2 plugin file's `lv2:minorVersion` and `lv2:microVersion`; every generated file
+that states a version states the plugin's (`make release-version`). The first version of every plugin is 0.22.4, the
+release they all shipped in when each got its own; a new plugin starts at 0.1.0 (the wizard drafts it).
+
+**When it rises.** When the plugin's CONTENT changes, and only then. The content is the SHA-256 of what the plugin's
+shipped files are made from:
+
+- every file its faces compile: each face's source and every header the compiler reads for it (each face's compile
+  line as `make -n -C plugins/<stem>` prints it, run again with `-M`: the compiler's own dependency list), the tree's
+  files (its own and the shared `lib/` and `include/`) and the installed headers of omx-dsp, omx-contract and omx-clap
+  (those under `omxdsp/`, `omxcontract/` and `omx-clap-host/` of the include directory); these carry its sources,
+  its contract (the generated header, from the descriptor and the kernel's linked values) and its DSP inputs;
+- every file of its LV2 bundle's text (`generated/<stem>.lv2/`);
+
+each file as one line `<name> <sha256 of its bytes>`, sorted by name (bytewise), the name of a tree file its path from
+the tree's root and of an installed header its path under the package's include directory (`omxdsp/fx/...`), so the
+same headers installed anywhere give the same content; and in each file the plugin's own version masked (the
+`<NAME>_VERSION` define, the two LV2 version lines), so the version is not its own content. A system header (libc,
+CLAP's, LV2's) is no content. Its tests, its declaration's prose that reaches no generated file, and the Makefile are
+not content either. What this content does not see is named: a compiler flag (the Makefile, `CFLAGS`), the compiler,
+and the code omx-dsp's static archive links in behind an unchanged header; `make reproducible` holds the first two to
+one tree and one toolchain, and the pin of the release's built plugins (plugin-hostd's, over the loaded segments) is
+where the third shows.
+
+**The record and the check.** `tools/plugin-versions.json` holds, for every plugin, the version and the content it had
+at the last release (`release`: the package version it was recorded at). `make plugin-versions`, one of `make test`'s
+checks, reads each plugin's declared version and its content now and is red, naming the plugin, for:
+
+- `content-without-version`: the content differs from the record and the version is the recorded one;
+- `version-without-content`: the version is above the record and the content is the recorded one;
+- `version-went-down`: the version is below the record;
+
+a plugin not in the record (a new one) has no rule until it is recorded. Its `--self-test` sabotages a copy of the tree
+(one plugin's source changed, its version raised alone, lowered) and expects each red. It cannot measure without the
+compiler and the three packages installed, and then exits 2, which is never a pass. A release writes the record at
+the release's own commit (`make plugin-versions-record`, which refuses a tree `make plugin-versions` is red on), so
+the next development compares with what that release shipped. Several commits may change a plugin between two
+releases under one raised version: the record is the release's, not the commit's.
 
 ## Changing a plugin
 
 Edit the declaration, run `make -C plugins/<name> gen`, commit the declaration and `generated/`
-together. Parameter order is append-only: hosts save sessions by parameter id. DSP changes go to
+together. A change that moves the plugin's content raises its own version, once per release (`make plugin-versions`
+says so). Parameter order is append-only: hosts save sessions by parameter id. DSP changes go to
 omx-dsp, never here.
 
 ## Adding a plugin
@@ -266,8 +324,8 @@ through `lv2bench` on arm64. Publishing is by tagging only: pull requests and a 
 workflow as a dry run that signs and publishes nothing, the qualification and Zynthian artifacts included; there the
 tarball is packed and checked from the amd64 build.
 
-`make install-contract` stamps each descriptor it installs with `integrity { version, commit }`: the package version
-and the source commit of the build (`SOURCE_COMMIT`, the commit the RPM's tarball or the deb's checkout was made from,
+`make install-contract` stamps each descriptor it installs with `integrity { version, commit }`: the plugin's own
+version (its `plugin.version`, never the package's) and the source commit of the build (`SOURCE_COMMIT`, the commit the RPM's tarball or the deb's checkout was made from,
 else the tree's HEAD; none refuses the install, `tools/stamp-integrity.mjs`). `tools/integrity-check.sh` reads the
-installed `<contractdir>/omx-plugins/plugins/` and refuses a descriptor that is unstamped or carries another version
-or commit; the package build runs it on every shipped descriptor.
+installed `<contractdir>/omx-plugins/plugins/` and refuses a descriptor that is unstamped, whose version is not its
+plugin's, or that carries another commit; the package build runs it on every shipped descriptor.

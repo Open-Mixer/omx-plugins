@@ -117,6 +117,9 @@ Package: omx-plugins-lv2
 Architecture: any
 Depends: ${shlibs:Depends}, ${misc:Depends}
 Recommends: omx-panel
+Replaces: openmixer-lv2-hrp (<< 0.2.13~)
+Breaks: openmixer-lv2-hrp (<< 0.2.13~)
+Provides: openmixer-lv2-hrp (= 0.2.13)
 Description: OpenMixer delay, drive, EQ, strip, gate and effects as LV2 plugins
  The OpenMixer console's delay, drive, 8-, 16- and 32-band EQ, 31-band graphic
  EQ, channel strip, keyed gate and effects (chorus, flanger, phaser, tremolo,

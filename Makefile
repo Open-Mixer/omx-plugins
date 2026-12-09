@@ -43,10 +43,10 @@
 #                   an own name that is PARAM_UNITS', or a parameter naming an undeclared unit, is refused
 #                   (Open-Mixer/omx-plugins#172; tools/test/own-units-test.mjs; part of `make test`)
 #   make param-tie   every by-reference parameter's symbol is its control's words or says its `control`: swapped refs are refused
-#                   (FreeMixer/omx-plugins#58; tools/test/param-tie-test.mjs; part of `make test`)
+#                   (Open-Mixer/omx-plugins#58; tools/test/param-tie-test.mjs; part of `make test`)
 #   make summary-numbers  a plugin summary reads its numbers from the declaration: none types a limit or default of its parameters,
-#                   and a moved contract moves the catalogue row (FreeMixer/omx-plugins#174; tools/test/summary-numbers-test.mjs; part of `make test`)
-#   make phaser-depth  omx-phaser's generated panel publishes its depth role on depthOct, in octaves (FreeMixer/omx-plugins#232;
+#                   and a moved contract moves the catalogue row (Open-Mixer/omx-plugins#174; tools/test/summary-numbers-test.mjs; part of `make test`)
+#   make phaser-depth  omx-phaser's generated panel publishes its depth role on depthOct, in octaves (Open-Mixer/omx-plugins#232;
 #                   tools/test/phaser-depth-role-test.mjs and its --self-test; part of `make test`)
 #   make strip-visible-when  omx-strip's panel follows its band count: at eqBands 4 bands 1..4 are shown and 5..32
 #                   hidden, and no page holds a hidden band (tools/test/strip-visible-when-test.mjs; part of `make test`)
@@ -58,6 +58,9 @@
 #                   its generated TTL, read by serdi, each group its lv2:symbol, lv2:name and rdfs:label: omx-eq8, 16
 #                   and 32, omx-dyneq, omx-multiband, and omx-strip's EQ 1 ... EQ 32
 #                   (tools/test/band-port-groups-check.mjs, with its sabotage arms)
+#   make live-faces  omx-fbs and omx-hrp as effects (spec 7.7): descriptor, panel and TTLs are what tools/live-faces.mjs writes, the
+#                   port table is the C face's enum, omx-panel draws one exact eq_response with a mark per band and drags none
+#                   (tools/test/live-faces-test.mjs, with its sabotage arms; part of `make test`)
 #   make geq-widgets  omx-geq declares the fader for its 31 bands, and its panel description and generated header serve them
 #                   (tools/test/geq-widgets-test.mjs; part of `make test`)
 #   make families   every effect serves the panel family it is, every role it binds published; the ones no family fits wait
@@ -65,6 +68,10 @@
 #   make decl-schema-panel-ref  the declaration schema reaches omx-panel's definitions by panel.schema.json's name, under an
 #                   omx-panel whose schema prints another $id (tools/test/decl-schema-panel-ref-test.mjs; part of `make test`)
 #   make hints      no LV2 face lost a port hint: tools/port-hints.mjs against each declaration's `portHints` pin
+#   make perturb-contract OMX_CONTRACT_INC=<dir>  every plugin's test-heavy built against <dir> (omxcontract/ and
+#                   omxdsp/omxdsp_definitions.h compiled before the installed headers): green when the plugins follow a
+#                   moved declaration, red naming each one that restates a value (tools/test/perturb-contract.sh, with its
+#                   --self-test; nightly, by openmixer's declaration-perturbation-nightly.sh, never in make test)
 #   make manual     each declaration's manual follows omx-contract: a travel moved in a copy of the release moves
 #                   the catalogue section's range and default (tools/test/manual-perturb.mjs)
 #   make params-doc  write docs/plugins/: one page of every parameter for each plugin and the index (tools/params-doc.mjs, from the declarations)
@@ -157,7 +164,7 @@
 #   make package-lists  every plugin the build makes is installed and listed by exactly the package it belongs
 #                   to, in the RPM spec and the Debian .install files: tools/package-lists-check.sh over a staged
 #                   install, with its --self-test (part of `make test`)
-VERSION := 0.22.6
+VERSION := 0.22.11
 PLUGINS := $(sort $(dir $(wildcard plugins/*/Makefile)))
 # A test plugin is built, tested and linked into libomxplugins.a like the others; `make install` never installs
 # it, and `make install-test` puts it outside the CLAP path: its declaration says `"role": "test"`
@@ -189,7 +196,7 @@ LIB_B      := $(B)/lib
 LIB        := $(LIB_B)/libomxplugins.a
 LIB_PC     := $(LIB_B)/omxplugins.pc
 CLAP_FACES := $(foreach p,$(PLUGINS),$(wildcard $(p)omx_*_clap.c))
-LIB_OBJS   := $(LIB_B)/omx_clap_static.o $(LIB_B)/omx_clap_face.o $(patsubst %.c,$(LIB_B)/%.o,$(notdir $(CLAP_FACES)))
+LIB_OBJS   := $(LIB_B)/omx_clap_static.o $(LIB_B)/omx_clap_face.o $(LIB_B)/omx_live_clap_face.o $(patsubst %.c,$(LIB_B)/%.o,$(notdir $(CLAP_FACES)))
 # What this tree builds against is what is installed: the packaging names each dependency with no version
 # (tools/deps-check.sh). Building the archive stops first, naming what pkg-config does not find.
 SPEC       := packaging/omx-plugins.spec
@@ -201,16 +208,18 @@ AR         ?= ar
 CFLAGS     ?= -O2 -g
 LIB_WARN   := -std=gnu11 -Wall -Wextra -Werror
 # the tree's own path never reaches the objects (plugins built from the same sources are the same bytes anywhere)
-LIB_FLAGS  := -fPIC -fvisibility=hidden -ffile-prefix-map=$(CURDIR)=. -DOMX_CLAP_STATIC -Iinclude
+# the tree written as the debug sources' path, as in every plugin's Makefile (BUILDING.md, "The same sources, the same bytes")
+DEBUG_SRC  := /usr/src/debug/omx-plugins
+LIB_FLAGS  := -fPIC -fvisibility=hidden -ffile-prefix-map=$(CURDIR)=$(DEBUG_SRC) -DOMX_CLAP_STATIC -Iinclude
 # read only by the targets that build the archive, so `make version` and the rest need no omx-dsp
 lib_cflags = $(call dep_check,omxdsp)$(call dep_check,omx-contract)$(shell $(PKG_CONFIG) --cflags omxdsp omx-contract omx-clap clap)
 
-.PHONY: control-layout reproducible test-checks graph-enum oracle-rates comp-published-scan schema-urls face-header role-meanings plugin-labels catalogs-gate install-catalogs install-labels-domain print-install-contract-dir meter-binding meanings meter-binding summary-numbers param-tie own-units presets presets-figures test-role all lib lib-test test test-faces units panel-words panel-layout descriptor-view gen-content descriptor-features choice-units placement-strips lv2-units round-trip-loss-units lv2-deprecated lv2-maintainer no-modgui release-version resource-hints format-tables contract-union probe-checks face-ids comp-release-mode eq-probe-race band-groups strip-visible-when strip-pages-follow phaser-depth geq-widgets families round-trip hints manual install install-test package-lists install-devel install-contract contract-dir lv2bench-ran ci-scope no-ci-bridge deb-cells full-matrix clean version recipe-test completeness selftest params-doc check-params-doc panel-images check-panel-images docs-site strip-crosscheck strip-bands strip-bands-bench meters-abi panel-abi meter-level dsp-copies panel-copies meter-ring meter-held meter-rows meter-words clap-validate face-dirty-order core-init-answers lv2-refuse-rate param-contract-abi host-contract curve-proof test-split test-heavy debt-base selftest-shards decl-schema-panel-ref filter-response artifact-retention release-same-pass release-publish-gate from-channel panel-abi-refuses plugin-category
+.PHONY: perturb-contract install-debug-sources plugin-versions plugin-versions-record release-identical control-layout reproducible test-checks graph-enum oracle-rates comp-published-scan schema-urls face-header role-meanings plugin-labels catalogs-gate install-catalogs install-labels-domain print-install-contract-dir meter-binding meanings meter-binding summary-numbers param-tie own-units presets presets-figures test-role all lib lib-test test test-faces units panel-words panel-layout descriptor-view gen-content descriptor-features choice-units placement-strips lv2-units round-trip-loss-units lv2-deprecated lv2-maintainer no-modgui release-version plugin-versions resource-hints format-tables contract-union probe-checks face-ids comp-release-mode eq-probe-race band-groups strip-visible-when strip-pages-follow phaser-depth live-faces geq-widgets families round-trip hints manual install install-test package-lists install-devel install-contract contract-dir lv2bench-ran ci-scope no-ci-bridge deb-cells full-matrix clean version recipe-test completeness selftest params-doc check-params-doc panel-images check-panel-images docs-site strip-crosscheck strip-bands strip-bands-bench meters-abi panel-abi meter-level dsp-copies panel-copies meter-ring meter-held meter-rows meter-words clap-validate face-dirty-order core-init-answers lv2-refuse-rate param-contract-abi host-contract curve-proof test-split test-heavy debt-base selftest-shards decl-schema-panel-ref filter-response artifact-retention release-same-pass release-publish-gate from-channel panel-abi-refuses plugin-category
 all: lib
 	@for p in $(PLUGINS); do $(MAKE) -C $$p all || exit 1; done
 lib: $(LIB) $(LIB_PC)
 # every fast check, each its own target: `make test` runs them with -k, so one red does not hide the others
-test-checks: entry-symlink units panel-words schema-urls graph-enum oracle-rates face-header role-meanings plugin-labels meanings meter-binding panel-layout descriptor-view gen-content descriptor-features filter-response choice-units placement-strips lv2-units round-trip-loss-units lv2-deprecated lv2-maintainer no-modgui release-version resource-hints format-tables contract-union contract-dir lv2bench-ran ci-scope no-ci-bridge deb-cells full-matrix probe-checks eq-probe-race band-groups phaser-depth geq-widgets families decl-schema-panel-ref summary-numbers param-tie own-units face-ids comp-release-mode strip-visible-when strip-pages-follow face-dirty-order core-init-answers selftest-shards meter-words artifact-retention test-no-host-nproc release-same-pass release-publish-gate from-channel plugin-category debt-base test-split
+test-checks: entry-symlink units panel-words schema-urls graph-enum oracle-rates face-header role-meanings plugin-labels meanings meter-binding panel-layout descriptor-view gen-content descriptor-features filter-response choice-units placement-strips lv2-units round-trip-loss-units lv2-deprecated lv2-maintainer no-modgui release-version plugin-versions resource-hints format-tables contract-union contract-dir lv2bench-ran ci-scope no-ci-bridge deb-cells full-matrix probe-checks eq-probe-race band-groups phaser-depth live-faces geq-widgets families decl-schema-panel-ref summary-numbers param-tie own-units face-ids comp-release-mode strip-visible-when strip-pages-follow face-dirty-order core-init-answers selftest-shards meter-words artifact-retention test-no-host-nproc release-same-pass release-publish-gate from-channel plugin-category chain-positions debt-base test-split
 # make test runs every part whatever an earlier part answered, and is red when any part was: the fast checks (-k),
 # then every plugin's test, then the steps that read the built plugins. A red check never hides a plugin's test
 # (tools/test/test-split-check.mjs holds the recipe to that).
@@ -318,6 +327,10 @@ descriptor-view:
 reproducible:
 	tools/test/reproducible-check.sh --self-test
 	tools/test/reproducible-check.sh
+# the plugins built and their oracles run against a moved contract (tools/test/perturb-contract.sh); exit 2 without one
+perturb-contract:
+	tools/test/perturb-contract.sh --self-test
+	OMX_CONTRACT_INC='$(OMX_CONTRACT_INC)' tools/test/perturb-contract.sh
 # gen --check holds a file's content, never the omx-dsp release its links were read at: another omx-dsp version with
 # the same values regenerates nothing, and a real change stays stale (tools/test/gen-content-check.mjs, with its arms)
 gen-content:
@@ -413,6 +426,11 @@ selftest-shards:
 	node tools/test/selftest-shards-check.mjs --self-test
 summary-numbers:
 	node tools/test/summary-numbers-test.mjs --self-test
+# omx-fbs and omx-hrp, the correctors as effects (spec 7.7): their descriptor, panel and TTLs are what tools/live-faces.mjs writes,
+# the port table is the C face's enum, omx-panel draws one exact eq_response with a mark per band and drags none; with its sabotage arms
+live-faces:
+	node tools/live-faces.mjs --check
+	node tools/test/live-faces-test.mjs --self-test
 phaser-depth:
 	node tools/test/phaser-depth-role-test.mjs
 	node tools/test/phaser-depth-role-test.mjs --self-test
@@ -422,6 +440,10 @@ phaser-depth:
 band-groups:
 	node tools/test/eq8-band-groups-test.mjs
 	node tools/test/band-port-groups-check.mjs --self-test
+# a chain's order is one position parameter per element, sorted by (position, declared index), and omx-strip's packed
+# order is declared but unused, hidden everywhere (docs/chain-order-positions.md; tools/test/chain-positions-test.mjs)
+chain-positions:
+	node tools/test/chain-positions-test.mjs
 strip-visible-when:
 	node tools/test/strip-visible-when-test.mjs
 # the strip's CLAP remote-control pages follow Bands: the built face and a host that offers clap.remote-controls,
@@ -604,6 +626,12 @@ LABELS_CATALOGS := catalogs
 install-catalogs:
 	install -d $(DESTDIR)$(DATADIR)/omx-plugins/catalogs
 	install -m644 $(wildcard $(LABELS_CATALOGS)/*.json) $(DESTDIR)$(DATADIR)/omx-plugins/catalogs/
+# the sources every shipped plugin's and test instrument's debug info names, under DEBUG_SRC (BUILDING.md, "The debug
+# sources"): the RPM spec's %install, before find-debuginfo makes omx-plugins-debugsource of them
+install-debug-sources:
+	@for p in $(SHIP_PLUGINS) $(TEST_PLUGINS); do $(MAKE) -s -C $$p all || exit 1; done
+	DEBUG_SRC=$(DEBUG_SRC) tools/install-debug-sources.sh $(DESTDIR) $$(for p in $(SHIP_PLUGINS) $(TEST_PLUGINS); do n=$$(basename $$p); \
+	  ls $$p/build/$$n.clap $$p/build/$$n.lv2/*.so 2>/dev/null; done)
 install-test:
 	@for p in $(TEST_PLUGINS); do $(MAKE) -C $$p all || exit 1; \
 	  n=$$(basename $$p); install -Dm755 $$p/build/$$n.clap $(DESTDIR)$(TESTCLAPDIR)/$$n.clap || exit 1; done
@@ -701,7 +729,11 @@ $(LIB_B)/omx_clap_static.o: lib/omx_clap_static.c include/omx_clap_static.h | $(
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LIB_WARN) $(LIB_FLAGS) $(lib_cflags) -c -o $@ $<
 
 # The CLAP face every plugin's descriptor file names, once in the archive.
-$(LIB_B)/omx_clap_face.o: lib/omx_clap_face.c include/omx_clap_face.h include/omx_plugin_face.h include/omx_meter_ring.h include/omx_preset_file.h | $(LIB_B)
+$(LIB_B)/omx_clap_face.o: lib/omx_clap_face.c include/omx_clap_face.h include/omx_clap_rows.h include/omx_plugin_face.h include/omx_meter_ring.h include/omx_preset_file.h | $(LIB_B)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LIB_WARN) $(LIB_FLAGS) $(lib_cflags) -c -o $@ $<
+
+# The CLAP face the live-shell plugins share (omx-fbs, omx-hrp: include/omx_live_face.h), once in the archive.
+$(LIB_B)/omx_live_clap_face.o: lib/omx_live_clap_face.c include/omx_live_clap_face.h include/omx_live_face.h include/omx_clap_rows.h | $(LIB_B)
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LIB_WARN) $(LIB_FLAGS) $(lib_cflags) -c -o $@ $<
 
 # One rule per face: its generated headers sit in its own folder.
@@ -739,6 +771,17 @@ version:
 # every generated header, descriptor and LV2 plugin file states the release's version, the VERSION above
 release-version:
 	node tools/test/release-version-check.mjs --self-test
+# a plugin's own version rises when its content changes, and only then (BUILDING.md, "A plugin's own version"):
+# tools/plugin-versions.mjs against tools/plugin-versions.json, the record of the last release, with its self-test
+plugin-versions:
+	node tools/plugin-versions.mjs --self-test
+	node tools/plugin-versions.mjs
+# the record, at a release's own commit (refused on a tree plugin-versions is red on)
+plugin-versions-record:
+	node tools/plugin-versions.mjs --record
+# a release of one plugin leaves every other plugin byte-identical (two builds compared; CI beside make reproducible)
+release-identical:
+	tools/test/release-identical-check.sh
 
 clap-validate: all
 	tools/clap-validate.sh build/clap-validator
@@ -748,3 +791,13 @@ clap-validate: all
 test-no-host-nproc:
 	sh tools/no-host-nproc.sh --self-test
 	sh tools/no-host-nproc.sh
+
+# The contract ratchet (omx-contract's omx-contract-ratchet, docs/contract-ratchet.md there; never a copy here, #291): every
+# exported function a change touches states PRE: and POST: (or doxygen's @pre and @post) in its doc comment and checks its PRE;
+# judged against the merge base with devel (CONTRACT_BASE=<ref> names another), so only touched code is held to it and
+# nothing is rewritten in bulk. OMX_CONTRACT_RATCHET=<command> runs another build of the tool.
+OMX_CONTRACT_RATCHET ?= omx-contract-ratchet
+.PHONY: contract-ratchet
+contract-ratchet:
+	$(OMX_CONTRACT_RATCHET) --self-test c
+	$(OMX_CONTRACT_RATCHET) c . --src include --src lib --src plugins --src tools

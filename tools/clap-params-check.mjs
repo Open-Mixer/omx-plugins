@@ -43,8 +43,8 @@ import { faceIds } from './param-contract.mjs';
 const [dir, dump] = process.argv.slice(2);
 const d = loadDecl(dir);
 const rows = readFileSync(dump, 'utf8').trim().split('\n').map((l) => l.split('\t'));
-const STEPPED = 1, ENUM = 1 << 16, BYPASS = 16, AUTOMATABLE = 32; // clap/ext/params.h: CLAP_PARAM_IS_ENUM is bit 16
-const FLAG_NAMES = { [STEPPED]: 'CLAP_PARAM_IS_STEPPED', [ENUM]: 'CLAP_PARAM_IS_ENUM', [BYPASS]: 'CLAP_PARAM_IS_BYPASS', [AUTOMATABLE]: 'CLAP_PARAM_IS_AUTOMATABLE' };
+const STEPPED = 1, HIDDEN = 4, ENUM = 1 << 16, BYPASS = 16, AUTOMATABLE = 32; // clap/ext/params.h: CLAP_PARAM_IS_ENUM is bit 16
+const FLAG_NAMES = { [STEPPED]: 'CLAP_PARAM_IS_STEPPED', [HIDDEN]: 'CLAP_PARAM_IS_HIDDEN', [ENUM]: 'CLAP_PARAM_IS_ENUM', [BYPASS]: 'CLAP_PARAM_IS_BYPASS', [AUTOMATABLE]: 'CLAP_PARAM_IS_AUTOMATABLE' };
 const VECTORS_FILE = 'clap-kind-vectors.json';
 let bad = 0;
 const fail = (m) => (bad++, console.log(`FAIL clap-params ${m}`));
@@ -52,7 +52,8 @@ const textsOf = (g) => (g[7] ? g[7].split('|') : []);
 
 // ---- 1. as declared ----
 const want = [
-  ...d.params.map((p, i) => [i, p.name, p.min, p.max, p.def, AUTOMATABLE | (p.kind ? STEPPED : 0) | (enumLabelsOf(p) ? ENUM : 0), enumLabelsOf(p) ?? [], enumLabelsOf(p) ? null : unitSymbol(p.unit, d.units)]),
+  // a parameter declared but unused is hidden and out of automation (docs/chain-order-positions.md)
+  ...d.params.map((p, i) => [i, p.name, p.min, p.max, p.def, (p.unused ? HIDDEN : AUTOMATABLE) | (p.kind ? STEPPED : 0) | (enumLabelsOf(p) ? ENUM : 0), enumLabelsOf(p) ?? [], enumLabelsOf(p) ? null : unitSymbol(p.unit, d.units)]),
   [faceIds().bypassClapId, 'Bypass', 0, 1, 0, AUTOMATABLE | STEPPED | BYPASS, [], ''],
 ];
 if (rows.length !== want.length) bad++, console.error(`FAIL clap-params: ${rows.length} parameters, the declaration has ${want.length}`);
