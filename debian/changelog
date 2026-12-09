@@ -1,3 +1,40 @@
+omx-plugins (0.22.11) unstable; urgency=medium
+
+  * face: a quiet block publishes no applied values (#280)
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Tue, 01 Dec 2026 09:07:25 +0100
+
+omx-plugins (0.22.10) unstable; urgency=medium
+
+  * qualify-release: a record belongs to its binary by the pin digest,
+    plugin-db's (#277)
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Tue, 01 Dec 2026 09:07:24 +0100
+
+omx-plugins (0.22.9) unstable; urgency=medium
+
+  * omx-hrp and omx-fbs, the correctors over omx-dsp's live shells,
+    recovered (omx-plugins#141, #143): an LV2 and a CLAP face each, the CLAP
+    worker the host's main thread; their round trip measured at 48, 96 and
+    192 kHz
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Tue, 01 Dec 2026 08:09:42 +0100
+
+omx-plugins (0.22.8) unstable; urgency=medium
+
+  * Each plugin has its own version, raised only when its content changes;
+    one plugin's release leaves the rest byte-identical (#258)
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Tue, 01 Dec 2026 08:09:04 +0100
+
+omx-plugins (0.22.7) unstable; urgency=medium
+
+  * a chain's order is one position parameter per element, sorted by
+    (position, declared index), no order table; omx-strip's packed Order
+    is declared but unused and hidden everywhere (#262, #265)
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Mon, 30 Nov 2026 13:00:00 +0100
+
 omx-plugins (0.22.6) unstable; urgency=medium
 
   * rebuilt against omx-clap 0.37.0 (ABI 23: the CLAP instance and stage
@@ -332,7 +369,7 @@ omx-plugins (0.14.0) unstable; urgency=medium
     preset's parameters and asks the host to rescan the values, and a
     presets.ttl in each LV2 bundle with one pset:Preset per file. make test
     lists and loads them through CLAP discovery, preset-load and lilv
-    (FreeMixer/omx-plugins issue #214).
+    (Open-Mixer/omx-plugins issue #214).
   * omx-eq8, omx-eq16, omx-eq32 and omx-strip install their descriptors too:
     tools/gen.mjs renders the descriptor of a base of variants and of a chain,
     so the contract directory holds all nineteen and MANIFEST.json lists them;
@@ -351,7 +388,7 @@ omx-plugins (0.14.0) unstable; urgency=medium
   * The Zynthian tarball is repacked from the trixie arm64 DEBs, for ZynthianOS
     Vangelis (Debian trixie); Oram (bookworm) gets no upstream updates. The
     bundle check refuses a glibc symbol above trixie's 2.41 and a library a
-    bare trixie lacks (tools/zynthian-bundle.sh, FreeMixer/omx-plugins issue
+    bare trixie lacks (tools/zynthian-bundle.sh, Open-Mixer/omx-plugins issue
     #225).
 
  -- Pau Aliagas <linuxnow@gmail.com>  Thu, 22 Oct 2026 08:00:00 +0000

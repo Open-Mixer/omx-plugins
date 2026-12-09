@@ -35,10 +35,12 @@
 #include <string.h>
 
 #include <clap/clap.h>
-#include <omxcontract/omx_contract_limits.h>
+#include <omxcontract/omx_contract.h>
 
 #define MAXP 256
 #define MAXB 8
+/* a value map's pairs: a packed order of five elements is 5! = 120 values (omx-strip's Order) */
+#define MAXMAP 128
 
 typedef struct {
   char name[CLAP_NAME_SIZE];
@@ -61,7 +63,7 @@ typedef struct {
   int a;
   int b[MAXB];
   int nb;
-  double from[32], to[32];
+  double from[MAXMAP], to[MAXMAP];
   int nmap;
   double held;
 } Rule;
@@ -168,7 +170,7 @@ static bool read_map(const char *path, const Plugin *A, const Plugin *B) {
       r->held = strtod(f3 + 1, NULL);
       if (r->a >= 0) fprintf(stderr, "map: '=%s' holds a B parameter; leave the A field empty\n", f3 + 1), ok = false;
     } else if (f3) {
-      for (char *t = strtok(f3, " "); t && r->nmap < 32; t = strtok(NULL, " ")) {
+      for (char *t = strtok(f3, " "); t && r->nmap < MAXMAP; t = strtok(NULL, " ")) {
         char *c = strchr(t, ':');
         if (!c) fprintf(stderr, "map: '%s' is not a:b\n", t), ok = false;
         else r->from[r->nmap] = strtod(t, NULL), r->to[r->nmap++] = strtod(c + 1, NULL);

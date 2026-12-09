@@ -32,7 +32,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const HEADER = 'include/omx_param_contract.h';
 const headerFile = process.env.OMX_PARAM_CONTRACT_H ?? PARAM_CONTRACT_H;
 const VENDOR = ['dbfs', 'dbu', 'ratio', 'lufs', 'dbPerOct', 'dbPerS', 'dbtp', 'lu'];
-/** The table tools/param-contract.mjs held before it read plugin-hostd's (FreeMixer/omx-plugins#210): unchanged, keyed by
+/** The table tools/param-contract.mjs held before it read plugin-hostd's (Open-Mixer/omx-plugins#210): unchanged, keyed by
  * the PARAM_UNITS id since C2 ('' is none, % is percent). */
 const SHIPPED = {
   none: ['none', 0], s: ['s', 1], ms: ['ms', 2], min: ['min', 3], dB: ['db', 13], percent: ['pc', 14], coef: ['coef', 15],

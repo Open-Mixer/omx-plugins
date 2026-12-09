@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /*
- * strip-bands-bench.c — what omx-strip's EQ costs by its band count (FreeMixer/omx-plugins#308): the built
+ * strip-bands-bench.c — what omx-strip's EQ costs by its band count (Open-Mixer/omx-plugins#308): the built
  * CLAP face, the same host calls a console makes, timed in this process's CPU clock.
  *
  *   strip-bands-bench <omx-strip.clap> [<rate> ...]      (default 48000 96000)

@@ -176,4 +176,7 @@ export const contractCanonical = (rows) => {
   return `${[CONTRACT_ID, ...sorted.map((r) => [r.id, r.symbol, r.unit, r.scale, shortest(r.min), shortest(r.max), shortest(r.def), shortest(r.step), r.flags.toString(16)].join('\t'))].join('\n')}\n`;
 };
 
+/** One row of a face's C contract table (struct omx_param_contract_row), `r` a row of contractOf. */
+export const contractRowC = (r) => `  { ${r.unitEnum}u, OMX_CLAP_SCALE_${r.scale.toUpperCase()}, ${r.step}.0 }, /* ${r.symbol} ${r.unit} */`;
+
 export const contractFingerprint = (rows) => createHash('sha256').update(contractCanonical(rows)).digest('hex');

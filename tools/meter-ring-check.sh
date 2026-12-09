@@ -21,6 +21,8 @@
 #   no-count     a take does not count
 #   no-clear     a clear leaves the holds: a burst before a deactivation is read after the next activation
 #   narrow-mask  the hold mask is 32 bits: a value past the 32nd is shifted past its width (UBSan stops it)
+#   no-take-seq  the audio thread ignores the take's sequence word: a block published during a take's stores
+#                splits one meter's holds (#283)
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 CC="${CC:-cc}"
@@ -40,14 +42,15 @@ if [ "${1:-}" = --self-test ]; then
   awk '/^  atomic_thread_fence\(memory_order_release\);$/ { print "  atomic_store_explicit(&r->word, (((r->count + 1u) & OMX_METER_RING_COUNT_MASK) << 2) | c, memory_order_release);"; next }
        { print }' "$h" > "$scratch/word-first.h"
   sed 's/^    if (restart || !((r->hold_mask >> i) & 1u)) {$/    if (1 || restart) {/' "$h" > "$scratch/no-hold.h"
-  sed 's/^    const int restart = .*$/    const int restart = 0;/' "$h" > "$scratch/no-restart.h"
+  sed 's/^    const int restart = .*$/    const int restart = (int)(restarts * 0u);/' "$h" > "$scratch/no-restart.h"
   sed 's/((r->deep_mask >> i) \& 1u) ?/0 ?/' "$h" > "$scratch/no-deep.h"
   sed 's/^      if (k > r->clip_acc\[i\]) r->clip_acc\[i\] = k;$/      r->clip_acc[i] = k;/' "$h" > "$scratch/no-clip-hold.h"
   sed '/atomic_fetch_add_explicit(&r->reads/d' "$h" > "$scratch/no-count.h"
   sed '/atomic_store_explicit(&r->taken\[i\], r->count, memory_order_relaxed);$/d' "$h" > "$scratch/no-clear.h"
+  sed 's/^    if (seq \& 1u) continue;$/    (void)seq;/; s/^    if (atomic_load_explicit(\&r->take_seq, memory_order_relaxed) == seq) {$/    if (1) {/' "$h" > "$scratch/no-take-seq.h"
   fail=0
   sed 's/^  unsigned long long hold_mask; /  unsigned int hold_mask; /; s/^  r->hold_mask = ~0ull;$/  r->hold_mask = ~0u;/' "$h" > "$scratch/narrow-mask.h"
-  for s in two-copies no-recheck word-first no-hold no-restart no-deep no-clip-hold no-count no-clear narrow-mask; do
+  for s in two-copies no-recheck word-first no-hold no-restart no-deep no-clip-hold no-count no-clear narrow-mask no-take-seq; do
     if cmp -s "$h" "$scratch/$s.h"; then echo "SABOTAGE $s: did not change the header"; fail=1; continue; fi
     build "$scratch/$s.h" "$scratch/$s"
     # up to five tries of SECONDS_PER_PHASE * 2 each: a torn read is a race, it is not on the clock

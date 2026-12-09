@@ -6,13 +6,30 @@
   "$defs": {
     "plugin": {
       "type": "object",
+      "$comment": "A plugin states its own version, the base of variants none: each variant's is its entry of variants.of[] (BUILDING.md, \"A plugin's own version\").",
+      "if": {
+        "required": [
+          "variants"
+        ]
+      },
+      "then": {
+        "not": {
+          "required": [
+            "version"
+          ]
+        }
+      },
+      "else": {
+        "required": [
+          "version"
+        ]
+      },
       "required": [
         "stem",
         "kernel",
         "name",
         "vendor",
         "url",
-        "version",
         "description",
         "clap",
         "lv2",
@@ -80,7 +97,7 @@
           "type": "string",
           "pattern": "^\\d+\\.\\d+\\.\\d+$",
           "title": "Version",
-          "description": "The release the plugin ships in: the Makefile's VERSION."
+          "description": "The plugin's own version, raised only when its content changes (BUILDING.md, \"A plugin's own version\"); never the package's VERSION. A plugin described in omx-contract's words states it in its descriptor (plugin.version) and its extras file carries none."
         },
         "description": {
           "type": "string",
@@ -179,14 +196,24 @@
             "$ref": "#/$defs/element"
           },
           "title": "Chain",
-          "description": "For `binding: chain`: the elements, in the order they run (the console's order for that strip kind). The parameter list is generated from it: element by element, each element's switch `<id>On` (default its `on`), then its parameters; then the plugin's own `order` when `order` is `permutable`. Append-only once released, as any parameter list."
+          "description": "For `binding: chain`: the elements, in declared order (the console's order for that strip kind). The parameter list is generated from it: element by element, each element's switch `<id>On` (default its `on`), then its parameters; then, last of all, one `<id>Position` per reorderable element when `order` is `positions` (docs/chain-order-positions.md). Append-only once released, as any parameter list."
         },
         "order": {
           "enum": [
-            "permutable"
+            "positions"
           ],
           "title": "Order",
-          "description": "For `binding: chain`: `permutable` adds the plugin's own integer parameter `order` over the permutations of the elements, lexicographic, 0 the declared order. Left out, the chain runs in its declared order."
+          "description": "For `binding: chain`: `positions` adds one stepped integer parameter `<id>Position` per reorderable element, `0 .. m-1`, its default the element's rank, appended after every other parameter; the chain runs its reorderable elements sorted by (position, declared index), every value set a valid order, with no table at any length (docs/chain-order-positions.md). Left out, the chain runs in its declared order."
+        },
+        "unused": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+          },
+          "uniqueItems": true,
+          "title": "Unused",
+          "description": "Parameters the plugin declared once and no longer reads: each keeps its id, its LV2 port and its shape as shipped (the append-only rule), and is hidden everywhere and drawn nowhere: hidden and not automatable in the descriptor, CLAP_PARAM_IS_HIDDEN without IS_AUTOMATABLE, LV2 pprops:notOnGUI and pprops:notAutomatic, in no panel section (docs/chain-order-positions.md, \"A parameter declared but unused\"). A chain that says `order: positions` may list `order`, the packed order's slot as shipped."
         },
         "key": {
           "type": "string",
@@ -359,7 +386,8 @@
                 "type": "object",
                 "required": [
                   "stem",
-                  "count"
+                  "count",
+                  "version"
                 ],
                 "additionalProperties": false,
                 "properties": {
@@ -370,6 +398,9 @@
                   "count": {
                     "type": "string",
                     "pattern": "^[a-z][a-z0-9]*$"
+                  },
+                  "version": {
+                    "$ref": "#/$defs/plugin/properties/version"
                   }
                 }
               }
@@ -754,7 +785,7 @@
             "band"
           ],
           "title": "Subgroups",
-          "description": "LV2 port groups finer than the section, in a declaration with variants or a chain: `band` makes each band's controls of the section a port group of its own, `Band <n>` (symbol `band<n>`; in a chain `<element name> <n>`, symbol `<element id><n>`), in band order; the section stays as drawn. A control's descriptor `group` is then the path [section label, band label]: the panel section first, the LV2 group last (FreeMixer/omx-plugins#257)."
+          "description": "LV2 port groups finer than the section, in a declaration with variants or a chain: `band` makes each band's controls of the section a port group of its own, `Band <n>` (symbol `band<n>`; in a chain `<element name> <n>`, symbol `<element id><n>`), in band order; the section stays as drawn. A control's descriptor `group` is then the path [section label, band label]: the panel section first, the LV2 group last (Open-Mixer/omx-plugins#257)."
         }
       },
       "title": "Section",
@@ -1365,6 +1396,11 @@
       "title": "Chain element",
       "description": "One kernel of a chain, run through its own omx-dsp instance face.",
       "properties": {
+        "reorderable": {
+          "type": "boolean",
+          "title": "Reorderable",
+          "description": "For a chain that says `order: positions`: false keeps the element in its declared slot, with no position parameter; the reorderable elements, sorted, fill the other slots. Default true."
+        },
         "$comment": {
           "type": "string"
         },
