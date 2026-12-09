@@ -8,7 +8,6 @@
  * and tools/test/presets-check.mjs (which holds them to the travels).
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { standardUnitSymbols } from './format-tables.mjs';
@@ -66,11 +65,12 @@ export function presetFiles(root = ROOT) {
   return readdirSync(base).sort().flatMap((dir) => readdirSync(join(base, dir)).filter((f) => f.endsWith('.json')).sort().map((f) => ({ file: `${PRESET_DIR}/${dir}/${f}`, dir, preset: JSON.parse(readFileSync(join(base, dir, f), 'utf8')) })));
 }
 
-/** The path of plugin-hostd's preset schema: PLUGIN_HOSTD_PRESET_SCHEMA, else under the installed package's prefix. */
+/** The path of plugin-hostd's preset schema: PLUGIN_HOSTD_PRESET_SCHEMA, else where plugin-hostd-contract installs it
+ * (a contract since plugin-hostd#409, owner 2026-12-03; plugin-hostd-devel and its pkg-config file are no build
+ * dependency of omx-plugins). */
+export const PRESET_SCHEMA = '/usr/share/plugin-hostd/preset.schema.json';
 function schemaPath() {
-  if (process.env.PLUGIN_HOSTD_PRESET_SCHEMA) return process.env.PLUGIN_HOSTD_PRESET_SCHEMA;
-  const prefix = execFileSync('pkg-config', ['--variable=prefix', 'plugin-hostd'], { encoding: 'utf8' }).trim();
-  return join(prefix, 'share/plugin-hostd/preset.schema.json');
+  return process.env.PLUGIN_HOSTD_PRESET_SCHEMA || PRESET_SCHEMA;
 }
 
 let schemaRead;

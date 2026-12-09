@@ -8,7 +8,8 @@ name: release
 # repacked as a Zynthian tarball beside them. Anything else builds unsigned trees and publishes nothing. Everything is in Open-Mixer/.github; the secrets are the organisation's.
 # The build dependencies the distributions do not carry (omx-dsp-devel, omx-clap-devel,
 # omx-clap-host) come from the FreeMixer channel, inside the build containers only.
-# Nothing is built for release before every plugin has a suitable real-time-safety verdict (the qualify job).
+# Our plugins run in any plugin host, so neither the build nor the release depends on one: no plugin-qualify here (owner
+# 2026-12-03). They are qualified like any third-party plugin, by plugin-qualify's own runs (owner 2026-11-24).
 
 # A manual run with staged on (never a tag) builds fc45 x86_64 and trixie amd64 only, against the staging channel, and
 # publishes them, signed, to the staging channel (staging/rpm and staging/deb of the channel repository), where the
@@ -97,85 +98,8 @@ jobs:
           echo "list=$list" >>"$GITHUB_OUTPUT"
           echo "same pass from $f: ${list:-none}"
 
-  # The decision of 2026-10-10: plugin-qualify's real-time-safety verdict runs over every plugin, THEN omx-plugins
-  # is released. The rpm job below publishes the moment it builds, so this job comes first and the release waits
-  # on it: tools/qualify-release.sh builds the tree, qualifies every installed .clap and refuses unless each one's
-  # qualification record says suitable. The records and the probe outputs they judged are attached to the run.
-  # the cells the verdict runs in, from Open-Mixer/.github's release-matrix (ruling D25: no Fedora release written into
-  # a job; omx-plugins#54), the quick set or the whole matrix as the rpm build decides it
-  qualify-cells:
-    name: the verdict's cells (release-matrix)
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    outputs:
-      cells: ${{ steps.m.outputs.cells }}
-      count: ${{ steps.m.outputs.count }}
-    steps:
-      - id: m
-        uses: Open-Mixer/.github/.github/actions/release-matrix@openmixer-v1
-        with:
-          kind: rpm
-          wave: ${{ vars.OMX_RELEASE_MATRIX }}
-          staged: ${{ inputs.staged }}
-          releases: '["45"]'
-          arches: '["x86_64"]'
-
-  qualify:
-    name: RT-safety verdict (every plugin, fedora ${{ matrix.cell.fedora }}, ${{ matrix.cell.arch }})
-    needs: qualify-cells
-    if: needs.qualify-cells.outputs.count != '0'
-    runs-on: ${{ (inputs.runner != 'ubuntu-latest' && inputs.runner) || github.event.pull_request.head.repo.fork && 'ubuntu-latest' || vars.OMX_RUNNER || 'ubuntu-latest' }}
-    timeout-minutes: 60
-    permissions:
-      contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        cell: ${{ fromJSON(needs.qualify-cells.outputs.cells) }}
-    container:
-      image: fedora:${{ matrix.cell.fedora }}
-    steps:
-      - name: Install git and dnf plugins
-        run: dnf install -y --setopt=install_weak_deps=False git dnf5-plugins nodejs
-
-      - name: Add the OpenMixer repository
-        uses: Open-Mixer/.github/.github/actions/add-openmixer@openmixer-v1
-        with:
-          # a devel push stages its build, so its proof reads the staging channel, as build-rpm.yml's jobs do
-          staging: ${{ inputs.staged == true || (github.event_name == 'push' && github.ref == 'refs/heads/devel') }}
-          # a push to devel (the merge of a wave's line), a pull request into devel, or a dispatch off main, in a wave reads
-          # that wave's devel channel and its base waves above staging (Open-Mixer/.github#329), as build-rpm.yml's level step
-          # does: run 46183603576 (the merge of #124) read production and staging alone and built against omx-clap 0.35.1
-          devel-channel: ${{ ((github.event_name == 'push' && github.ref == 'refs/heads/devel') || (startsWith(github.event_name, 'pull_request') && github.base_ref == 'devel') || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')) && vars.OMX_DEVEL_CHANNEL || '' }}
-          devel-base: ${{ ((github.event_name == 'push' && github.ref == 'refs/heads/devel') || (startsWith(github.event_name, 'pull_request') && github.base_ref == 'devel') || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')) && vars.OMX_DEVEL_BASE || '' }}
-
-      - uses: actions/checkout@v4
-
-      # a dedupe/all run builds on its siblings' dedupe/all (.github/wave-deps); @main until Open-Mixer/.github moves v1 past it
-      - uses: Open-Mixer/.github/.github/actions/wave-deps@openmixer-v1
-
-      - name: Install the build dependencies and the prober
-        run: |
-          dnf builddep -y --setopt=install_weak_deps=False packaging/omx-plugins.spec
-          dnf install -y --setopt=install_weak_deps=False 'plugin-qualify >= 0.11.0' omx-clap-host
-
-      - name: Qualify every plugin; refuse the release unless each is suitable
-        run: tools/qualify-release.sh qualification
-
-      - uses: actions/upload-artifact@v4
-        if: ${{ !cancelled() }}
-        with:
-          name: omx-plugins-qualification-fc${{ matrix.cell.fedora }}-${{ matrix.cell.arch }}
-          path: |
-            qualification/*.qualification.json
-            qualification/*.probe.json
-          if-no-files-found: warn
-          retention-days: ${{ (startsWith(github.ref, 'refs/tags/') || inputs.staged) && 90 || 2 }}
-
   rpm:
-    needs: [qualify, samepass]
+    needs: [samepass]
     uses: Open-Mixer/.github/.github/workflows/build-rpm.yml@openmixer-v1
     with:
       same-pass: ${{ inputs.same_pass || needs.samepass.outputs.list }}
@@ -192,7 +116,7 @@ jobs:
 
   # beside the RPMs: the two publish jobs share one concurrency group, so their pushes never race
   deb:
-    needs: [qualify, samepass]
+    needs: [samepass]
     uses: Open-Mixer/.github/.github/workflows/build-deb.yml@openmixer-v1
     with:
       same-pass: ${{ inputs.same_pass || needs.samepass.outputs.list }}

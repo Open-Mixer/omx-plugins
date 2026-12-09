@@ -22,7 +22,7 @@
 #                   groups (tools/test/format-tables-test.mjs, with its sabotage arms; part of `make test`)
 #   make round-trip  every described plugin generated, both faces built and scanned back by plugin-hostd-probe describe,
 #                   compared with its authored descriptor word by word: equal, lost <format> <word> or differs
-#                   (tools/round-trip.{sh,mjs}, with its two sabotage arms; part of `make test`)
+#                   (tools/round-trip.{sh,mjs}, with its two sabotage arms; by hand with plugin-hostd installed: plugin-hostd's CI runs it)
 #   make curve-proof  every display a declaration marks `basis: exact` is measured: omx-comp's transfer curve and
 #                   omx-eq8/16/32's EQ response at three settings each, at 48 and 96 kHz, the curve omx-dsp's
 #                   omx_curve_points draws over the description's roles against the plugin's static response through
@@ -250,7 +250,8 @@ test: lib
 	$(MAKE) -s panel-abi-refuses || { rc=1; red="$$red panel-abi-refuses"; }; \
 	if [ $$rc -ne 0 ]; then echo "make test: red:$$red" >&2; fi; exit $$rc
 # the set that runs the built plugins through a host: each plugin's kernel-identity and hand-written oracles on both
-# faces, host-check.sh's external scanners, then the round trip through plugin-hostd. It runs on
+# faces, host-check.sh's external scanners, then the curve proof (the round trip through plugin-hostd is plugin-hostd's
+# own CI, owner 2026-12-03). It runs on
 # every pull request in its own CI jobs, not in the package build. OMX_HEAVY_SHARD=i/n runs the i-th of n slices of
 # the plugins (the round trip in slice 1); unset, it runs all of them (tools/test/test-split.json lists both sets)
 OMX_HEAVY_SHARD ?=
@@ -261,9 +262,8 @@ HEAVY_ROUND_TRIP = $(if $(OMX_HEAVY_SHARD),$(filter 1,$(HEAVY_I)),all)
 test-heavy: lib
 	@case '$(OMX_HEAVY_SHARD)' in ''|[1-9]/[1-9]|[1-9]/[1-9][0-9]|[1-9][0-9]/[1-9][0-9]) ;; \
 	  *) echo "test-heavy: OMX_HEAVY_SHARD='$(OMX_HEAVY_SHARD)' is not i/n" >&2; exit 2;; esac
-	@echo "test-heavy: $(words $(HEAVY_PLUGINS)) plugins$(if $(HEAVY_ROUND_TRIP), plus the round trip and the curve proof)$(if $(OMX_HEAVY_SHARD), (slice $(OMX_HEAVY_SHARD)))"
+	@echo "test-heavy: $(words $(HEAVY_PLUGINS)) plugins$(if $(HEAVY_ROUND_TRIP), plus the curve proof)$(if $(OMX_HEAVY_SHARD), (slice $(OMX_HEAVY_SHARD)))"
 	@for p in $(HEAVY_PLUGINS); do $(MAKE) -C $$p test-heavy || exit 1; done
-	@if [ -n '$(HEAVY_ROUND_TRIP)' ]; then $(MAKE) -s round-trip; fi
 	@if [ -n '$(HEAVY_ROUND_TRIP)' ]; then $(MAKE) -s curve-proof; fi
 # what runs with no omx-contract command (debian/rules: no .deb ships the command yet): the built faces, the static
 # table and the ABI checks; nothing here reads the contract directory (the round trip generates, so it runs in make test)
@@ -514,13 +514,13 @@ completeness:
 	node tools/plugin-recipe.mjs
 	node tools/round-trip.mjs --check
 # OMX_SELFTEST_SHARD=i/n runs the i-th of the n shards of the selftest's parts (tools/test/selftest-shards.json, packed
-# by measured time; CI runs each in its own job), the release gate's and the round-trip ledger's self-tests (seconds) in the first; unset, all
+# by measured time; CI runs each in its own job), the round-trip ledger's self-test (seconds) in the first; unset, all
 OMX_SELFTEST_SHARD ?=
 selftest:
 	@case '$(OMX_SELFTEST_SHARD)' in ''|[1-9]/[1-9]|[1-9]/[1-9][0-9]|[1-9][0-9]/[1-9][0-9]) ;; \
 	  *) echo "selftest: OMX_SELFTEST_SHARD='$(OMX_SELFTEST_SHARD)' is not i/n" >&2; exit 2;; esac
 	OMX_SELFTEST_SHARD='$(OMX_SELFTEST_SHARD)' node tools/test/recipe-selftest.mjs
-	@case '$(OMX_SELFTEST_SHARD)' in ''|1/*) set -e; tools/qualify-release.sh --self-test; node tools/test/round-trip-ledger-check.mjs;; esac
+	@case '$(OMX_SELFTEST_SHARD)' in ''|1/*) set -e; node tools/test/round-trip-ledger-check.mjs;; esac
 OMX_PANEL ?= omx-panel
 panel-copies:
 	$(OMX_PANEL) copies --self-test
