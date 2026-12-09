@@ -189,7 +189,7 @@ Description: pt catalog of omx-plugins's codes
 # END langpacks
 # The instrument packs (the console's instrument-packs design): meta packages with no files whose
 # members are weak dependencies; which member is live is derived from its qualification record, never written here.
-# BEGIN GENERATED instrument-packs: tools/instrument-packs.mjs from packaging/instrument-packs.json and the records
+# BEGIN instrument-packs: tools/instrument-packs.mjs from packaging/instrument-packs.json and the records
 
 Package: omx-instruments-synths-live
 Section: metapackages
@@ -338,4 +338,4 @@ Description: OpenMixer instrument packs: every group, every instrument
  no reason to leave out the light ones. It carries only the instruments Debian
  packages. Each member is a weak dependency, so one that is missing from the
  repositories never blocks the rest. Its documentation is on openmixer.org.
-# END GENERATED instrument-packs
+# END instrument-packs

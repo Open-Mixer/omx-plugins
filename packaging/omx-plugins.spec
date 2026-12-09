@@ -415,7 +415,7 @@ English source sentence.
 
 # The instrument packs (the console's instrument-packs design): meta packages with no files whose
 # members are weak dependencies; which member is live is derived from its qualification record, never written here.
-# BEGIN GENERATED instrument-packs: tools/instrument-packs.mjs from packaging/instrument-packs.json and the records
+# BEGIN instrument-packs: tools/instrument-packs.mjs from packaging/instrument-packs.json and the records
 %package -n omx-instruments-synths-live
 Summary: OpenMixer instrument pack: synthesizers that play live
 
@@ -636,7 +636,7 @@ one that is missing from the repositories never blocks the rest. Its
 documentation is on openmixer.org.
 
 %files -n omx-instruments-all-studio
-# END GENERATED instrument-packs
+# END instrument-packs
 
 %changelog
 * Tue Dec 01 2026 Pau Aliagas <linuxnow@gmail.com> - 0.22.11-1

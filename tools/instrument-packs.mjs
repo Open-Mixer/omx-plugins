@@ -40,6 +40,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isMain } from './omx-contract.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const DECL_FILE = 'packaging/instrument-packs.json';
@@ -259,18 +260,18 @@ export function renderControl(decl, derived) {
 /** `text` with the instrument-packs region refilled by `lines`. Throws Unrunnable when the region is missing. */
 export function fillRegion(file, text, lines) {
   const all = text.split('\n');
-  const b = all.findIndex((l) => new RegExp(`^#.*\\bBEGIN GENERATED ${REGION}\\b`).test(l));
-  const e = all.findIndex((l, i) => i > b && new RegExp(`^#.*\\bEND GENERATED ${REGION}\\b`).test(l));
-  require_(b >= 0 && e > b, `${file}: no '# BEGIN GENERATED ${REGION}' .. '# END GENERATED ${REGION}' region`);
+  const b = all.findIndex((l) => new RegExp(`^#.*\\bBEGIN ${REGION}\\b`).test(l));
+  const e = all.findIndex((l, i) => i > b && new RegExp(`^#.*\\bEND ${REGION}\\b`).test(l));
+  require_(b >= 0 && e > b, `${file}: no '# BEGIN ${REGION}' .. '# END ${REGION}' region`);
   return [...all.slice(0, b + 1), ...lines, ...all.slice(e)].join('\n');
 }
 
 /** The lines inside the region. */
 export function regionOf(file, text) {
   const all = text.split('\n');
-  const b = all.findIndex((l) => new RegExp(`^#.*\\bBEGIN GENERATED ${REGION}\\b`).test(l));
-  const e = all.findIndex((l, i) => i > b && new RegExp(`^#.*\\bEND GENERATED ${REGION}\\b`).test(l));
-  require_(b >= 0 && e > b, `${file}: no '# BEGIN GENERATED ${REGION}' .. '# END GENERATED ${REGION}' region`);
+  const b = all.findIndex((l) => new RegExp(`^#.*\\bBEGIN ${REGION}\\b`).test(l));
+  const e = all.findIndex((l, i) => i > b && new RegExp(`^#.*\\bEND ${REGION}\\b`).test(l));
+  require_(b >= 0 && e > b, `${file}: no '# BEGIN ${REGION}' .. '# END ${REGION}' region`);
   return all.slice(b + 1, e);
 }
 
@@ -453,8 +454,8 @@ const FIXTURE_DECL = {
   ],
 };
 
-const FIXTURE_SPEC = '# head\n%files lv2\n# BEGIN GENERATED instrument-packs: tools/instrument-packs.mjs\n# END GENERATED instrument-packs\n\n%changelog\n';
-const FIXTURE_CONTROL = 'Source: x\n\nPackage: x\nArchitecture: any\nDescription: x\n x\n# BEGIN GENERATED instrument-packs: tools/instrument-packs.mjs\n# END GENERATED instrument-packs\n';
+const FIXTURE_SPEC = '# head\n%files lv2\n# BEGIN instrument-packs: tools/instrument-packs.mjs\n# END instrument-packs\n\n%changelog\n';
+const FIXTURE_CONTROL = 'Source: x\n\nPackage: x\nArchitecture: any\nDescription: x\n x\n# BEGIN instrument-packs: tools/instrument-packs.mjs\n# END instrument-packs\n';
 
 /** Writes the fixture tree into `dir`; answers the reader-line files per class. */
 function fixtureTree(dir, recordFaults) {
@@ -578,7 +579,7 @@ function main(argv) {
   return bad.length ? 1 : 0;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {
   try {
     process.exitCode = main(process.argv.slice(2));
   } catch (e) {
