@@ -82,6 +82,7 @@
       "meter-held",
       "meter-rows",
       "strip-bands",
+      "eq-family",
       "test-role",
       "package-lists",
       "panel-abi-refuses"
