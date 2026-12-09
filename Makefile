@@ -66,6 +66,10 @@
 #   make decl-schema-panel-ref  the declaration schema reaches omx-panel's definitions by panel.schema.json's name, under an
 #                   omx-panel whose schema prints another $id (tools/test/decl-schema-panel-ref-test.mjs; part of `make test`)
 #   make hints      no LV2 face lost a port hint: tools/port-hints.mjs against each declaration's `portHints` pin
+#   make perturb-contract OMX_CONTRACT_INC=<dir>  every plugin's test-heavy built against <dir> (omxcontract/ and
+#                   omxdsp/omxdsp_definitions.h compiled before the installed headers): green when the plugins follow a
+#                   moved declaration, red naming each one that restates a value (tools/test/perturb-contract.sh, with its
+#                   --self-test; nightly, by openmixer's declaration-perturbation-nightly.sh, never in make test)
 #   make manual     each declaration's manual follows omx-contract: a travel moved in a copy of the release moves
 #                   the catalogue section's range and default (tools/test/manual-perturb.mjs)
 #   make params-doc  write docs/plugins/: one page of every parameter for each plugin and the index (tools/params-doc.mjs, from the declarations)
@@ -214,7 +218,7 @@ LIB_FLAGS  := -fPIC -fvisibility=hidden -ffile-prefix-map=$(CURDIR)=$(DEBUG_SRC)
 # read only by the targets that build the archive, so `make version` and the rest need no omx-dsp
 lib_cflags = $(call dep_check,omxdsp)$(call dep_check,omx-contract)$(shell $(PKG_CONFIG) --cflags omxdsp omx-contract omx-clap clap)
 
-.PHONY: install-debug-sources plugin-versions plugin-versions-record release-identical control-layout reproducible test-checks graph-enum oracle-rates comp-published-scan schema-urls face-header role-meanings plugin-labels catalogs-gate install-catalogs install-labels-domain print-install-contract-dir meter-binding meanings meter-binding summary-numbers param-tie own-units presets presets-figures test-role all lib lib-test test test-faces units panel-words panel-layout descriptor-view gen-content descriptor-features choice-units placement-strips lv2-units round-trip-loss-units lv2-deprecated lv2-maintainer no-modgui release-version plugin-versions resource-hints format-tables contract-union probe-checks face-ids comp-release-mode eq-probe-race band-groups strip-visible-when strip-pages-follow phaser-depth live-faces geq-widgets round-trip hints manual install install-test package-lists instrument-packs instrument-packs-check instrument-packs-write install-devel install-contract contract-dir lv2bench-ran ci-scope no-ci-bridge deb-cells full-matrix clean version recipe-test completeness selftest params-doc check-params-doc panel-images check-panel-images docs-site strip-crosscheck strip-bands strip-bands-bench meters-abi panel-abi meter-level dsp-copies panel-copies meter-ring meter-held meter-rows meter-words clap-validate face-dirty-order core-init-answers lv2-refuse-rate param-contract-abi host-contract curve-proof test-split test-heavy debt-base selftest-shards decl-schema-panel-ref filter-response artifact-retention release-same-pass release-publish-gate from-channel panel-abi-refuses plugin-category
+.PHONY: install-debug-sources plugin-versions plugin-versions-record release-identical control-layout reproducible test-checks graph-enum oracle-rates comp-published-scan schema-urls face-header role-meanings plugin-labels catalogs-gate install-catalogs install-labels-domain print-install-contract-dir meter-binding meanings meter-binding summary-numbers param-tie own-units presets presets-figures test-role all lib lib-test test test-faces units panel-words panel-layout descriptor-view gen-content descriptor-features choice-units placement-strips lv2-units round-trip-loss-units lv2-deprecated lv2-maintainer no-modgui release-version plugin-versions resource-hints format-tables contract-union probe-checks face-ids comp-release-mode eq-probe-race band-groups strip-visible-when strip-pages-follow phaser-depth live-faces geq-widgets round-trip hints manual install install-test package-lists instrument-packs instrument-packs-check instrument-packs-write install-devel install-contract contract-dir lv2bench-ran ci-scope no-ci-bridge deb-cells full-matrix clean version recipe-test completeness selftest params-doc check-params-doc panel-images check-panel-images docs-site strip-crosscheck strip-bands strip-bands-bench meters-abi panel-abi meter-level dsp-copies panel-copies meter-ring meter-held meter-rows meter-words clap-validate face-dirty-order core-init-answers lv2-refuse-rate param-contract-abi host-contract curve-proof test-split test-heavy debt-base selftest-shards decl-schema-panel-ref filter-response artifact-retention release-same-pass release-publish-gate from-channel panel-abi-refuses plugin-category perturb-contract
 all: lib
 	@for p in $(PLUGINS); do $(MAKE) -C $$p all || exit 1; done
 lib: $(LIB) $(LIB_PC)
@@ -328,6 +332,10 @@ descriptor-view:
 reproducible:
 	tools/test/reproducible-check.sh --self-test
 	tools/test/reproducible-check.sh
+# the plugins built and their oracles run against a moved contract (tools/test/perturb-contract.sh); exit 2 without one
+perturb-contract:
+	tools/test/perturb-contract.sh --self-test
+	OMX_CONTRACT_INC='$(OMX_CONTRACT_INC)' tools/test/perturb-contract.sh
 # gen --check holds a file's content, never the omx-dsp release its links were read at: another omx-dsp version with
 # the same values regenerates nothing, and a real change stays stale (tools/test/gen-content-check.mjs, with its arms)
 gen-content:
@@ -793,3 +801,13 @@ clap-validate: all
 test-no-host-nproc:
 	sh tools/no-host-nproc.sh --self-test
 	sh tools/no-host-nproc.sh
+
+# The contract ratchet (omx-contract's omx-contract-ratchet, docs/contract-ratchet.md there; never a copy here, #291): every
+# exported function a change touches states PRE: and POST: (or doxygen's @pre and @post) in its doc comment and checks its PRE;
+# judged against the merge base with devel (CONTRACT_BASE=<ref> names another), so only touched code is held to it and
+# nothing is rewritten in bulk. OMX_CONTRACT_RATCHET=<command> runs another build of the tool.
+OMX_CONTRACT_RATCHET ?= omx-contract-ratchet
+.PHONY: contract-ratchet
+contract-ratchet:
+	$(OMX_CONTRACT_RATCHET) --self-test c
+	$(OMX_CONTRACT_RATCHET) c . --src include --src lib --src plugins --src tools

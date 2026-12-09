@@ -26,7 +26,7 @@ jobs:
   # alone (owner 2026-11-09). release.yml builds on a v* tag; fast-release dispatches this workflow on a release head.
   changes:
     name: what the pull request changes
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || vars.OMX_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 5
     outputs:
       packages: ${{ steps.diff.outputs.packages }}
@@ -58,7 +58,7 @@ jobs:
   # written into a job; omx-plugins#54): one container per cell, the job and its artifacts named by it
   rpm-cells:
     name: the rpm cells (check-matrix)
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || vars.OMX_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 5
     outputs:
       rpm: ${{ steps.m.outputs.rpm }}
@@ -76,7 +76,7 @@ jobs:
   # lint says (a lint step before make test in the same job skipped the suite on its red, and hid every red behind it)
   lint:
     name: the licence headers and no private reference
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || vars.OMX_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -562,7 +562,7 @@ jobs:
     name: the deb cells (check-matrix)
     needs: changes
     if: needs.changes.outputs.packages == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || vars.OMX_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 5
     outputs:
       deb: ${{ steps.m.outputs.deb }}
