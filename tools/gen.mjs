@@ -44,12 +44,12 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { releaseVersion } from './release-version.mjs';
+import { pluginVersion } from './release-version.mjs';
 import { faceBinding } from './instance-face.mjs';
 import { contractFormat, descriptorFile, descriptorOf, descriptorText, isWhole, panelDescription, portGroupsOf, sameContent, travelUnit, viewOf } from './descriptor.mjs';
 import { declaredDesignation, lv2Designation, lv2UnitNames, lv2UnitRef, ownLv2Units, ownUnitOf, ownUnitRefusals, standardUnitOf, unitSymbol } from './format-tables.mjs';
 import { DISPLAY_KINDS, DISPLAY_SOURCES, FAMILIES, PLACEMENTS, WIDGETS, pagesOf, panelFingerprint } from './omx-panel.mjs';
-import { contractFingerprint, contractOf, contractVersionOf, faceIds } from './param-contract.mjs';
+import { contractFingerprint, contractOf, contractRowC, contractVersionOf, faceIds } from './param-contract.mjs';
 import { SPEC_FILE, controlOf, eqDefaultBands, findName, kernelControls, locateContract, paramKernel, renderKernels, resolveParam, isMain } from './omx-contract.mjs';
 import { bandsMacro, baseOf, expandVariant, variantStems } from './variants.mjs';
 import { omxdspInclude, render } from './template.mjs';
@@ -57,6 +57,7 @@ import { generateTest, isTestDir, loadTestDecl, testPluginDirs } from './test-pl
 import { emitHintsC, hintPrefixes, hintTriples, statedHints } from './resource-hints.mjs';
 import { presetsManifest, presetsOf } from './preset-lib.mjs';
 import { LABELS_FILE, committedLabels, labelsDomain, labelsText } from './plugin-labels.mjs';
+import { FACES as LIVE_FACES } from './live-faces.mjs';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -87,8 +88,9 @@ export function loadDecl(dir) {
     if (!where.dir) throw new Error(`${file}: its variant ${stem} is expanded from omx-contract and ${where.why}`);
     d = expandVariant(where.dir, base.decl, base.decl.variants.of.find((v) => v.stem === stem));
   }
-  d.version = releaseVersion(treeOf(file));
-  if (d.descriptor) d.descriptor.plugin.version = d.version;
+  // the plugin's own version (BUILDING.md, "A plugin's own version"): its descriptor's plugin.version (viewOf), a
+  // whole declaration's version, a variant's entry of the base's variants.of[]; never the package's VERSION
+  d.version = pluginVersion(file, d, stem);
   const prepared = prepareDecl(file, d, stem, dir);
   // a whole declaration (a base of variants, a chain) is rendered as the descriptor its faces are held to, as a
   // described plugin's is read from it: the faces state the designations, units and modules it states
@@ -109,7 +111,7 @@ export function prepareDecl(file, d, stem, dir = dirname(file)) {
   if (d.binding === 'chain') {
     d.params = flattenChain(file, d);
     d.kernels = chainKernels(file, d);
-  } else if (d.chain !== undefined || d.order !== undefined || d.key !== undefined) throw new Error(`${file}: "chain", "order" and "key" belong to a "binding": "chain" declaration`);
+  } else if (d.chain !== undefined || d.order !== undefined || d.key !== undefined || d.unused !== undefined) throw new Error(`${file}: "chain", "order", "unused" and "key" belong to a "binding": "chain" declaration`);
   const { params, controls } = resolveParams(file, d);
   d.params = params;
   // the resource hints, by word, from the contract's RESOURCE_HINTS (tools/resource-hints.mjs)
@@ -189,7 +191,7 @@ export function defaultPanel(d) {
   if (d.binding === 'chain') {
     // one section per element, by its id (the elements are drawn, never placed, apart)
     const sections = d.chain.map((el) => ({ key: el.id, label: elementName(el), controls: [`${el.id}On`, ...el.params.map((p) => p.symbol)] }));
-    if (d.order === 'permutable') sections.push({ key: 'order', label: 'Order', controls: ['order'] });
+    if (d.order === 'positions') sections.push({ key: 'order', label: 'Order', controls: positionSymbols(d) });
     return { family: familyOfKernel(d.kernel), roles: {}, sections };
   }
   const label = d.name.replace(/^omx /, '');
@@ -205,20 +207,14 @@ export const generatedBinding = (d) => d.binding === 'instance' || d.binding ===
 /** An element's name, the label of its switch and of its panel section: its `name`, else its id. */
 const elementName = (el) => el.name ?? `${el.id[0].toUpperCase()}${el.id.slice(1)}`;
 
-/** n! */
+/** n!: the top of the packed `order` a chain shipped before positions, kept as an unused slot (no table is made). */
 const factorial = (n) => (n <= 1 ? 1 : n * factorial(n - 1));
 
-/** Every order of `n` elements, lexicographic: row k is the order the `order` parameter's value k runs
- * (0 the declared order). */
-export function permutations(n) {
-  const out = [];
-  const walk = (row, left) => {
-    if (!left.length) return out.push(row);
-    for (const x of left) walk([...row, x], left.filter((y) => y !== x));
-  };
-  walk([], [...Array(n).keys()]);
-  return out;
-}
+/** The elements a chain that says `"order": "positions"` reorders: every element but those that say `reorderable: false`. */
+export const reorderable = (d) => (d.order === 'positions' ? d.chain.filter((el) => el.reorderable !== false) : []);
+
+/** The position parameters' symbols, one per reorderable element, in declared order (docs/chain-order-positions.md). */
+export const positionSymbols = (d) => reorderable(d).map((el) => `${el.id}Position`);
 
 /** A parameter as its element names it: the symbol without the element's id in front (`eqHpfSlope`
  * -> `hpfSlope`), what omx-contract matches a control shared by two names against. */
@@ -232,13 +228,14 @@ const localParam = (p) => {
  * The meaning of each control a chain's generator makes itself, stated where it makes it (omx-contract docs/descriptors.md
  * "Meanings"): an element's switch turns that element on (`enabled`), the stage order is `order`, a band count `number`.
  */
-const OWN_MEANINGS = { switch: 'enabled', 'stage-order': 'order', 'band-count': 'number' };
+const OWN_MEANINGS = { switch: 'enabled', 'stage-order': 'order', 'band-count': 'number', 'stage-position': 'position' };
 
 /**
  * The flattened parameter list of a chain: element by element in chain order, each element's
  * generated switch `<id>On` (its default the element's `on`) and then its parameters, each read from
- * the element's kernel; then, for `"order": "permutable"`, the plugin's own `order` over the
- * permutations of the elements.
+ * the element's kernel; then, where the declaration lists `order` in `unused`, the packed order's slot as it
+ * shipped (read by nothing); then each element's band count and appended parameters; then, for `"order": "positions"`,
+ * one position per reorderable element (docs/chain-order-positions.md).
  */
 function flattenChain(file, d) {
   if (d.params !== undefined) throw new Error(`${file}: a chain's parameters are generated from "chain"; declare no "params"`);
@@ -259,8 +256,18 @@ function flattenChain(file, d) {
       out.push({ ...p, kernel: el.kernel, element: el.id });
     }
   }
-  if (d.order === 'permutable') out.push({ symbol: 'order', name: 'Order', unit: 'none', min: 0, max: factorial(d.chain.length) - 1, def: 0, kind: 'integer', own: 'stage-order', meaning: OWN_MEANINGS['stage-order'] });
-  else if (d.order !== undefined) throw new Error(`${file}: "order" is "permutable" or left out (the declared order)`);
+  if (d.order !== undefined && d.order !== 'positions') throw new Error(`${file}: "order" is "positions" or left out (the declared order)`);
+  for (const el of d.chain) {
+    if (el.reorderable !== undefined && d.order !== 'positions') throw new Error(`${file}: chain element '${el.id}' says "reorderable", a word of a chain whose "order" is "positions"`);
+    if (el.reorderable !== undefined && typeof el.reorderable !== 'boolean') throw new Error(`${file}: chain element '${el.id}': "reorderable" is true or false`);
+  }
+  const movable = reorderable(d);
+  if (d.order === 'positions' && movable.length < 2) throw new Error(`${file}: "order": "positions" reorders two or more elements; ${movable.length} is reorderable`);
+  for (const sym of d.unused ?? []) if (sym !== 'order') throw new Error(`${file}: "unused" names '${sym}': a chain keeps only the packed order's slot unused`);
+  if ((d.unused ?? []).includes('order')) {
+    if (d.order !== 'positions') throw new Error(`${file}: "unused" keeps the packed order's slot for a chain whose "order" is "positions"`);
+    out.push({ symbol: 'order', name: 'Order', unit: 'none', min: 0, max: factorial(d.chain.length) - 1, def: 0, kind: 'integer', own: 'stage-order', meaning: OWN_MEANINGS['stage-order'], unused: true });
+  }
   // what an element gained after the plugin shipped comes AFTER every parameter it had, so no id and no LV2 parameter
   // port moves: element by element in chain order, its band count (`bandCount`), then its `appended` parameters
   for (const el of d.chain) {
@@ -271,6 +278,8 @@ function flattenChain(file, d) {
       out.push({ ...p, kernel: el.kernel, element: el.id });
     }
   }
+  // the positions come last: each its element's place among the reorderable ones, its rank its default
+  movable.forEach((el, rank) => out.push({ symbol: `${el.id}Position`, name: `${elementName(el)} Position`, unit: 'none', min: 0, max: movable.length - 1, def: rank, kind: 'integer', own: 'stage-position', element: el.id, meaning: OWN_MEANINGS['stage-position'] }));
   if (d.key !== undefined) {
     if (!ids.has(d.key)) throw new Error(`${file}: "key" names '${d.key}', no element of the chain`);
     if (!d.sidechain) throw new Error(`${file}: "key" hands the plugin's sidechain to '${d.key}'; declare it in "sidechain"`);
@@ -513,7 +522,7 @@ const inOrder = (small, big) => {
 };
 
 /**
- * What ties a parameter's symbol to the control its `ref` names (FreeMixer/omx-plugins#58): without it two refs can
+ * What ties a parameter's symbol to the control its `ref` names (Open-Mixer/omx-plugins#58): without it two refs can
  * be swapped and every generated check follows the swap. The symbol, a band's `b<n>_` prefix and an element's prefix
  * off, digits dropped, is the control's words (`rateHz` for rate_hz) or an in-order part of them (`threshold` of
  * thresholdDb) that is not exactly the words of another control; a symbol frozen from before the wizard drafted
@@ -681,14 +690,13 @@ const cf = (n) => `${Number.isInteger(n) ? `${n}.0` : `${n}`}f`;
 const macro = (s) => s.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toUpperCase();
 const cstr = (s) => `"${s.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
 
-/** The rows of org.openmixer.panel-description/1 in the parameter header: each table of
- * omx-panel's layout as C, and OMX_<K>_PANEL, the description a face serves. */
-function emitPanelRows(d) {
-  const K = d.kernel.toUpperCase();
-  const x = panelDescription(d);
+/** The rows of org.openmixer.panel-description/1 as C, for any face: each table of omx-panel's layout `x` as an array,
+ * OMX_<K>_PANEL_FINGERPRINT, and OMX_<K>_PANEL, the struct omx_panel_rows a face serves (include/omx_panel_description.h)
+ * the description and its control layout from. `whose` names where the panel and the parameter ids come from, in the
+ * comment; `between` is text set between the arrays and the struct (a declared face's page table). The declared faces'
+ * parameter header (emitPanelRows) and the live faces' (tools/live-faces.mjs faceHeaderOf) both write their rows here. */
+export function panelRowsText(K, x, { whose = "the declaration's panel as the rows\n * include/omx_panel_description.h serves, parameter ids the declaration's", between = '' } = {}) {
   const NONE = 'OMX_CLAP_PANEL_INVALID_ID';
-  // the page table holds every control in its slot: the boundaries do not move with the values, and the face blanks a hidden one
-  const everyShown = { ...x, controls: x.controls.map((c) => ({ ...c, visible: null })) };
   const id = (n) => (n === null || n === undefined ? NONE : `${n}u`);
   const enumOf = (prefix, list, v) => `OMX_CLAP_${prefix}_${list[list.indexOf(v)].toUpperCase()}`;
   const tables = [
@@ -701,29 +709,43 @@ function emitPanelRows(d) {
   const array = ([T, row, rows]) => (rows.length ? `static const struct omx_panel_${row}_row OMX_${K}_PANEL_${T}[] = {\n${rows.map((r) => `  ${r},`).join('\n')}\n};\n` : '');
   const ref = ([T, , rows]) => (rows.length ? `OMX_${K}_PANEL_${T}, ${rows.length}u` : 'NULL, 0u');
   const unpublished = x.unpublished.map((u) => ` *   ${u.role} (${u.symbol}): ${u.why}`).join('\n');
-  return `/* org.openmixer.panel-description/1 (tools/panel-description.mjs): the declaration's panel as the rows
- * include/omx_panel_description.h serves, parameter ids the declaration's. Family ${x.family}.${unpublished ? `
+  return `/* org.openmixer.panel-description/1 (tools/panel-description.mjs): ${whose}. Family ${x.family}.${unpublished ? `
  * Declared roles not published:
 ${unpublished}` : ''} */
 #define OMX_${K}_PANEL_FINGERPRINT "${panelFingerprint(x)}"
-${tables.map(array).join('')}/* clap.remote-controls/2: the pages of the page rule over the sections, every control's id in its slot; a face blanks the
- * slot of a control its governing values hide (lib/omx_clap_face.c). */
-static const struct omx_panel_page_row OMX_${K}_PANEL_PAGES[] = {
-${pagesOf(everyShown, d).map((g) => `  { ${cstr(g.sectionName)}, ${cstr(g.pageName)}, { ${g.ids.map(id).join(', ')} } },`).join('\n')}
-};
-#define OMX_${K}_PANEL_PAGE_COUNT ${pagesOf(everyShown, d).length}u
-static const struct omx_panel_rows OMX_${K}_PANEL = {
+${tables.map(array).join('')}${between}static const struct omx_panel_rows OMX_${K}_PANEL = {
   OMX_${K}_PANEL_FINGERPRINT, OMX_CLAP_FAMILY_${FAMILIES[FAMILIES.indexOf(x.family)].toUpperCase()},
 ${tables.map((t) => `  ${ref(t)},`).join('\n')}
 };
 `;
 }
 
+/** The rows of org.openmixer.panel-description/1 in the parameter header (panelRowsText), and between them and the
+ * struct the page table of clap.remote-controls/2. */
+function emitPanelRows(d) {
+  const K = d.kernel.toUpperCase();
+  const x = panelDescription(d);
+  const NONE = 'OMX_CLAP_PANEL_INVALID_ID';
+  // the page table holds every control in its slot: the boundaries do not move with the values, and the face blanks a hidden one
+  const everyShown = { ...x, controls: x.controls.map((c) => ({ ...c, visible: null })) };
+  const id = (n) => (n === null || n === undefined ? NONE : `${n}u`);
+  const pages = `/* clap.remote-controls/2: the pages of the page rule over the sections, every control's id in its slot; a face blanks the
+ * slot of a control its governing values hide (lib/omx_clap_face.c). */
+static const struct omx_panel_page_row OMX_${K}_PANEL_PAGES[] = {
+${pagesOf(everyShown, d).map((g) => `  { ${cstr(g.sectionName)}, ${cstr(g.pageName)}, { ${g.ids.map(id).join(', ')} } },`).join('\n')}
+};
+#define OMX_${K}_PANEL_PAGE_COUNT ${pagesOf(everyShown, d).length}u
+`;
+  return panelRowsText(K, x, { between: pages });
+}
+
 /** Parameter `p`'s row of plugin `d`'s C table (OMX_<K>_PARAMS): its unit text the x-symbol, what the CLAP face's
  * value_to_text shows. */
 export function paramTableRow(d, p) {
   // a choice whose points are every whole step is an enumeration (omx-plugins#97): OMX_PLUGIN_PARAM_CHOICE, its labels the value texts
-  const flags = p.kind === 'integer' ? `OMX_PLUGIN_PARAM_INTEGER${enumLabelsOf(p) ? ' | OMX_PLUGIN_PARAM_CHOICE' : ''}` : p.kind === 'toggle' ? 'OMX_PLUGIN_PARAM_TOGGLE' : '0u';
+  const kind = p.kind === 'integer' ? `OMX_PLUGIN_PARAM_INTEGER${enumLabelsOf(p) ? ' | OMX_PLUGIN_PARAM_CHOICE' : ''}` : p.kind === 'toggle' ? 'OMX_PLUGIN_PARAM_TOGGLE' : '';
+  // a parameter declared but unused is hidden everywhere (docs/chain-order-positions.md): the faces read the flag
+  const flags = [kind, p.unused ? 'OMX_PLUGIN_PARAM_UNUSED' : ''].filter(Boolean).join(' | ') || '0u';
   return `{ "${p.symbol}", "${p.name}", "${unitSymbol(p.unit, d.units)}", ${cf(p.min)}, ${cf(p.max)}, ${cf(p.def)}, ${flags} },`;
 }
 
@@ -810,7 +832,7 @@ static inline uint32_t ${bandCountFn(d, el)}(const float *values) {
 #define OMX_${K}_PARAM_CONTRACT_VERSION ${contractVersionOf(d.stem, contractFingerprint(contractOf(d, scaleOf)))}u
 #define OMX_${K}_PARAM_CONTRACT_FINGERPRINT "${contractFingerprint(contractOf(d, scaleOf))}"
 static const struct omx_param_contract_row OMX_${K}_PARAM_CONTRACT[${P}_COUNT] = {
-${contractOf(d, scaleOf).slice(0, -1).map((r) => `  { ${r.unitEnum}u, OMX_CLAP_SCALE_${r.scale.toUpperCase()}, ${r.step}.0 }, /* ${r.symbol} ${r.unit} */`).join('\n')}
+${contractOf(d, scaleOf).slice(0, -1).map(contractRowC).join('\n')}
 };
 
 ${emitHintsC(K, d.hints ?? [])}
@@ -860,6 +882,8 @@ export function emitPluginTtl(d) {
       if (q.kind === 'integer') lines.push(`        lv2:portProperty lv2:integer${choices ? ' , lv2:enumeration' : ''} ;`);
       if (scaleOf(q) === 'log') lines.push('        lv2:portProperty pprops:logarithmic ;');
       if (q.kind === 'toggle') lines.push('        lv2:portProperty lv2:toggled ;');
+      // a parameter declared but unused: on no GUI and out of automation (docs/chain-order-positions.md)
+      if (q.unused) lines.push('        lv2:portProperty pprops:notOnGUI , pprops:notAutomatic ;');
       const i = d.params.indexOf(q);
       if (unitRefOf(d, faceUnit(d, i))) lines.push(`        units:unit ${unitRefOf(d, faceUnit(d, i))} ;`);
       if (faceDesignation(d, i)) lines.push(`        lv2:designation ${faceDesignation(d, i)} ;`);
@@ -889,7 +913,7 @@ export function emitPluginTtl(d) {
 ${tempoOf(d) ? '@prefix atom:  <http://lv2plug.in/ns/ext/atom#> .\n' : ''}@prefix doap:  <http://usefulinc.com/ns/doap#> .
 @prefix foaf:  <http://xmlns.com/foaf/0.1/> .
 @prefix lv2:   <http://lv2plug.in/ns/lv2core#> .
-${hintPrefix(d, (p) => p !== 'xsd')}${d.params.some((q, i) => faceDesignation(d, i)?.startsWith('param:')) ? '@prefix param: <http://lv2plug.in/ns/ext/parameters#> .\n' : ''}${d.panel ? '@prefix pg:    <http://lv2plug.in/ns/ext/port-groups#> .\n' : ''}${d.params.some((q) => scaleOf(q) === 'log') ? '@prefix pprops: <http://lv2plug.in/ns/ext/port-props#> .\n' : ''}${d.params.some((q) => choicesOf(q)) ? '@prefix rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .\n' : ''}@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+${hintPrefix(d, (p) => p !== 'xsd')}${d.params.some((q, i) => faceDesignation(d, i)?.startsWith('param:')) ? '@prefix param: <http://lv2plug.in/ns/ext/parameters#> .\n' : ''}${d.panel ? '@prefix pg:    <http://lv2plug.in/ns/ext/port-groups#> .\n' : ''}${d.params.some((q) => scaleOf(q) === 'log' || q.unused) ? '@prefix pprops: <http://lv2plug.in/ns/ext/port-props#> .\n' : ''}${d.params.some((q) => choicesOf(q)) ? '@prefix rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .\n' : ''}@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
 ${tempoOf(d) ? '@prefix time:  <http://lv2plug.in/ns/ext/time#> .\n' : ''}@prefix units: <http://lv2plug.in/ns/extensions/units#> .
 ${tempoOf(d) ? '@prefix urid:  <http://lv2plug.in/ns/ext/urid#> .\n' : ''}${hintPrefix(d, (p) => p === 'xsd')}
 <${d.url}>
@@ -910,7 +934,7 @@ ${tempoOf(d) ? '    lv2:optionalFeature urid:map ;\n' : ''}${hintTriples(d.hintV
 ${lv2Ports(d).map(port).join(' ,\n')} .
 ${portGroupsOf(d).length ? `
 # lv2:displayPriority on a port group is the term Zynthian reads to order a plugin's groups (zynthian_lv2.py), and the
-# one FreeMixer/omx-plugins#257 rules; LV2 defines none in lv2core (port-props' pprops:displayPriority is a port's), so
+# one Open-Mixer/omx-plugins#257 rules; LV2 defines none in lv2core (port-props' pprops:displayPriority is a port's), so
 # it is stated here, for a validator, as what it is.
 lv2:displayPriority
     a <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property> ;
@@ -1022,6 +1046,8 @@ export function templateView(d) {
     name: d.name, uri: d.lv2.uri, clapId: d.clap.id, description: d.description,
     panel: Boolean(d.panel), params: d.params.map((p) => paramRow(p, d.units)),
     oracles: (d.oracles ?? []).map((oracle) => ({ oracle })),
+    // the parameters declared but unused (docs/chain-order-positions.md): the oracle holds each to the inverse sabotage arm
+    unusedFlags: d.params.map((p) => (p.unused ? 'true' : 'false')).join(', '),
   };
 }
 
@@ -1528,19 +1554,25 @@ export function generateChain(d) {
     keyRef: b.face.keyable ? 'NULL, NULL' : b.face.keyed && d.key === b.el.id ? 'key ? key + at : NULL' : 'NULL',
     latency: lat(b, `&c->${b.el.id}`), refLatency: lat(b, `&${b.el.id}`),
   }));
-  const rows = d.order === 'permutable' ? permutations(d.chain.length) : [[...d.chain.keys()]];
+  const movable = reorderable(d);
   const view = {
     ...templateView(d),
     chain: true, elements, faces: [...new Set(elements.map((e) => e.face))].map((face) => ({ face })),
-    length: elements.length, orders: rows.length, orderRows: rows.map((r) => ({ row: r.join(', ') })),
-    permutable: d.order === 'permutable', orderParam: d.order === 'permutable' ? macro_('order') : '',
+    length: elements.length,
+    // the positions (docs/chain-order-positions.md): each reorderable element and its position parameter, no table
+    positioned: movable.length > 0, movableCount: movable.length,
+    movableElements: movable.map((el) => d.chain.indexOf(el)).join(', '),
+    positionParams: movable.map((el) => macro_(`${el.id}Position`)).join(', '),
+    pinned: d.chain.map((el) => (movable.includes(el) ? 0 : 1)).join(', '),
     sequence: elements.map((e) => e.name).join(' > '),
     latency: elements.map((e) => `(float)(${e.latency})`).join(' + '), refLatency: elements.map((e) => `(float)(${e.refLatency})`).join(' + '),
     keyed, keyPort: keyed ? macro(d.sidechain.symbol) : '', keySymbol: keyed ? d.sidechain.symbol : '',
     // engaged where the others are held: each element's switch on, and each band count at its maximum, so every band
     // the release and choice sections switch on is heard there
     plan: oraclePlan(d.params, d.controls ?? [], {
-      engaged: d.params.flatMap((p, i) => (p.own === 'switch' && p.element ? [i] : p.own === 'band-count' ? [[i, p.max]] : [])),
+      // and each position at its reversed rank, so the release and choice sections run the elements backwards, an order
+      // in which one step of any position swaps it with a neighbour: the sabotage arm sees every position
+      engaged: d.params.flatMap((p, i) => (p.own === 'switch' && p.element ? [i] : p.own === 'band-count' ? [[i, p.max]] : p.own === 'stage-position' ? [[i, p.max - p.def]] : [])),
       together: bandGroups(d),
     }),
     held: heldOf(d), stretch: keyed ? 64 : 1, noSpan: true, steps: d.params.map((p) => cfloat(d.sabotageStep?.[p.symbol] ?? stepOf(p))).join(', '),
@@ -1592,6 +1624,13 @@ export const ships = (d) => generatedBinding(d) || existsSync(join(d.dir, 'Makef
 const byStem = (a, b) => a.stem.localeCompare(b.stem, 'en', { numeric: true });
 
 /** Each region's lines, from the shipped plugins' declarations. */
+/** The shipped faces the static archive links, in folder order: the declared plugins' and the live faces' with a CLAP
+ * face (tools/live-faces.mjs: omx_<kernel>_clap.c over lib/omx_live_clap_face.c), each `{ stem, kernel, id }`. */
+export const staticFaces = (ds) => [
+  ...ds.map((d) => ({ stem: d.stem, kernel: d.kernel, id: d.clap.id })),
+  ...Object.entries(LIVE_FACES).filter(([, f]) => f.hasClap).map(([stem, f]) => ({ stem, kernel: f.kernel, id: f.clapId })),
+].sort((a, b) => a.stem.localeCompare(b.stem, 'en', { numeric: true }));
+
 export const SHARED = {
   'docs/catalogue.md': {
     catalogue: (ds) => [
@@ -1609,28 +1648,31 @@ export const SHARED = {
     ]).concat(['']),
   },
   'packaging/omx-plugins.spec': {
-    'clap-files': (ds) => ds.map((d) => `/usr/lib/clap/${d.stem}.clap`),
-    'lv2-files': (ds) => ds.map((d) => `%{_libdir}/lv2/${d.stem}.lv2/`),
+    'clap-files': (ds) => staticFaces(ds).map((d) => `/usr/lib/clap/${d.stem}.clap`),
+    // the declared plugins' bundles, and the two worker faces' (tools/live-faces.mjs: hand-written, no declaration)
+    'lv2-files': (ds) => [...ds.map((d) => d.stem), ...Object.keys(LIVE_FACES)].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).map((stem) => `%{_libdir}/lv2/${stem}.lv2/`),
     // the test plugins (`"role": "test"`): omx-plugins-test, outside every CLAP search path (`make install-test`)
     'clap-test-files': (ds, ts = []) => ts.map((d) => `%{_libexecdir}/omx-plugins/test/${d.stem}.clap`),
   },
   '.github/workflows/ci.yml': {
     // the test plugins' ids too: static-table-host expects them after `--test`, and a hand-written
-    // list in CI hides a new test plugin
+    // list in CI hides a new test plugin. The short names are every shipped face's, the live faces' included (the
+    // spec's clap-files and the static table list them); the kernels are the declared plugins', each with its
+    // installed omx_<kernel>_params.h, which a live face has none of
     plugins: (ds, ts = []) => [
-      `shorts="${ds.map((d) => d.stem.replace(/^omx-/, '')).join(' ')}"`,
+      `shorts="${staticFaces(ds).map((d) => d.stem.replace(/^omx-/, '')).join(' ')}"`,
       `kernels="${ds.map((d) => d.kernel).join(' ')}"`,
       `tests="${ts.map((d) => d.clap.id).join(' ')}"`,
       `teststems="${ts.map((d) => d.stem).join(' ')}"`,
     ],
   },
-  // libomxplugins: each face's entry, defined by omx_<kernel>_clap.c, listed by its CLAP id
+  // libomxplugins: each face's entry, defined by omx_<kernel>_clap.c, listed by its CLAP id; the live faces' too
   'include/omx_clap_static.h': {
-    'clap-entries': (ds) => ds.map((d) => `extern const clap_plugin_entry_t omx_clap_entry_${d.kernel};`),
+    'clap-entries': (ds) => staticFaces(ds).map((d) => `extern const clap_plugin_entry_t omx_clap_entry_${d.kernel};`),
     'clap-test-entries': (ds, ts = []) => ts.map((d) => `extern const clap_plugin_entry_t omx_clap_entry_${d.kernel};`),
   },
   'lib/omx_clap_static.c': {
-    'clap-table': (ds) => ds.map((d) => `{"${d.clap.id}", &omx_clap_entry_${d.kernel}},`),
+    'clap-table': (ds) => staticFaces(ds).map((d) => `{"${d.id}", &omx_clap_entry_${d.kernel}},`),
     // the test plugins (`"role": "test"`): linked and found by id, never listed with the shipped ones
     'clap-test-table': (ds, ts = []) => ts.map((d) => `{"${d.clap.id}", &omx_clap_entry_${d.kernel}},`),
   },

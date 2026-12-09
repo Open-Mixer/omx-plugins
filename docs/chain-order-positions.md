@@ -138,6 +138,14 @@ the CLAP face flags it `CLAP_PARAM_IS_HIDDEN` without `CLAP_PARAM_IS_AUTOMATABLE
 control table names it (omx-panel's readers already skip a `hidden` control). The parameters table of
 `docs/plugins/<stem>.md` lists it once, by id, as unused. omx-strip's `order` (id 50) is the first such parameter.
 
+The declaration names such a parameter in `unused`, a list of symbols at its top level. For a chain the one the
+generator can keep is `order`: a chain that says `"order": "positions"` and lists `"unused": ["order"]` keeps the
+packed parameter's slot where it was (after every element's parameters, before the band counts and the appended
+parameters), its shape as shipped (`0 .. n!-1`, default 0, integer), read by nothing. `permutable` itself is gone from
+the vocabulary: no table is generated at any `n`. The faces read the flag from the parameter table
+(`OMX_PLUGIN_PARAM_UNUSED` in `include/omx_plugin_param.h`); the oracle holds an unused parameter to the opposite of
+every other's sabotage arm: a reference with it one step off is the same, sample for sample.
+
 **Where the positions are drawn.** The positions are the controls of the `Order` section, and a panel draws that
 section as the `order` display (section 6), the blocks in place of the old `Order` control; they are not drawn again
 as separate knobs. A surface that draws no display (a host's generic controls, Zynthian's controller pages of four)

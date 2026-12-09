@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /*
- * format-tables.mjs — plugin-hostd's format tables, read backwards (FreeMixer/omx-plugins#210, decision B: one
+ * format-tables.mjs — plugin-hostd's format tables, read backwards (Open-Mixer/omx-plugins#210, decision B: one
  * vocabulary, two directions). plugin-hostd installs one mapping table per format as a domain of the contract
  * directory, plugin-hostd/clap and plugin-hostd/lv2 (named by their items' prefix, PLUGIN_HOSTD_CLAP_MAP and
  * PLUGIN_HOSTD_LV2_MAP), <contractdir>/plugin-hostd/<format>/<format>.json, each item omx-contract's mapping-table kind

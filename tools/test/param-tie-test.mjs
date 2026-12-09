@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /*
- * param-tie-test.mjs — a parameter's symbol is tied to the control its ref names (FreeMixer/omx-plugins#58).
+ * param-tie-test.mjs — a parameter's symbol is tied to the control its ref names (Open-Mixer/omx-plugins#58).
  *
  * Without the tie, swapping the refs of two parameters whose travels differ (tremolo's rateHz and depth) was
  * accepted: gen --check stayed fresh, the identity oracle follows the declaration and the parameter check

@@ -9,7 +9,8 @@
  * reduction's own and a measured level's peak, and none on a level the kernel reads. A descriptor whose meter lacks a
  * word, carries one the declaration does not, or misses a declared meter, is red. The check's own arms: a descriptor
  * with a held word stripped, a clip word put on a gain reduction, and a measurement dropped, are each refused. Part
- * of `make test`.
+ * of `make test`. A plugin with a descriptor and no declaration (omx-fbs and omx-hrp, whose descriptor tools/live-faces.mjs
+ * writes) declares no meter: any meter its descriptor states is red, and the summary counts those plugins.
  *
  *   node tools/test/meter-words-check.mjs
  */
@@ -18,14 +19,15 @@ import { join } from 'node:path';
 import { ROOT } from '../omx-contract.mjs';
 import { loadDecl, metersOf } from '../gen.mjs';
 
-/** The faults of descriptor `d` against the words of declaration `decl`: one line each, none when it holds. */
+/** The faults of descriptor `d` against the words of declaration `decl` (null: the plugin has none, so no meter): one
+ * line each, none when it holds. */
 export function meterWordFaults(stem, d, decl) {
-  const want = metersOf(decl);
+  const want = decl ? metersOf(decl) : [];
   const out = [];
   for (const m of d.meters ?? []) {
     const w = want.find((x) => x.id === m.symbol);
     if (!w) {
-      out.push(`${stem}: meter ${m.symbol} is none of the declaration's`);
+      out.push(decl ? `${stem}: meter ${m.symbol} is none of the declaration's` : `${stem}: meter ${m.symbol}, and the plugin has no declaration to declare it`);
       continue;
     }
     if (typeof m.held !== 'boolean') out.push(`${stem}: meter ${m.symbol} states no held word`);
@@ -43,6 +45,7 @@ export function meterWordFaults(stem, d, decl) {
 const faults = [];
 let meters = 0;
 let held = 0;
+let undeclared = 0;
 const arms = {};
 const arm = (name, stem, d, decl, edit, says) => {
   if (arms[name]) return;
@@ -57,7 +60,14 @@ for (const stem of readdirSync(join(ROOT, 'plugins')).sort()) {
   } catch {
     continue;
   }
-  const decl = loadDecl(join(ROOT, 'plugins', stem));
+  let decl = null;
+  try {
+    decl = loadDecl(join(ROOT, 'plugins', stem));
+  } catch (e) {
+    // only its own declaration missing: any other failure of the read is the check's to report, never a skip
+    if (e.code !== 'ENOENT' || !String(e.path).endsWith(`/${stem}/${stem}.decl.json`)) throw e;
+    undeclared++;
+  }
   faults.push(...meterWordFaults(stem, d, decl));
   meters += (d.meters ?? []).length;
   held += (d.meters ?? []).filter((m) => m.held === true).length;
@@ -71,5 +81,5 @@ if (!meters) faults.push('no descriptor states a meter');
 for (const name of ['a held word stripped', 'a clip word on a gain reduction', 'a measurement dropped'])
   if (arms[name] !== 'red') faults.push(`arm: ${name} is ${arms[name] ?? 'not tried: no descriptor to try it on'}`);
 for (const f of faults.filter((x) => x.startsWith('arm') || x.startsWith('no '))) console.error(`FAIL meter-words: ${f}`);
-console.log(faults.length ? `FAIL meter-words: ${faults.length} fault(s)` : `ok   meter-words: ${meters} descriptor meters state held, clip and measurement as declared (${held} held); each arm is red`);
+console.log(faults.length ? `FAIL meter-words: ${faults.length} fault(s)` : `ok   meter-words: ${meters} descriptor meters state held, clip and measurement as declared (${held} held); ${undeclared} descriptor(s) with no declaration state none; each arm is red`);
 process.exit(faults.length ? 1 : 0);

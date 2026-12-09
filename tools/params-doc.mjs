@@ -22,6 +22,7 @@ import { fileURLToPath } from 'node:url';
 import { unitSymbol } from './format-tables.mjs';
 import { faceIds } from './param-contract.mjs';
 import { rawDeclOf } from './variants.mjs';
+import { FACES as LIVE_FACES } from './live-faces.mjs';
 import { isMain } from './omx-contract.mjs';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -37,8 +38,9 @@ export function describedStems(root = ROOT) {
   return readdirSync(join(root, 'plugins')).sort().filter((n) => existsSync(join(root, 'plugins', n, `${n}.descriptor.json`)));
 }
 
-/** The declaration (raw) whose panel and own units `stem` draws: its own, or its base's for a variant. */
-const panelOwner = (root, stem) => rawDeclOf(join(root, 'plugins', stem));
+/** The declaration (raw) whose panel and own units `stem` draws: its own, or its base's for a variant. A hand-written
+ * face (tools/live-faces.mjs) has no declaration and its TTL declares no port groups: it has no pages. */
+const panelOwner = (root, stem) => (stem in LIVE_FACES ? { ungrouped: true } : rawDeclOf(join(root, 'plugins', stem)));
 
 /** The pages of a descriptor: each distinct group path, with its LV2 symbol and priority, a panel section's pages
  * together where the section's first control comes and, within the section, in the order their first control comes
@@ -47,7 +49,8 @@ export function pagesOf(descriptor, decl) {
   const sections = new Map((decl.panel?.sections ?? []).map((s) => [s.label, s.key]));
   const pages = [];
   for (const c of descriptor.controls) {
-    const path = c.group ?? [];
+    if (!c.group) continue; // a control on no page (one declared but unused) is in no page
+    const path = c.group;
     const id = path.join('/');
     if (pages.some((p) => p.id === id)) {
       pages.find((p) => p.id === id).controls.push(c);
@@ -66,8 +69,10 @@ export function pagesOf(descriptor, decl) {
 const valueOf = (c) => {
   if (c.kind === 'toggle') return { min: 'off', max: 'on', def: c.default ? 'on' : 'off', step: 'toggle' };
   if (c.kind === 'choice') {
+    // a choice with no numeric values (a hand-written face's, tools/live-faces.mjs) is told by its ids
+    const values = c.values ?? c.ids;
     const at = c.ids.indexOf(c.default);
-    return { min: c.values[0], max: c.values[c.values.length - 1], def: `${c.labels[at]} (${c.values[at]})`, step: c.values.map((v, i) => `${v} ${c.labels[i]}`).join(', ') };
+    return { min: values[0], max: values[values.length - 1], def: `${c.labels[at]} (${values[at]})`, step: values.map((v, i) => `${v} ${c.labels[i]}`).join(', ') };
   }
   const t = c.travel;
   return { min: num(t.min), max: num(t.max), def: num(t.default), step: t.step === 1 ? 'whole steps' : `continuous, ${t.scale}` };
@@ -91,7 +96,7 @@ export function pluginPage(root, stem) {
   const descriptor = JSON.parse(readFileSync(join(root, 'plugins', stem, `${stem}.descriptor.json`), 'utf8'));
   const decl = panelOwner(root, stem);
   const pl = descriptor.plugin;
-  const pages = pagesOf(descriptor, decl);
+  const pages = decl.ungrouped ? [] : pagesOf(descriptor, decl);
   const priorityOf = new Map(pages.map((p) => [p.id, p.priority]));
   const n = descriptor.controls.length;
   const out = [BANNER, `# ${pl.name}`, '', pl.doc, '',
@@ -110,8 +115,9 @@ export function pluginPage(root, stem) {
     const v = valueOf(c);
     // the unit as a person reads it, its PARAM_UNITS id's x-symbol (percent is %), or its own unit's
     const unit = unitSymbol(c.kind === 'travel' ? c.travel.unit : c.unit, decl.units);
-    const flags = [c.automatable ? 'automatable' : null, c.group ? null : 'hidden'].filter(Boolean).join(', ');
-    const page = c.group ? `${c.group.join(' / ')} (${priorityOf.get(c.group.join('/'))})` : '';
+    // a control the descriptor hides is one the plugin declared and no longer reads (docs/chain-order-positions.md)
+    const flags = c.hidden ? 'unused: hidden, not automatable' : [c.automatable ? 'automatable' : null, c.group || decl.ungrouped ? null : 'hidden'].filter(Boolean).join(', ');
+    const page = c.group && !decl.ungrouped ? `${c.group.join(' / ')} (${priorityOf.get(c.group.join('/'))})` : '';
     out.push(`| ${c.id} | \`${c.symbol}\` | ${cell(c.name)} | ${cell(unit)} | ${cell(v.min)} | ${cell(v.max)} | ${cell(v.def)} | ${cell(v.step)} | ${flags} | ${cell(page)} |`);
   }
   out.push('', '## Bypass', '',

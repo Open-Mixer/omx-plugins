@@ -3,7 +3,7 @@
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /*
  * round-trip.mjs — the authored descriptor against what plugin-hostd scans back from our built faces
- * (docs/declaration-as-descriptor.md, "The round trip"; FreeMixer/omx-plugins#210, decision B). tools/round-trip.sh
+ * (docs/declaration-as-descriptor.md, "The round trip"; Open-Mixer/omx-plugins#210, decision B). tools/round-trip.sh
  * generates and builds each described plugin and writes `plugin-hostd-probe describe` of both faces; this compares
  * each scanned descriptor with the authored one, word by word, one line each:
  *
@@ -36,6 +36,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { descriptorFile } from './descriptor.mjs';
+import { FACES as LIVE_FACES } from './live-faces.mjs';
 import { lookupValues, pairedOnly, tableWords } from './format-tables.mjs';
 import { compareVersions, isMain } from './omx-contract.mjs';
 
@@ -197,7 +198,10 @@ const excused = (entry, stem, where) => entry !== undefined && (entry.at === und
 /** The described plugins (a descriptor beside the declaration), and the ones outside the round trip. */
 export function described(root = ROOT) {
   const stems = readdirSync(join(root, 'plugins'), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort();
-  return { inside: stems.filter((s) => existsSync(join(root, 'plugins', s, descriptorFile(s)))), outside: stems.filter((s) => !existsSync(join(root, 'plugins', s, descriptorFile(s)))) };
+  // the two worker faces (omx-fbs, omx-hrp: hand-written over omx-dsp's live shells, tools/live-faces.mjs) are outside it:
+  // tools/test/live-faces-test.mjs holds their descriptor equal to their TTL and their C enum
+  const inside = (s) => existsSync(join(root, 'plugins', s, descriptorFile(s))) && !(s in LIVE_FACES);
+  return { inside: stems.filter(inside), outside: stems.filter((s) => !inside(s)) };
 }
 
 const f32 = (x) => (typeof x === 'number' ? Math.fround(x) : x);
@@ -256,7 +260,7 @@ export function compareFace(format, authored, scanned) {
       else if (c.kind === 'choice' && s.kind === 'choice' && path === 'default') emit(where, word, c.values[c.ids.indexOf(a)], s.values?.[s.ids?.indexOf(s.default)]);
       else if (path === 'ids') emit(where, word, a, undefined, false);
       // an LV2 port group is one level (pg:group): a path [section, group] is carried as its last element, the LV2
-      // group; the panel section above it is no LV2 word (FreeMixer/omx-plugins#257)
+      // group; the panel section above it is no LV2 word (Open-Mixer/omx-plugins#257)
       else if (format === 'lv2' && path === 'group' && Array.isArray(a) && a.length > 1) {
         emit(where, word, a.slice(-1), s.group);
         emit(where, `${word} (panel section)`, a.slice(0, -1), undefined, false);

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 #
-# strip-bands-check.sh [<ref>] — omx-strip's band count (`eqBands`, FreeMixer/omx-plugins#308) against the strip
+# strip-bands-check.sh [<ref>] — omx-strip's band count (`eqBands`, Open-Mixer/omx-plugins#308) against the strip
 # before it had one, bit for bit, at every rate the contract declares (tools/test/clap-crosscheck.c):
 #
 #   golden    Bands at its default, every band past it switched on at a boost: today's strip, bit for bit
@@ -89,6 +89,17 @@ import { loadDecl } from '$ROOT/tools/gen.mjs';
 const d = loadDecl('$ROOT/plugins/omx-strip');
 for (const p of d.params) console.log([p.symbol, p.name, p.min, p.max, p.def].join('|'));
 " > "$W/params.txt"
+# today's Order value k runs the elements in row k of its table; this tree runs element e at its Position, so Order k is
+# each Position at e's place in row k (the elements and the positions in declared order; docs/chain-order-positions.md)
+awk '/OMX_STRIP_CHAIN_ORDER\[/ { on = 1; next } on && /^};/ { exit } on && /\{/ { gsub(/[{} ,]+/, " "); print }' \
+  "$W/old/plugins/omx-strip/omx_strip_core.h" > "$W/orders.txt"
+awk -F'|' 'NR == FNR { row[n++] = $0; next } $1 ~ /Position$/ {
+    line = $2 "\t"
+    for (k = 0; k < n; k++) { m = split(row[k], r, " "); for (j = 1; j <= m; j++) if (r[j] == e) line = line (k ? " " : "") k ":" (j - 1) }
+    print line; e++
+  }' "$W/orders.txt" "$W/params.txt" > "$W/positions.txt"
+[ "$(wc -l < "$W/positions.txt")" -eq "$(awk '{ print NF; exit }' "$W/orders.txt")" ] && [ -s "$W/orders.txt" ] ||
+  { echo "strip-bands-check: $REF's order table and this tree's positions do not match" >&2; exit 2; }
 BANDS_MAX=$(awk -F'|' '$1 == "eqBands" { print $4 }' "$W/params.txt")
 BANDS_DEF=$(awk -F'|' '$1 == "eqBands" { print $5 }' "$W/params.txt")
 [ -n "$BANDS_MAX" ] || { echo "strip-bands-check: this tree's omx-strip has no eqBands" >&2; exit 2; }
@@ -96,8 +107,12 @@ BANDS_DEF=$(awk -F'|' '$1 == "eqBands" { print $5 }' "$W/params.txt")
 # map <bands> <first flat band> <first hot band> [<only hot band>]: today's parameters as they are; Bands held; band n
 # (past today's) on and flat from <first flat>, on and boosted from <first hot> (or only band <only hot>), else off
 map() {
-  awk -F'|' -v oldn="$OLDN" -v bands="$1" -v flat="$2" -v hot="$3" -v only="${4:-0}" '
+  awk -F'|' -v oldn="$OLDN" -v bands="$1" -v flat="$2" -v hot="$3" -v only="${4:-0}" -v posfile="$W/positions.txt" '
+    BEGIN { npos = 0; while ((getline l < posfile) > 0) { split(l, x, "\t"); posname[npos] = x[1]; posmap[npos] = x[2]; npos++ } }
+    # today'"'"'s packed Order (a row of its table per value) is this tree'"'"'s positions: element e at its place in row k
+    NR <= oldn && $1 == "order" { print $2 "|" $2; for (e = 0; e < npos; e++) print $2 "|" posname[e] "|" posmap[e]; next }
     NR <= oldn { print $2 "|" $2; next }
+    $1 ~ /Position$/ { next }
     $1 == "eqBands" { print "|" $2 "|=" bands; next }
     {
       n = $1; sub(/^eq/, "", n); kind = n; sub(/^[0-9]+/, "", kind); sub(/[A-Za-z]+$/, "", n); n += 0
