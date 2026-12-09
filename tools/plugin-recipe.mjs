@@ -356,7 +356,18 @@ export const CHECKERS = {
     if (!srcs.length) return missing(`${d}: no C source`);
     const stubs = srcs.filter((f) => /^#define OMX_WIZARD_STUB\b/m.test(text(root, f)));
     if (stubs.length) return missing(`${stubs.join(', ')}: still the wizard's stub (OMX_WIZARD_STUB): bind the faces to omx-dsp's ${facts.kernel} kernel`);
-    const code = srcs.map((f) => stripC(text(root, f))).join('\n');
+    // The faces reach the kernel through the plugin family's shared core (include/, on the -I path) as well as
+    // through their own headers: follow the quoted includes into it, so one family core binds every variant.
+    const reached = new Set(srcs);
+    const follow = (f) => {
+      for (const m of stripC(text(root, f)).matchAll(/#include\s*"([^"]+)"/g)) {
+        for (const c of [join(dirname(f), m[1]), join('include', m[1])]) {
+          if (!reached.has(c) && has(root, c)) { reached.add(c); follow(c); }
+        }
+      }
+    };
+    for (const f of srcs) follow(f);
+    const code = [...reached].map((f) => stripC(text(root, f))).join('\n');
     const kernels = facts.decl ? declKernels(facts.decl) : [facts.kernel];
     const unbound = [];
     for (const k of kernels) {
