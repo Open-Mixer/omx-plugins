@@ -1,3 +1,9 @@
+omx-plugins (0.23.0) unstable; urgency=medium
+
+  * Wave devel-wave-2026-12-07-n36, one train: Open-Mixer/omx-plugins #260
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Wed, 09 Dec 2026 20:15:20 +0100
+
 omx-plugins (0.22.11) unstable; urgency=medium
 
   * face: a quiet block publishes no applied values (#280)
