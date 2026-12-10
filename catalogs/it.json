@@ -961,6 +961,16 @@
     "OMX_PLUGIN_LABELS_WIDTH.preset.wide": { "text": "Largo", "by": "machine", "model": "draft-prose", "source": "147170e793c6e58f2f7c858cb567f1aa926232793d664c034a4260f9d0e19875" },
     "OMX_PLUGIN_LABELS_WIDTH.section.width": { "text": "Larghezza", "by": "machine", "model": "draft-prose", "source": "3019947b6daf18b0534a15d8c7ac30ab587e36cc93fb45a6e7b750348006d620" },
     "OMX_PLUGIN_LABELS_DYNEQ.preset.proximity": { "text": "Prossimità", "by": "machine", "model": "mid-dense", "source": "101194f3e33d01133851120bc7bab9967d2d8988266a7c07ae800f7127e7e3e2" },
-    "OMX_PLUGIN_LABELS_EQ8.section.bands": { "text": "Bande", "by": "machine", "model": "mid-dense", "source": "bf5f54eaf5438eebdd9ccb1cdd5ac2b952e220f4f6889c7bcd5053ead9119c20" }
+    "OMX_PLUGIN_LABELS_EQ8.section.bands": { "text": "Bande", "by": "machine", "model": "mid-dense", "source": "bf5f54eaf5438eebdd9ccb1cdd5ac2b952e220f4f6889c7bcd5053ead9119c20" },
+    "OMX_PLUGIN_LABELS_LEVELER.choice.direction.0": { "text": "Giù", "by": "machine", "model": "draft-prose", "source": "b86d11af79188e58af384b421f2799b08bfb151939b4404679d948aae2720b0b" },
+    "OMX_PLUGIN_LABELS_LEVELER.choice.direction.1": { "text": "Su", "by": "machine", "model": "draft-prose", "source": "55490a4bf3a8e8cb5eed69720293a700ff01ef7da2bfc749f332f626cb584916" },
+    "OMX_PLUGIN_LABELS_LEVELER.choice.direction.2": { "text": "Entrambi", "by": "machine", "model": "draft-prose", "source": "b6c1d862f9f75ec31eb9829b6a5968eb291dc8785e7fb59d4bc6ef00f292d3f7" },
+    "OMX_PLUGIN_LABELS_LEVELER.choice.speed.0": { "text": "Lento", "by": "machine", "model": "draft-prose", "source": "4b2bebbf33aeb7aea11cbab9d95019a647ca038b638f99f593aae85b986ed2e2" },
+    "OMX_PLUGIN_LABELS_LEVELER.choice.speed.1": { "text": "Medio", "by": "machine", "model": "draft-prose", "source": "8e588cd187741f1cd76f5fab77b7208782a8c21d764ce7d7a4cf3ac4e0968873" },
+    "OMX_PLUGIN_LABELS_LEVELER.choice.speed.2": { "text": "Veloce", "by": "machine", "model": "draft-prose", "source": "6c582b62e0e5aa05647388bd045f2e3e5e7f51f479d00d9df592634c8088a22b" },
+    "OMX_PLUGIN_LABELS_LEVELER.preset.bring-up-quiet": { "text": "Alza i suoni bassi", "by": "machine", "model": "draft-prose", "source": "94f691376382ad52aac4b56ac100999941550ebfa31314bc6bfc003492fb0548" },
+    "OMX_PLUGIN_LABELS_LEVELER.preset.dialogue-down": { "text": "Abbassa i dialoghi", "by": "machine", "model": "draft-prose", "source": "9dfb324026c9fb455534a126584a1a10df36b413a7ee04d2a153a1bbf02c85a5" },
+    "OMX_PLUGIN_LABELS_LEVELER.preset.vocal-ride": { "text": "Regolazione vocale", "by": "machine", "model": "draft-prose", "source": "90ec9a468446a1ec249f628f19cc11794bbba38f4640b97b1dd3db7210ad9c20" },
+    "OMX_PLUGIN_LABELS_LEVELER.section.leveler": { "text": "Livellatore", "by": "machine", "model": "draft-prose", "source": "1a7cbf2c674db09757f8921a6c912296342270420de2bbfb9ecd32f90e87ca7e" }
   }
 }

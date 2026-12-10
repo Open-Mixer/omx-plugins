@@ -27,6 +27,7 @@ One page for each plugin: its ids, its panel as its declaration draws it, its au
 | [omx glue](omx-glue.md) | `org.openmixer.glue` | `urn:openmixer:glue` | 8 | 1 |
 | [omx hrp](omx-hrp.md) | `org.openmixer.hrp` | `urn:openmixer:hrp` | 38 | 0 |
 | [omx keyed-gate](omx-keyed-gate.md) | `org.openmixer.keyed-gate` | `urn:openmixer:keyed-gate` | 12 | 2 |
+| [omx leveler](omx-leveler.md) | `org.openmixer.leveler` | `urn:openmixer:leveler` | 3 | 1 |
 | [omx limiter](omx-limiter.md) | `org.openmixer.limiter` | `urn:openmixer:limiter` | 3 | 1 |
 | [omx loudlevel](omx-loudlevel.md) | `org.openmixer.loudlevel` | `urn:openmixer:loudlevel` | 5 | 1 |
 | [omx multiband](omx-multiband.md) | `org.openmixer.multiband` | `urn:openmixer:multiband` | 42 | 7 |

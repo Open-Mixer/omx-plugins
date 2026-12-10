@@ -92,7 +92,7 @@ export const TABLE = [
     controls: ['omx-comp:keyTiltDb', 'omx-tone:tiltDb'] },
   // modulation, pitch, space
   { meaning: 'rate', why: '"The rate of a modulation, such as an LFO\'s speed" (`speed` is `rate`, docs/descriptors.md): a rotor\'s slow and fast speeds and its speed switch, the dB/s a balancer or a leveller moves at',
-    controls: ['omx-balancer:speedDbPerS', 'omx-loudlevel:speedDbPerS', 'omx-rotary:hornSlowHz', 'omx-rotary:hornFastHz', 'omx-rotary:drumSlowHz', 'omx-rotary:drumFastHz', 'omx-rotary:speed'] },
+    controls: ['omx-leveler:speed', 'omx-balancer:speedDbPerS', 'omx-loudlevel:speedDbPerS', 'omx-rotary:hornSlowHz', 'omx-rotary:hornFastHz', 'omx-rotary:drumSlowHz', 'omx-rotary:drumFastHz', 'omx-rotary:speed'] },
   { meaning: 'acceleration', why: '"How fast a moving part changes speed" (omx-contract#221): the scale on the rotors\' speed-change times', controls: ['omx-rotary:accel'] },
   { meaning: 'depth', why: '"The depth of a modulation": the plate\'s modulation depth', controls: ['omx-reverb:plateModDepth'] },
   { meaning: 'shift', why: '"A pitch or a frequency shift": a doubler voice\'s detune in cents', controls: ['omx-doubler:detuneCents'] },
@@ -105,7 +105,7 @@ export const TABLE = [
     controls: ['omx-delay:tap{0..3}Pan', 'omx-rotary:balance'] },
   { meaning: 'wetDryRatio', why: '"The mix of a wet and a dry signal"', controls: ['omx-dyneq:mixPct', 'omx-glue:mixPct', 'omx-spring:mixPct', 'omx-strip:compMix'] },
   { meaning: 'drive', why: '"How hard a saturation or distortion is driven"', controls: ['omx-clipper:driveDb'] },
-  { meaning: 'amount', why: '"How strongly a process acts, from none to all of it" (omx-contract#221): the balancer\'s pull toward its target', controls: ['omx-balancer:amountPct'] },
+  { meaning: 'amount', why: '"How strongly a process acts, from none to all of it" (omx-contract#221): the balancer\'s pull toward its target', controls: ['omx-leveler:amount', 'omx-balancer:amountPct'] },
   { meaning: 'number', why: '"How many of a repeated part a process runs" (omx-contract#221): taps, bands, stages',
     controls: ['omx-delay:fxDelayTaps', 'omx-multiband:bands', 'omx-phaser:stages'] },
   // switches
@@ -124,7 +124,7 @@ export const TABLE = [
   { meaning: 'model', why: '"A choice of the modelled unit": the delay\'s digital, tape or analog line', controls: ['omx-delay:mode'] },
   { meaning: 'algorithm', why: '"A choice of algorithm": the pseudo-stereo\'s comb or Haas (off the third)', controls: ['omx-width:pseudo'] },
   { meaning: 'mode', why: '"A choice of mode": which key the detector hears, the release mode, the oversampling, the band a drive works on, a band\'s dynamics (off, down, up), the tracking range, tremolo or pan',
-    controls: ['omx-comp:keySource', 'omx-comp:releaseMode', 'omx-comp:detectorOversampling', 'omx-drive:band', 'omx-drive:oversample', 'omx-dyneq:dynMode{1..6}', 'omx-keyed-gate:key_external', 'omx-suboct:range', 'omx-tremolo:mode', 'omx-strip:compDetectorOversampling'] },
+    controls: ['omx-leveler:direction', 'omx-comp:keySource', 'omx-comp:releaseMode', 'omx-comp:detectorOversampling', 'omx-drive:band', 'omx-drive:oversample', 'omx-dyneq:dynMode{1..6}', 'omx-keyed-gate:key_external', 'omx-suboct:range', 'omx-tremolo:mode', 'omx-strip:compDetectorOversampling'] },
 ];
 
 /** The shipped plugin folders: each with a <stem>.descriptor.json, whose declaration is no test plugin's. */
