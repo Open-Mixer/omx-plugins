@@ -95,7 +95,6 @@
     ],
     "steps": [
       "per-plugin test-heavy",
-      "round-trip",
       "curve-proof"
     ]
   },
@@ -125,6 +124,7 @@
     "plugin-versions-record": "by hand: a release's own commit, once",
     "release-identical": "ci.yml's make test job, after make reproducible: the tree built as it is and as the next release of one plugin, and compared",
     "reproducible": "ci.yml's make test job, after make test: every plugin built twice more, with the RPM's flags",
+    "round-trip": "plugin-hostd's own CI (owner 2026-12-03): it loads the published omx-plugins and round-trips each plugin; here by hand, with plugin-hostd installed",
     "selftest": "ci.yml's selftest job (about 80 minutes), when tools/ci-scope.sh says the change can move it",
     "strip-bands-bench": "by hand: a CPU measurement, not a check",
     "strip-crosscheck": "by hand: needs the git history and the old commit's omx-contract and omx-dsp releases"
