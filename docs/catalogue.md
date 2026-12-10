@@ -10,6 +10,7 @@ Every plugin, what it does, and its controls; the parameter pages, the factory p
 
 | Plugin | CLAP id | LV2 URI | What it does |
 |---|---|---|---|
+| **omx amp** | `org.openmixer.amp` | `urn:openmixer:amp` | A guitar amp model as a channel insert: two preamp stages on the drive kernel's tube curve, the Bassman three-knob tone stack modelled from its circuit, a presence shelf and a power stage that sags, all inside a 4x oversampler, then one of four built-in cabinets (rendered by omx-dsp from declared sections, no recorded IR) with the mic's position as a tilt. Stereo, real-time safe. |
 | **omx balancer** | `org.openmixer.balancer` | `urn:openmixer:balancer` | Walks four bands slowly toward a target tone, so a mix settles toward a pink-noise balance without chasing notes. |
 | **omx chorus** | `org.openmixer.chorus` | `urn:openmixer:chorus` | The console's chorus: up to four voices read one modulated delay line, the right leg's sweep offset by the spread, mixed with the dry signal. |
 | **omx clipper** | `org.openmixer.clipper` | `urn:openmixer:clipper` | Clips the peaks at a ceiling, with drive in front and an adjustable softness of the bend. |
@@ -49,6 +50,23 @@ Every plugin, what it does, and its controls; the parameter pages, the factory p
 <!-- END GENERATED catalogue -->
 
 <!-- BEGIN GENERATED sections: tools/gen.mjs, from each shipped plugin's declaration (its manual, else its parameters) -->
+
+### omx amp
+
+| Parameter | Range | Default |
+|---|---|---|
+| Gain | 0 to 48 dB | 18 dB |
+| Bass | 0 to 10 | 5 |
+| Mid | 0 to 10 | 5 |
+| Treble | 0 to 10 | 5 |
+| Presence | 0 to 10 | 5 |
+| Sag | 0 to 100 %, whole steps | 30 % |
+| Master | 0 to 24 dB | 6 dB |
+| Cabinet | Off / 1x12 open / 2x12 closed / 4x12 closed / 1x15 bass | 2x12 closed |
+| Mic | 0 to 100 %, whole steps | 25 % |
+| Output | -24 to 12 dB | 0 dB |
+
+Plus the host's bypass.
 
 ### omx balancer
 
