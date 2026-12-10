@@ -1,0 +1,98 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
+/*
+ * omx_{{face}}_family_core.h — the binding of every variant of plugins/{{base}} to omx-dsp's {{face}}
+ * instance face, ONE header for every band count: the ONE place both faces of each variant reach the DSP. It
+ * holds no DSP of its own: it hands the declared parameter values, by name, to omx-dsp's instance face
+ * (<omxdsp/fx/omx_{{face}}_instance.h>) and runs it. The instance is plain inline state: nothing is allocated,
+ * locked or called into the system, in process or at activate.
+ *
+ * The variants differ in their band count only (tools/variants.mjs), so this header is written once over
+ * OMX_{{FACE}}_INSTANCE_BANDS, the count each variant's generated parameter header defines from omx-contract.
+ * A variant's own core header (plugins/<variant>/omx_<variant>_core.h) includes it, never a face directly.
+ *
+ * Contract:
+ *   PRE  the including variant header has included its generated parameter header (which defines
+ *        OMX_{{FACE}}_INSTANCE_BANDS) and defined OMX_{{FACE}}_FAMILY_PARAM(sym), its parameter id of `sym`;
+ *        refused by #error otherwise.
+ *   PRE  one variant per translation unit: the band count is a compile-time constant of the instance face
+ *        (the variant header refuses a second one by #error).
+ *   PRE  the per-band parameters lie band by band, each band's together in declaration order (tools/variants.mjs):
+ *        checked below for band 1's order and the stride, and by the variant header for its last band.
+ *   init     PRE `c` points to an Omx{{Kernel}}Core's storage. POST every state word zero but `rate`; answers the
+ *            instance face's own answer (1: the rate is taken; 0: refused, the caller must not run it).
+ *   resolve  PRE `values` holds the variant's every parameter, in declaration order. POST the instance face was
+ *            resolved with each argument from the parameter its contract control names, per band in band order,
+ *            with the same conversions a per-variant binding makes (lrintf to int for a choice or switch).
+ *   latency  POST the samples the instance adds, as the face reports them.
+ *   run      PRE `frames` frames in each buffer; the outputs may alias the inputs. POST the face ran them.
+ *
+ * GENERATED — DO NOT EDIT BY HAND. Produced by tools/gen.mjs from plugins/{{base}}/{{base}}.decl.json and
+ * the face's resolve() prototype: each argument takes the parameter whose contract control it names.
+{{#renames}} * RENAME OWED by omx-dsp's name conformance: resolve argument `{{arg}}` is the contract's `{{rename}}`.
+{{/renames}}{{#heldArgs}} * `{{arg}}` is no parameter: the declaration holds it at its kernel's declared default, {{at}}.
+{{/heldArgs}}{{#fixed}} * `{{control}}` is not a parameter of this plugin: it is passed at {{at}}.
+{{/fixed}} */
+#ifndef OMX_{{K}}_CORE_H
+#define OMX_{{K}}_CORE_H
+
+#ifndef OMX_{{FACE}}_FAMILY_PARAM
+#error "omx_{{face}}_family_core.h: include a variant's core header (omx_<variant>_core.h), which names its parameters"
+#endif
+#ifndef OMX_{{FACE}}_INSTANCE_BANDS
+#error "omx_{{face}}_family_core.h: the variant's generated parameter header comes first (it defines OMX_{{FACE}}_INSTANCE_BANDS)"
+#endif
+
+#include <math.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "omx_plugin_face.h"
+
+#include <omxdsp/fx/omx_{{face}}_instance.h>
+
+/** The distance between two bands' parameters, and band `b`'s (from 0) parameter id of the per-band `sym`. */
+#define OMX_{{FACE}}_FAMILY_BAND_STRIDE (OMX_{{FACE}}_FAMILY_PARAM(B2_{{firstBand}}) - OMX_{{FACE}}_FAMILY_PARAM(B1_{{firstBand}}))
+#define OMX_{{FACE}}_FAMILY_BAND(b, sym) (OMX_{{FACE}}_FAMILY_PARAM(B1_##sym) + (b) * OMX_{{FACE}}_FAMILY_BAND_STRIDE)
+
+_Static_assert(OMX_{{FACE}}_FAMILY_BAND_STRIDE == {{perBand}}, "a band's parameters lie together, band by band (tools/variants.mjs)");
+{{#laterInBand}}_Static_assert(OMX_{{FACE}}_FAMILY_PARAM(B1_{{SYM}}) == OMX_{{FACE}}_FAMILY_PARAM(B1_{{firstBand}}) + {{offset}}, "band 1's {{arg}} parameter is where the declaration orders it");
+{{/laterInBand}}
+/** The kernel's state and what a block runs with. */
+typedef struct {
+  uint32_t rate;
+  {{faceType}} inst;
+} Omx{{Kernel}}Core;
+
+/** A fresh instance at `rate`: every state word zero. 1 when the kernel takes the rate, 0 when it refuses
+ * it (the instance is then the identity: the caller must not run it). */
+static inline int omx_{{kernel}}_core_init(Omx{{Kernel}}Core *c, uint32_t rate) {
+  memset(c, 0, sizeof *c);
+  c->rate = rate;
+  return omx_{{face}}_instance_init(&c->inst, ({{srType}})rate);
+}
+
+/** The block's parameters (declaration order) and the host's bypass, each to its resolve() argument; a per-band
+ * argument gathers its parameter of every band, in band order. */
+static inline void omx_{{kernel}}_core_resolve(Omx{{Kernel}}Core *c, const float *values, int bypass) {
+{{#arrays}}  {{elem}} a_{{arg}}[{{extent}}];
+{{/arrays}}  for (uint32_t b = 0; b < OMX_{{FACE}}_INSTANCE_BANDS; b++) {
+{{#arrays}}    a_{{arg}}[b] = {{bandValue}};
+{{/arrays}}  }
+  omx_{{face}}_instance_resolve(&c->inst, bypass{{#binding}},
+                                  /* {{arg}} */ {{value}}{{/binding}});
+}
+
+/** The latency the kernel adds, in samples. */
+static inline uint32_t omx_{{kernel}}_core_latency(const Omx{{Kernel}}Core *c) {
+  (void)c;
+  return (uint32_t)lrintf((float)({{latency}}));
+}
+
+/** One block, stereo; the outputs may alias the inputs. */
+static inline void omx_{{kernel}}_core_run(Omx{{Kernel}}Core *c, const float *in_l, const float *in_r, float *out_l,
+                                         float *out_r, uint32_t frames) {
+  omx_{{face}}_instance_run(&c->inst, in_l, in_r, out_l, out_r, frames);
+}
+
+{{vtable}}#endif /* OMX_{{K}}_CORE_H */

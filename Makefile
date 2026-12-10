@@ -120,6 +120,10 @@
 #                   whatever the count it is not (the sabotage); and that strip's factory presets, as presets and as the
 #                   sessions it saves, load into this one with the same values and output (tools/test/strip-bands-check.sh,
 #                   tools/test/clap-session-crosscheck.c; needs the git history; part of `make test`)
+#   make eq-family  the channel EQ's ONE family core header (include/omx_eq_family_core.h, #298) against the per-variant
+#                   core headers it replaced, bit for bit for omx-eq8, omx-eq16 and omx-eq32 at every declared rate over an
+#                   impulse, a sweep and noise; with one coefficient sabotaged it is not (tools/test/eq-family-identity.sh,
+#                   tools/test/eq-family-identity.c; needs the git history; part of `make test`)
 #   make strip-bands-bench  omx-strip's CPU cost by band count (4, 8, 16, 32, and its EQ off) through the built CLAP
 #                   face, at BENCH_RATES (default 48000 96000): microseconds per 128-frame block and the share of a core
 #                   (tools/test/strip-bands-bench.c; a figure for one machine, not part of `make test`)
@@ -164,6 +168,12 @@
 #   make package-lists  every plugin the build makes is installed and listed by exactly the package it belongs
 #                   to, in the RPM spec and the Debian .install files: tools/package-lists-check.sh over a staged
 #                   install, with its --self-test (part of `make test`)
+#   make instrument-packs  the instrument packs' structure in the RPM spec and debian/control (each -studio pack its
+#                   whole group, each -live pack inside it, the -all packs the four), with the live check's
+#                   --self-test: tools/instrument-packs.mjs (part of `make test`). Which member is live is read from
+#                   the qualification store: `make instrument-packs-check` re-derives both regions through the store's
+#                   reader and refuses a -live pack whose plugin's record says otherwise; `make instrument-packs-write`
+#                   refills them
 VERSION := 0.22.11
 PLUGINS := $(sort $(dir $(wildcard plugins/*/Makefile)))
 # A test plugin is built, tested and linked into libomxplugins.a like the others; `make install` never installs
@@ -185,7 +195,7 @@ CLAPDIR    ?= $(PREFIX)/lib/clap
 # is installed with them, and so is its generated generated/omx_<kernel>_decl.h: the constants a
 # proof predicts from (and the CLAP id) have one home, the declaration, not a hardcoded second copy
 # in the host that reads it. Neither declares anything a picker lists: macros only.
-HEADERS := include/omx_plugin_param.h include/omx_panel_description.h include/omx_param_contract.h include/omx_preset_file.h include/omx_clap_static.h include/omx_plugin_face.h include/omx_plugin_face_ids.h $(foreach p,$(SHIP_PLUGINS),$(wildcard $(p)*.h) $(wildcard $(p)generated/*.h)) $(foreach p,$(TEST_PLUGINS),$(wildcard $(p)*.h) $(wildcard $(p)generated/*.h))
+HEADERS := include/omx_plugin_param.h include/omx_panel_description.h include/omx_param_contract.h include/omx_preset_file.h include/omx_clap_static.h include/omx_plugin_face.h include/omx_plugin_face_ids.h $(wildcard include/omx_*_family_core.h) $(foreach p,$(SHIP_PLUGINS),$(wildcard $(p)*.h) $(wildcard $(p)generated/*.h)) $(foreach p,$(TEST_PLUGINS),$(wildcard $(p)*.h) $(wildcard $(p)generated/*.h))
 
 # libomxplugins.a: each shipped plugin's CLAP face built with -DOMX_CLAP_STATIC (no `clap_entry`;
 # its `omx_clap_entry_<kernel>` stays) and lib/omx_clap_static.c, the table of those entries by CLAP
@@ -214,7 +224,7 @@ LIB_FLAGS  := -fPIC -fvisibility=hidden -ffile-prefix-map=$(CURDIR)=$(DEBUG_SRC)
 # read only by the targets that build the archive, so `make version` and the rest need no omx-dsp
 lib_cflags = $(call dep_check,omxdsp)$(call dep_check,omx-contract)$(shell $(PKG_CONFIG) --cflags omxdsp omx-contract omx-clap clap)
 
-.PHONY: perturb-contract install-debug-sources plugin-versions plugin-versions-record release-identical control-layout reproducible test-checks graph-enum oracle-rates comp-published-scan schema-urls face-header role-meanings plugin-labels catalogs-gate install-catalogs install-labels-domain print-install-contract-dir meter-binding meanings meter-binding summary-numbers param-tie own-units presets presets-figures test-role all lib lib-test test test-faces units panel-words panel-layout descriptor-view gen-content descriptor-features choice-units placement-strips lv2-units round-trip-loss-units lv2-deprecated lv2-maintainer no-modgui release-version plugin-versions resource-hints format-tables contract-union probe-checks face-ids comp-release-mode eq-probe-race band-groups strip-visible-when strip-pages-follow phaser-depth live-faces geq-widgets families round-trip hints manual install install-test package-lists install-devel install-contract contract-dir lv2bench-ran ci-scope no-ci-bridge deb-cells full-matrix clean version recipe-test completeness selftest params-doc check-params-doc panel-images check-panel-images docs-site strip-crosscheck strip-bands strip-bands-bench meters-abi panel-abi meter-level dsp-copies panel-copies meter-ring meter-held meter-rows meter-words clap-validate face-dirty-order core-init-answers lv2-refuse-rate param-contract-abi host-contract curve-proof test-split test-heavy debt-base selftest-shards decl-schema-panel-ref filter-response artifact-retention release-same-pass release-publish-gate from-channel panel-abi-refuses plugin-category
+.PHONY: perturb-contract install-debug-sources plugin-versions plugin-versions-record release-identical control-layout reproducible test-checks graph-enum oracle-rates comp-published-scan schema-urls face-header role-meanings plugin-labels catalogs-gate install-catalogs install-labels-domain print-install-contract-dir meter-binding meanings meter-binding summary-numbers param-tie own-units presets presets-figures test-role all lib lib-test test test-faces units panel-words panel-layout descriptor-view gen-content descriptor-features choice-units placement-strips lv2-units round-trip-loss-units lv2-deprecated lv2-maintainer no-modgui release-version plugin-versions resource-hints format-tables contract-union probe-checks face-ids comp-release-mode eq-probe-race band-groups strip-visible-when strip-pages-follow phaser-depth live-faces geq-widgets families round-trip hints manual install install-test package-lists install-devel install-contract contract-dir lv2bench-ran ci-scope no-ci-bridge deb-cells full-matrix clean version recipe-test completeness selftest params-doc check-params-doc panel-images check-panel-images docs-site strip-crosscheck strip-bands eq-family strip-bands-bench meters-abi panel-abi meter-level dsp-copies panel-copies meter-ring meter-held meter-rows meter-words clap-validate face-dirty-order core-init-answers lv2-refuse-rate param-contract-abi host-contract curve-proof test-split test-heavy debt-base selftest-shards decl-schema-panel-ref filter-response artifact-retention release-same-pass release-publish-gate from-channel panel-abi-refuses plugin-category
 all: lib
 	@for p in $(PLUGINS); do $(MAKE) -C $$p all || exit 1; done
 lib: $(LIB) $(LIB_PC)
@@ -244,8 +254,10 @@ test: lib
 	$(MAKE) -s meter-held || { rc=1; red="$$red meter-held"; }; \
 	$(MAKE) -s meter-rows || { rc=1; red="$$red meter-rows"; }; \
 	$(MAKE) -s strip-bands || { rc=1; red="$$red strip-bands"; }; \
+	$(MAKE) -s eq-family || { rc=1; red="$$red eq-family"; }; \
 	$(MAKE) -s test-role || { rc=1; red="$$red test-role"; }; \
 	$(MAKE) -s package-lists || { rc=1; red="$$red package-lists"; }; \
+	$(MAKE) -s instrument-packs || { rc=1; red="$$red instrument-packs"; }; \
 	$(MAKE) -s panel-abi-refuses || { rc=1; red="$$red panel-abi-refuses"; }; \
 	$(MAKE) -s panel-abi-refuses || { rc=1; red="$$red panel-abi-refuses"; }; \
 	if [ $$rc -ne 0 ]; then echo "make test: red:$$red" >&2; fi; exit $$rc
@@ -609,6 +621,8 @@ strip-crosscheck:
 	sh tools/test/strip-crosscheck.sh
 strip-bands:
 	sh tools/test/strip-bands-check.sh
+eq-family:
+	sh tools/test/eq-family-identity.sh
 strip-bands-bench:
 	@$(MAKE) -s -C plugins/omx-strip build/omx-strip.clap
 	@mkdir -p build
@@ -641,6 +655,14 @@ test-role:
 package-lists:
 	tools/package-lists-check.sh
 	tools/package-lists-check.sh --self-test
+.PHONY: instrument-packs instrument-packs-check instrument-packs-write
+instrument-packs:
+	node tools/instrument-packs.mjs --structure
+	node tools/instrument-packs.mjs --self-test
+instrument-packs-check:
+	node tools/instrument-packs.mjs --check
+instrument-packs-write:
+	node tools/instrument-packs.mjs --write
 # Each shipped plugin's descriptor, plugins/<stem>/<stem>.descriptor.json, installed byte for byte into omx-contract's
 # contract directory as $(CONTRACTDIR)/omx-plugins/plugins/<stem>.json, and each definition file of
 # contract/ (a definition file this tree owns: role-meanings.json, the meaning each panel role plays) as
