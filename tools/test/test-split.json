@@ -49,6 +49,7 @@
       "own-units",
       "face-ids",
       "comp-release-mode",
+      "backcompat-removed",
       "strip-visible-when",
       "strip-pages-follow",
       "face-dirty-order",

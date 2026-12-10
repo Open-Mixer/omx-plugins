@@ -33,8 +33,8 @@
 #                   (tools/test/contract-union-race-test.mjs; part of `make test` and `make test-faces`)
 #   make face-header  include/omx_plugin_face_ids.h is contract/plugin-face.json's render, byte for byte with the omx-contract
 #                   command (tools/test/face-header-check.mjs; part of `make test`)
-#   make face-ids   the host's bypass and LV2 enabled and latency sit at the permanent ids of contract/plugin-face.json (OMX_PLUGIN_FACE_IDS), none
-#                   moved by an appended parameter (tools/test/face-ids-test.mjs, with its self-test; part of `make test`)
+#   make face-ids   the host's bypass and LV2 enabled and latency sit at the permanent ids of contract/plugin-face.json (OMX_PLUGIN_FACE_IDS)
+#                   (tools/test/face-ids-test.mjs; part of `make test`)
 #   make probe-checks  clap-params-check, panel-check, clap-ext-check and port-groups-check each fail on a built face that is wrong,
 #                   one change at a time (tools/test/probe-checks-selftest.mjs; part of `make test`)
 #   make eq-probe-race  parallel make targets each build build/eq-default-probe privately and run it whole
@@ -218,12 +218,12 @@ LIB_FLAGS  := -fPIC -fvisibility=hidden -ffile-prefix-map=$(CURDIR)=$(DEBUG_SRC)
 # read only by the targets that build the archive, so `make version` and the rest need no omx-dsp
 lib_cflags = $(call dep_check,omxdsp)$(call dep_check,omx-contract)$(shell $(PKG_CONFIG) --cflags omxdsp omx-contract omx-clap clap)
 
-.PHONY: perturb-contract install-debug-sources plugin-versions plugin-versions-record release-identical control-layout reproducible test-checks graph-enum oracle-rates comp-published-scan schema-urls face-header role-meanings plugin-labels catalogs-gate install-catalogs install-labels-domain print-install-contract-dir meter-binding meanings meter-binding summary-numbers param-tie own-units presets presets-figures test-role all lib lib-test test test-faces units panel-words panel-layout descriptor-view gen-content descriptor-features choice-units placement-strips lv2-units round-trip-loss-units lv2-deprecated lv2-maintainer no-modgui release-version plugin-versions resource-hints format-tables contract-union probe-checks face-ids comp-release-mode eq-probe-race band-groups strip-visible-when strip-pages-follow phaser-depth live-faces geq-widgets round-trip hints manual install install-test package-lists install-devel install-contract contract-dir lv2bench-ran ci-scope no-ci-bridge deb-cells full-matrix clean version recipe-test completeness selftest params-doc check-params-doc panel-images check-panel-images docs-site strip-crosscheck strip-bands strip-bands-bench meters-abi panel-abi meter-level dsp-copies panel-copies meter-ring meter-held meter-rows meter-words clap-validate face-dirty-order core-init-answers lv2-refuse-rate param-contract-abi host-contract curve-proof test-split test-heavy debt-base selftest-shards decl-schema-panel-ref filter-response artifact-retention release-same-pass release-publish-gate from-channel panel-abi-refuses plugin-category
+.PHONY: control-layout reproducible test-checks graph-enum oracle-rates comp-published-scan schema-urls face-header role-meanings plugin-labels catalogs-gate install-catalogs install-labels-domain print-install-contract-dir meter-binding meanings meter-binding summary-numbers param-tie own-units presets presets-figures test-role all lib lib-test test test-faces units panel-words panel-layout descriptor-view gen-content descriptor-features choice-units placement-strips lv2-units round-trip-loss-units lv2-deprecated lv2-maintainer no-modgui release-version resource-hints format-tables contract-union probe-checks face-ids comp-release-mode backcompat-removed eq-probe-race band-groups strip-visible-when strip-pages-follow phaser-depth geq-widgets round-trip hints manual install install-test package-lists install-devel install-contract contract-dir lv2bench-ran ci-scope no-ci-bridge deb-cells full-matrix clean version recipe-test completeness selftest params-doc check-params-doc panel-images check-panel-images docs-site strip-crosscheck strip-bands strip-bands-bench meters-abi panel-abi meter-level dsp-copies panel-copies meter-ring meter-held meter-rows meter-words clap-validate face-dirty-order core-init-answers lv2-refuse-rate param-contract-abi host-contract curve-proof test-split test-heavy debt-base selftest-shards decl-schema-panel-ref filter-response artifact-retention release-same-pass release-publish-gate from-channel panel-abi-refuses plugin-category perturb-contract install-debug-sources plugin-versions plugin-versions-record release-identical plugin-versions live-faces
 all: lib
 	@for p in $(PLUGINS); do $(MAKE) -C $$p all || exit 1; done
 lib: $(LIB) $(LIB_PC)
 # every fast check, each its own target: `make test` runs them with -k, so one red does not hide the others
-test-checks: entry-symlink units panel-words schema-urls graph-enum oracle-rates face-header role-meanings plugin-labels meanings meter-binding panel-layout descriptor-view gen-content descriptor-features filter-response choice-units placement-strips lv2-units round-trip-loss-units lv2-deprecated lv2-maintainer no-modgui release-version plugin-versions resource-hints format-tables contract-union contract-dir lv2bench-ran ci-scope no-ci-bridge deb-cells full-matrix probe-checks eq-probe-race band-groups phaser-depth live-faces geq-widgets decl-schema-panel-ref summary-numbers param-tie own-units face-ids comp-release-mode strip-visible-when strip-pages-follow face-dirty-order core-init-answers selftest-shards meter-words artifact-retention test-no-host-nproc release-same-pass release-publish-gate from-channel plugin-category chain-positions debt-base test-split
+test-checks: entry-symlink units panel-words schema-urls graph-enum oracle-rates face-header role-meanings plugin-labels meanings meter-binding panel-layout descriptor-view gen-content descriptor-features filter-response choice-units placement-strips lv2-units round-trip-loss-units lv2-deprecated lv2-maintainer no-modgui release-version resource-hints format-tables contract-union contract-dir lv2bench-ran ci-scope no-ci-bridge deb-cells full-matrix probe-checks eq-probe-race band-groups phaser-depth geq-widgets decl-schema-panel-ref summary-numbers param-tie own-units face-ids comp-release-mode backcompat-removed strip-visible-when strip-pages-follow face-dirty-order core-init-answers selftest-shards meter-words artifact-retention test-no-host-nproc release-same-pass release-publish-gate from-channel plugin-category debt-base test-split plugin-versions live-faces chain-positions
 # make test runs every part whatever an earlier part answered, and is red when any part was: the fast checks (-k),
 # then every plugin's test, then the steps that read the built plugins. A red check never hides a plugin's test
 # (tools/test/test-split-check.mjs holds the recipe to that).
@@ -383,20 +383,22 @@ contract-union:
 # the four probe checkers (params, panel, CLAP extensions, port groups) each go red on a face that is wrong, one change at a time
 probe-checks:
 	node tools/test/probe-checks-selftest.mjs
-# the host's bypass (CLAP) and enabled and latency (LV2) at contract/plugin-face.json's permanent ids in every plugin, none moved by an
-# appended parameter or an added sidechain; the self-test holds the rule it replaced red
 # schema/plugin.decl.schema.json's graph kinds are omx-dsp's CURVE_KINDS rendered (tools/graph-enum.mjs; tools/test/graph-enum-check.mjs)
 graph-enum:
 	node tools/test/graph-enum-check.mjs
 # the oracle rates are omx-dsp's ORACLE_FULL_RATES, read from nowhere else (tools/test/oracle-rates-check.mjs)
 oracle-rates:
 	node tools/test/oracle-rates-check.mjs
+# the host's bypass (CLAP) and enabled and latency (LV2) at contract/plugin-face.json's permanent ids in every plugin, and the meters' ports structural
 face-ids:
 	node tools/test/face-ids-test.mjs
-	node tools/test/face-ids-test.mjs --self-test
 
 comp-release-mode:
 	node tools/test/comp-release-mode-test.mjs
+# the compatibility machinery ordered out stays out, with its sabotage arms
+backcompat-removed:
+	node tools/test/backcompat-removed-check.mjs
+	node tools/test/backcompat-removed-check.mjs --self-test
 # the EQ default probe is run whole while other processes build it (make -j): a fake compiler, readers a little apart
 eq-probe-race:
 	node tools/test/eq-probe-race-test.mjs
