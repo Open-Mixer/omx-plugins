@@ -1,0 +1,34 @@
+{
+  "format": "org.openmixer.preset/1",
+  "plugin": {
+    "id": "org.openmixer.align"
+  },
+  "id": "spot-mic-3m",
+  "name": "Spot Mic 3 m",
+  "carries": "params",
+  "params": [
+    {
+      "symbol": "alignOn",
+      "unit": "none",
+      "value": 1
+    },
+    {
+      "symbol": "alignInputAlignDelay",
+      "unit": "ms",
+      "value": 8.7464
+    },
+    {
+      "symbol": "idelayOn",
+      "unit": "none",
+      "value": 1
+    },
+    {
+      "symbol": "idelayOutputDelay",
+      "unit": "ms",
+      "value": 0
+    }
+  ],
+  "createdAt": "2026-10-17T00:00:00Z",
+  "modifiedAt": "2026-10-17T00:00:00Z",
+  "copyOf": null
+}

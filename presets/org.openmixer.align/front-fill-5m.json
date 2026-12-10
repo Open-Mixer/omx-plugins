@@ -1,0 +1,34 @@
+{
+  "format": "org.openmixer.preset/1",
+  "plugin": {
+    "id": "org.openmixer.align"
+  },
+  "id": "front-fill-5m",
+  "name": "Front Fill 5 m",
+  "carries": "params",
+  "params": [
+    {
+      "symbol": "alignOn",
+      "unit": "none",
+      "value": 1
+    },
+    {
+      "symbol": "alignInputAlignDelay",
+      "unit": "ms",
+      "value": 0
+    },
+    {
+      "symbol": "idelayOn",
+      "unit": "none",
+      "value": 1
+    },
+    {
+      "symbol": "idelayOutputDelay",
+      "unit": "ms",
+      "value": 15
+    }
+  ],
+  "createdAt": "2026-10-17T00:00:00Z",
+  "modifiedAt": "2026-10-17T00:00:00Z",
+  "copyOf": null
+}

@@ -286,6 +286,14 @@ const DEFINITIONS = {
     ['kick', 'Kick', { hpfOn: 1, hpfFreq: 30, gateOn: 1, ...Object.fromEntries(Object.entries(GATE(-35, -60, -38, -30, 0.5, 30, 80, 4, 20)).map(([k, v]) => [`gate${k[0].toUpperCase()}${k.slice(1).replace(/_(.)/g, (_, c) => c.toUpperCase())}`, v])), eqOn: 1, ...eqBands([low(60, 3), bell(350, -4, 1.4), bell(4000, 3)], 'strip'), compOn: 1, compThreshold: -14, compRatio: 4, compAttack: 8, compRelease: 90, compMakeup: 3 }],
     ['bass', 'Bass', { hpfOn: 1, hpfFreq: 35, eqOn: 1, ...eqBands([low(80, 2), bell(800, -2, 1.2), bell(2500, 2)], 'strip'), compOn: 1, compThreshold: -16, compRatio: 3.5, compAttack: 15, compRelease: 150, compMakeup: 3 }],
   ],
+  // a metre of air is 2.915 ms (343 m/s): a spot microphone three metres behind its source, a pair of overheads a metre
+  // apart, a delay fill twenty metres behind the main system, a front fill half a metre ahead of a stage lip
+  'org.openmixer.align': [
+    ['spot-mic-3m', 'Spot Mic 3 m', { alignInputAlignDelay: 8.7464 }],
+    ['overhead-1m', 'Overhead 1 m', { alignInputAlignDelay: 2.9155 }],
+    ['delay-fill-20m', 'Delay Fill 20 m', { idelayOutputDelay: 58 }],
+    ['front-fill-5m', 'Front Fill 5 m', { idelayOutputDelay: 15 }],
+  ],
   'org.openmixer.trim': [
     ['pad-10', 'Pad 10 dB', { trimDb: -10 }],
     ['lift-6', 'Lift 6 dB', { trimDb: 6 }],
