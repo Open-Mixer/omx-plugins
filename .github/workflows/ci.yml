@@ -166,6 +166,17 @@ jobs:
           node tools/gen-presets.mjs --check
           make check-params-doc
 
+      # the instrument packs' -live lists are the records' derivation, read through the store's one reader: a list that
+      # is not, or a -live pack recommending a plugin whose record says isolated, over the ceiling or unrecorded, is red
+      # (tools/instrument-packs.mjs; make test runs its structure check and self-test). omx-clap-contract carries the
+      # hosting domain the reader opens the store with.
+      - name: The instrument packs' live members are the qualification records' derivation
+        id: handback-instrument-packs
+        run: |
+          set -euo pipefail
+          dnf install -y --setopt=install_weak_deps=False plugin-qualification-db plugin-qualification-records omx-clap-contract
+          make instrument-packs-check
+
       - name: make test, and nothing skipped
         id: handback-test
         run: |
