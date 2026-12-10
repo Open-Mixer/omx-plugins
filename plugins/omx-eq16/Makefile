@@ -56,7 +56,7 @@ CLAPDIR ?= $(PREFIX)/lib/clap
 
 TTL      := $(GEN)/$(NAME).lv2
 TTL_SRCS := $(shell find $(TTL) -type f 2>/dev/null)
-CORE     := omx_eq16_core.h $(GEN)/omx_eq16_params.h $(ROOT)/include/omx_panel_description.h \
+CORE     := omx_eq16_core.h $(ROOT)/include/omx_eq_family_core.h $(GEN)/omx_eq16_params.h $(ROOT)/include/omx_panel_description.h \
             $(ROOT)/include/omx_param_contract.h $(ROOT)/include/omx_preset_file.h $(ROOT)/include/omx_plugin_face.h \
             $(ROOT)/include/omx_face_meters.h $(ROOT)/include/omx_face_design.h
 

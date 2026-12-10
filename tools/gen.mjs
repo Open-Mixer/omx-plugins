@@ -1412,13 +1412,64 @@ export function generateInstance(d) {
     designBinding: (design?.binding ?? []).map((b) => ({ arg: b.arg, value: value(b) })),
     designOnly: (design?.only ?? []).map((b) => ({ arg: b.arg, symbol: b.param.symbol, def: b.param.def })),
     designWants: (design?.only ?? []).map(away).join(' || '),
+    familyCore: Boolean(d.variantOf),
   };
   return {
     Makefile: withBanner(render(template('Makefile.tmpl'), view), d, '#'),
     [`omx_${d.kernel}_clap.c`]: withBanner(render(template('clap.c.tmpl'), view), d, '//'),
     [`omx_${d.kernel}_lv2.c`]: withBanner(render(template('lv2.c.tmpl'), view), d, '//'),
-    [`omx_${d.kernel}_core.h`]: render(template('core.h.tmpl'), { ...view, vtable: render(partial('core-vtable.h.tmpl'), view) }),
+    ...(d.variantOf
+      ? familyCoreFiles(d, view, binding, one, lat)
+      : { [`omx_${d.kernel}_core.h`]: render(template('core.h.tmpl'), { ...view, vtable: render(partial('core-vtable.h.tmpl'), view) }) }),
     [`test/${d.kernel}-oracle.c`]: render(template('oracle.c.tmpl'), view),
+  };
+}
+
+/**
+ * The core of a variant of a band-count family (tools/variants.mjs): ONE family header, include/omx_<face>_family_core.h,
+ * written over the face's compile-time band count, and the variant's own omx_<kernel>_core.h, which names its
+ * parameters, includes the family header and keeps the variant's names as the family's. Every variant renders the
+ * family header to the same text (nothing in it is the variant's), so `gen --check` of any variant holds it.
+ * A per-band argument's parameters are found by band and symbol (`b<n>_<symbol>`, band by band), which the family
+ * header checks at compile time for band 1 and the stride, and the variant header for its last band.
+ * Refused: a family over a keyed, tempo-reading or metered face, or a per-band argument any band fixes (none today).
+ */
+function familyCoreFiles(d, view, binding, one, lat) {
+  const where = `plugins/${d.stem} (a variant of plugins/${d.variantOf.stem})`;
+  if (view.keyed || view.tempo || view.meterRead || view.meters?.length) throw new Error(`${where}: a family core carries no key, tempo or meter; this face has one`);
+  const FACE = (d.face ?? d.kernel).toUpperCase();
+  const fam = `${d.face ?? d.kernel}_family`;
+  const index = (sym) => d.params.findIndex((p) => p.symbol === sym);
+  const arrays = binding.filter((b) => b.extent).map((b) => {
+    const sym = b.params[0]?.symbol.replace(/^b1_/, '');
+    b.params.forEach((p, i) => {
+      if (p.fixed !== undefined || p.symbol !== `b${i + 1}_${sym}`) throw new Error(`${where}: the per-band argument '${b.arg}' takes ${p.symbol} at band ${i + 1}, not b${i + 1}_${sym}`);
+    });
+    if (b.params.length !== d.variantOf.bands) throw new Error(`${where}: the per-band argument '${b.arg}' has ${b.params.length} parameters for ${d.variantOf.bands} bands`);
+    return { b, sym, SYM: macro(sym) };
+  });
+  const per = d.params.filter((p) => p.symbol.startsWith('b1_'));
+  if (!arrays.length || !per.length) throw new Error(`${where}: a family core needs a per-band argument`);
+  const first = per[0].symbol.replace(/^b1_/, '');
+  // the same conversions as a per-variant binding (`one`), the parameter named by the family's macro
+  const scalar = (type, p) => one(type, p).replace(`values[OMX_${d.kernel.toUpperCase()}_PARAM_${macro(p.symbol)}]`, `values[OMX_${FACE}_FAMILY_PARAM(${macro(p.symbol)})]`);
+  const fview = {
+    ...view,
+    base: d.variantOf.stem, FACE, firstBand: macro(first), perBand: index(`b2_${first}`) - index(`b1_${first}`),
+    kernel: fam, K: fam.toUpperCase(), Kernel: fam.replace(/(^|_)([a-z])/g, (_m, _u, c) => c.toUpperCase()),
+    arrays: arrays.map(({ b, sym, SYM }) => ({
+      arg: b.arg, elem: b.elem, extent: b.extent, SYM, offset: index(`b1_${sym}`) - index(`b1_${first}`),
+      bandValue: b.elem === 'int' ? `(int)lrintf(values[OMX_${FACE}_FAMILY_BAND(b, ${SYM})])` : `values[OMX_${FACE}_FAMILY_BAND(b, ${SYM})]`,
+    })),
+    binding: binding.map((b) => ({ arg: b.arg, value: b.extent ? `a_${b.arg}` : b.param.held ? heldValue(b.type, b.param) : scalar(b.type, b.param) })),
+    latency: lat('&c->inst'),
+  };
+  fview.laterInBand = fview.arrays.filter((a) => a.offset > 0);
+  if (fview.perBand !== per.length) throw new Error(`${where}: band 2's parameters do not follow band 1's (${fview.perBand} apart, ${per.length} per band)`);
+  const vview = { ...view, base: d.variantOf.stem, FACE, family: fam, Family: fview.Kernel, FAMILY: fview.K, bands: d.variantOf.bands, arrays: fview.arrays };
+  return {
+    [`../../include/omx_${fam}_core.h`]: render(template('family-core.h.tmpl'), { ...fview, vtable: render(partial('core-vtable.h.tmpl'), fview) }),
+    [`omx_${d.kernel}_core.h`]: render(template('variant-core.h.tmpl'), vview),
   };
 }
 

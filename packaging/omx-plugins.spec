@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 Name: omx-plugins
-Version: 0.22.11
-Release: 1%{?dist}
+Version: 0.23.0
+Release: %{?omx_build}%{!?omx_build:1}%{?dist}
 License: GPL-3.0-or-later
 Summary: The OpenMixer console's delay, drive, EQ, channel strip, keyed gate and effects, as plugins for your DAW
 URL: https://github.com/Open-Mixer/omx-plugins
@@ -29,8 +29,6 @@ BuildRequires: pkgconf-pkg-config
 BuildRequires: omx-dsp-devel
 BuildRequires: omx-contract-devel
 BuildRequires: omx-clap-devel
-# plugin-hostd's format tables, which the generators read backwards (tools/format-tables.mjs)
-BuildRequires: plugin-hostd-devel
 # the omx-contract command, first packaged in 2.15.0: the generators read the contract directory through it
 # (3.3.0: the directory and its schema are omx-contract-data's, the definitions each owner's -contract package's)
 # (3.20.2: the tools decide "run, not imported" with its isMain, <clidir>/lib/entry.mjs, read through pkg-config)
@@ -71,10 +69,10 @@ BuildRequires: omx-contract-data
 BuildRequires: plugin-db-contract
 BuildRequires: sord
 BuildRequires: omx-clap-host
-# %%check: make round-trip scans the built faces back with plugin-hostd-probe describe
-BuildRequires: plugin-hostd
 # plugin-hostd's words the generators read: its domains plugin-hostd/clap and plugin-hostd/lv2, the format tables
-# (tools/format-tables.mjs), and the resource hints, RESOURCE_* (tools/resource-hints.mjs)
+# (tools/format-tables.mjs), the resource hints, RESOURCE_* (tools/resource-hints.mjs), and the preset schema make
+# presets checks every preset against (tools/preset-lib.mjs). Its contract alone, never the daemon or its development
+# package: our plugins run in any host (owner 2026-12-03)
 BuildRequires: plugin-hostd-contract
 
 # The name a user installs: both formats.
@@ -82,7 +80,6 @@ Requires: %{name}-clap%{?_isa} = %{version}-%{release}
 Requires: %{name}-lv2%{?_isa} = %{version}-%{release}
 # each plugin's descriptor, which a host and the console read at run time
 Requires: %{name}-contract = %{version}-%{release}
-Recommends: plugin-hostd
 
 %description
 Take the sound of the OpenMixer console into your DAW or onto your own rig:
@@ -117,6 +114,12 @@ Its documentation is on openmixer.org.
 Summary: OpenMixer delay, drive, EQ, strip, gate and effects as LV2 plugins
 Requires: lv2
 Recommends: omx-panel
+# omx-hrp.lv2 moved here from openmixer (the effects as plugins), whose openmixer-lv2-hrp last shipped it in 0.2.12:
+# for one release this package takes that one's place, so an upgrade replaces it instead of failing on the file both
+# carry (tools/deps-check.sh holds the moved names; the line goes when the release after it ships)
+Obsoletes: openmixer-lv2-hrp < 0.2.13
+Provides: openmixer-lv2-hrp = 0.2.13
+Provides: openmixer-lv2-hrp%{?_isa} = 0.2.13
 
 %description lv2
 The OpenMixer console's delay, drive, 8-, 16- and 32-band EQ, 31-band graphic
@@ -231,6 +234,7 @@ tools/integrity-check.sh %{buildroot}%{_datadir}/omx-contract/contract.d $(gzip 
 /usr/lib/clap/omx-glue.clap
 /usr/lib/clap/omx-hrp.clap
 /usr/lib/clap/omx-keyed-gate.clap
+/usr/lib/clap/omx-leveler.clap
 /usr/lib/clap/omx-limiter.clap
 /usr/lib/clap/omx-loudlevel.clap
 /usr/lib/clap/omx-multiband.clap
@@ -302,6 +306,7 @@ tools/integrity-check.sh %{buildroot}%{_datadir}/omx-contract/contract.d $(gzip 
 %{_libdir}/lv2/omx-glue.lv2/
 %{_libdir}/lv2/omx-hrp.lv2/
 %{_libdir}/lv2/omx-keyed-gate.lv2/
+%{_libdir}/lv2/omx-leveler.lv2/
 %{_libdir}/lv2/omx-limiter.lv2/
 %{_libdir}/lv2/omx-loudlevel.lv2/
 %{_libdir}/lv2/omx-multiband.lv2/
@@ -407,7 +412,236 @@ English source sentence.
 %{_datadir}/omx-plugins/catalogs/pt.json
 # END langpacks
 
+# The instrument packs (the console's instrument-packs design): meta packages with no files whose
+# members are weak dependencies; which member is live is derived from its qualification record, never written here.
+# BEGIN instrument-packs: tools/instrument-packs.mjs from packaging/instrument-packs.json and the records
+%package -n omx-instruments-synths-live
+Summary: OpenMixer instrument pack: synthesizers that play live
+
+%description -n omx-instruments-synths-live
+A meta package with no files: it recommends the synthesizers of OpenMixer's
+instrument list, only the ones whose qualification record says they play in
+the console's own process, real-time safe while played, starting no thread of
+their own, at or under 50 ns per sample per voice at 96 kHz. The list is
+derived from the records, never written by hand; an instrument with no record
+yet is in the studio pack only. Most come from the Audinux COPR
+(copr:ycollet/audinux): enable it first. Each member is a weak dependency, so
+one that is missing from the repositories never blocks the rest. Its
+documentation is on openmixer.org.
+
+%files -n omx-instruments-synths-live
+
+%package -n omx-instruments-synths-studio
+Summary: OpenMixer instrument pack: synthesizers, live and studio
+%ifarch x86_64
+Recommends: clap-surge-xt
+Recommends: clap-dexed
+Recommends: clap-obxf
+Recommends: clap-odin2
+Recommends: clap-six-sines
+Recommends: clap-monique-monosynth
+Recommends: zynaddsubfx-lv2
+Recommends: yoshimi
+Recommends: lv2-amsynth-plugin
+Recommends: lv2-synthv1
+Recommends: lv2-padthv1
+Recommends: clap-ultramaster-kr106
+Recommends: clap-jc303
+%endif
+%ifarch aarch64
+Recommends: clap-surge-xt
+Recommends: clap-dexed
+Recommends: clap-obxf
+Recommends: clap-odin2
+Recommends: clap-six-sines
+Recommends: clap-monique-monosynth
+Recommends: zynaddsubfx-lv2
+Recommends: yoshimi
+Recommends: lv2-amsynth-plugin
+Recommends: lv2-synthv1
+Recommends: lv2-padthv1
+Recommends: clap-ultramaster-kr106
+Recommends: clap-jc303
+%endif
+
+%description -n omx-instruments-synths-studio
+A meta package with no files: it recommends the synthesizers of OpenMixer's
+instrument list, every one of them, live or not: a studio machine has no
+reason to leave out the light ones. Most come from the Audinux COPR
+(copr:ycollet/audinux): enable it first. Each member is a weak dependency, so
+one that is missing from the repositories never blocks the rest. Its
+documentation is on openmixer.org.
+
+%files -n omx-instruments-synths-studio
+
+%package -n omx-instruments-keys-live
+Summary: OpenMixer instrument pack: keyboard instruments that play live
+
+%description -n omx-instruments-keys-live
+A meta package with no files: it recommends the keyboard instruments (pianos,
+electric pianos and organs) of OpenMixer's instrument list, only the ones
+whose qualification record says they play in the console's own process,
+real-time safe while played, starting no thread of their own, at or under 50
+ns per sample per voice at 96 kHz. The list is derived from the records, never
+written by hand; an instrument with no record yet is in the studio pack only.
+Most come from the Audinux COPR (copr:ycollet/audinux): enable it first. Each
+member is a weak dependency, so one that is missing from the repositories
+never blocks the rest. Its documentation is on openmixer.org.
+
+%files -n omx-instruments-keys-live
+
+%package -n omx-instruments-keys-studio
+Summary: OpenMixer instrument pack: keyboard instruments, live and studio
+%ifarch x86_64
+Recommends: clap-openwurli
+Recommends: lv2-setBfree-plugins
+Recommends: clap-aeolus_plugin
+Recommends: lv2-piano
+Recommends: lv2-mdaEPiano
+%endif
+%ifarch aarch64
+Recommends: clap-openwurli
+Recommends: lv2-setBfree-plugins
+Recommends: clap-aeolus_plugin
+Recommends: lv2-piano
+Recommends: lv2-mdaEPiano
+%endif
+
+%description -n omx-instruments-keys-studio
+A meta package with no files: it recommends the keyboard instruments (pianos,
+electric pianos and organs) of OpenMixer's instrument list, every one of them,
+live or not: a studio machine has no reason to leave out the light ones. Most
+come from the Audinux COPR (copr:ycollet/audinux): enable it first. Each
+member is a weak dependency, so one that is missing from the repositories
+never blocks the rest. Its documentation is on openmixer.org.
+
+%files -n omx-instruments-keys-studio
+
+%package -n omx-instruments-drums-live
+Summary: OpenMixer instrument pack: drum instruments that play live
+
+%description -n omx-instruments-drums-live
+A meta package with no files: it recommends the drum instruments of
+OpenMixer's instrument list, only the ones whose qualification record says
+they play in the console's own process, real-time safe while played, starting
+no thread of their own, at or under 50 ns per sample per voice at 96 kHz. The
+list is derived from the records, never written by hand; an instrument with no
+record yet is in the studio pack only. Most come from the Audinux COPR
+(copr:ycollet/audinux): enable it first. Each member is a weak dependency, so
+one that is missing from the repositories never blocks the rest. Its
+documentation is on openmixer.org.
+
+%files -n omx-instruments-drums-live
+
+%package -n omx-instruments-drums-studio
+Summary: OpenMixer instrument pack: drum instruments, live and studio
+%ifarch x86_64
+Recommends: lv2-geonkick
+Recommends: lv2-avldrums-x42-plugin
+Recommends: lv2-fabla
+Recommends: drumgizmo
+%endif
+%ifarch aarch64
+Recommends: lv2-geonkick
+Recommends: lv2-avldrums-x42-plugin
+Recommends: lv2-fabla
+Recommends: drumgizmo
+%endif
+
+%description -n omx-instruments-drums-studio
+A meta package with no files: it recommends the drum instruments of
+OpenMixer's instrument list, every one of them, live or not: a studio machine
+has no reason to leave out the light ones. Most come from the Audinux COPR
+(copr:ycollet/audinux): enable it first. Each member is a weak dependency, so
+one that is missing from the repositories never blocks the rest. Its
+documentation is on openmixer.org.
+
+%files -n omx-instruments-drums-studio
+
+%package -n omx-instruments-samplers-live
+Summary: OpenMixer instrument pack: samplers and sound-font players that play live
+
+%description -n omx-instruments-samplers-live
+A meta package with no files: it recommends the samplers and sound-font
+players of OpenMixer's instrument list, only the ones whose qualification
+record says they play in the console's own process, real-time safe while
+played, starting no thread of their own, at or under 50 ns per sample per
+voice at 96 kHz. The list is derived from the records, never written by hand;
+an instrument with no record yet is in the studio pack only. Most come from
+the Audinux COPR (copr:ycollet/audinux): enable it first. Each member is a
+weak dependency, so one that is missing from the repositories never blocks the
+rest. Its documentation is on openmixer.org.
+
+%files -n omx-instruments-samplers-live
+
+%package -n omx-instruments-samplers-studio
+Summary: OpenMixer instrument pack: samplers and sound-font players, live and studio
+%ifarch x86_64
+Recommends: lv2-sfizz-ui
+Recommends: lv2-samplv1
+Recommends: lv2-calf-plugins
+Recommends: fluid-soundfont-gm
+%endif
+%ifarch aarch64
+Recommends: lv2-sfizz-ui
+Recommends: lv2-samplv1
+Recommends: lv2-calf-plugins
+Recommends: fluid-soundfont-gm
+%endif
+
+%description -n omx-instruments-samplers-studio
+A meta package with no files: it recommends the samplers and sound-font
+players of OpenMixer's instrument list, every one of them, live or not: a
+studio machine has no reason to leave out the light ones. Most come from the
+Audinux COPR (copr:ycollet/audinux): enable it first. Each member is a weak
+dependency, so one that is missing from the repositories never blocks the
+rest. Its documentation is on openmixer.org.
+
+%files -n omx-instruments-samplers-studio
+
+%package -n omx-instruments-all-live
+Summary: OpenMixer instrument packs: every group, the instruments that play live
+Recommends: omx-instruments-synths-live = %{version}-%{release}
+Recommends: omx-instruments-keys-live = %{version}-%{release}
+Recommends: omx-instruments-drums-live = %{version}-%{release}
+Recommends: omx-instruments-samplers-live = %{version}-%{release}
+
+%description -n omx-instruments-all-live
+A meta package with no files: it recommends the four instrument packs (synths,
+keys, drums, samplers), only the ones whose qualification record says they
+play in the console's own process, real-time safe while played, starting no
+thread of their own, at or under 50 ns per sample per voice at 96 kHz. The
+list is derived from the records, never written by hand; an instrument with no
+record yet is in the studio pack only. Most come from the Audinux COPR
+(copr:ycollet/audinux): enable it first. Each member is a weak dependency, so
+one that is missing from the repositories never blocks the rest. Its
+documentation is on openmixer.org.
+
+%files -n omx-instruments-all-live
+
+%package -n omx-instruments-all-studio
+Summary: OpenMixer instrument packs: every group, every instrument
+Recommends: omx-instruments-synths-studio = %{version}-%{release}
+Recommends: omx-instruments-keys-studio = %{version}-%{release}
+Recommends: omx-instruments-drums-studio = %{version}-%{release}
+Recommends: omx-instruments-samplers-studio = %{version}-%{release}
+
+%description -n omx-instruments-all-studio
+A meta package with no files: it recommends the four instrument packs (synths,
+keys, drums, samplers), every one of them, live or not: a studio machine has
+no reason to leave out the light ones. Most come from the Audinux COPR
+(copr:ycollet/audinux): enable it first. Each member is a weak dependency, so
+one that is missing from the repositories never blocks the rest. Its
+documentation is on openmixer.org.
+
+%files -n omx-instruments-all-studio
+# END instrument-packs
+
 %changelog
+* Thu Dec 10 2026 Pau Aliagas <linuxnow@gmail.com> - 0.23.0-1
+- Wave devel-wave-2026-12-07-n36, one train: Open-Mixer/omx-plugins #273
+  #285
+
 * Tue Dec 01 2026 Pau Aliagas <linuxnow@gmail.com> - 0.22.11-1
 - face: a quiet block publishes no applied values (#280)
 

@@ -10,7 +10,7 @@ Build-Depends: debhelper-compat (= 13),
                libomx-contract-dev,
                omx-contract,
                libomx-clap-dev,
-               plugin-hostd-dev,
+               libssl-dev,
                omx-panel,
                omx-clap-contract,
                lv2-dev,
@@ -28,7 +28,6 @@ Build-Depends: debhelper-compat (= 13),
                plugin-db-contract,
                serdi <!nocheck>,
                omx-clap-host <!nocheck>,
-               plugin-hostd <!nocheck>,
                plugin-hostd-contract
 Standards-Version: 4.6.2
 Homepage: https://github.com/Open-Mixer/omx-plugins
@@ -38,7 +37,6 @@ Package: omx-plugins
 Section: metapackages
 Architecture: any
 Depends: omx-plugins-clap (= ${binary:Version}), omx-plugins-lv2 (= ${binary:Version}), omx-plugins-contract (= ${source:Version}), ${misc:Depends}
-Recommends: plugin-hostd
 Description: OpenMixer delay, drive, EQ, strip, gate and effects (CLAP, LV2)
  Take the sound of the OpenMixer console into your DAW or onto your own rig:
  delay, drive, the channel EQ as an 8-band EQ, a 16-band EQ or a 32-band EQ, a
@@ -117,6 +115,9 @@ Package: omx-plugins-lv2
 Architecture: any
 Depends: ${shlibs:Depends}, ${misc:Depends}
 Recommends: omx-panel
+Replaces: openmixer-lv2-hrp (<< 0.2.13~)
+Breaks: openmixer-lv2-hrp (<< 0.2.13~)
+Provides: openmixer-lv2-hrp (= 0.2.13)
 Description: OpenMixer delay, drive, EQ, strip, gate and effects as LV2 plugins
  The OpenMixer console's delay, drive, 8-, 16- and 32-band EQ, 31-band graphic
  EQ, channel strip, keyed gate and effects (chorus, flanger, phaser, tremolo,
@@ -184,3 +185,155 @@ Description: pt catalog of omx-plugins's codes
  that shows them on a host in that locale; without it a surface shows the
  English source sentence.
 # END langpacks
+# The instrument packs (the console's instrument-packs design): meta packages with no files whose
+# members are weak dependencies; which member is live is derived from its qualification record, never written here.
+# BEGIN instrument-packs: tools/instrument-packs.mjs from packaging/instrument-packs.json and the records
+
+Package: omx-instruments-synths-live
+Section: metapackages
+Architecture: any
+Depends: ${misc:Depends}
+Description: OpenMixer instrument pack: synthesizers that play live
+ A meta package with no files: it recommends the synthesizers of OpenMixer's
+ instrument list, only the ones whose qualification record says they play in
+ the console's own process, real-time safe while played, starting no thread of
+ their own, at or under 50 ns per sample per voice at 96 kHz. The list is
+ derived from the records, never written by hand; an instrument with no record
+ yet is in the studio pack only. It carries only the instruments Debian
+ packages. Each member is a weak dependency, so one that is missing from the
+ repositories never blocks the rest. Its documentation is on openmixer.org.
+
+Package: omx-instruments-synths-studio
+Section: metapackages
+Architecture: any
+Depends: ${misc:Depends}
+Recommends: zynaddsubfx-lv2,
+ yoshimi,
+ synthv1-lv2,
+ padthv1-lv2
+Description: OpenMixer instrument pack: synthesizers, live and studio
+ A meta package with no files: it recommends the synthesizers of OpenMixer's
+ instrument list, every one of them, live or not: a studio machine has no
+ reason to leave out the light ones. It carries only the instruments Debian
+ packages. Each member is a weak dependency, so one that is missing from the
+ repositories never blocks the rest. Its documentation is on openmixer.org.
+
+Package: omx-instruments-keys-live
+Section: metapackages
+Architecture: any
+Depends: ${misc:Depends}
+Description: OpenMixer instrument pack: keyboard instruments that play live
+ A meta package with no files: it recommends the keyboard instruments (pianos,
+ electric pianos and organs) of OpenMixer's instrument list, only the ones
+ whose qualification record says they play in the console's own process,
+ real-time safe while played, starting no thread of their own, at or under 50
+ ns per sample per voice at 96 kHz. The list is derived from the records, never
+ written by hand; an instrument with no record yet is in the studio pack only.
+ It carries only the instruments Debian packages. Each member is a weak
+ dependency, so one that is missing from the repositories never blocks the
+ rest. Its documentation is on openmixer.org.
+
+Package: omx-instruments-keys-studio
+Section: metapackages
+Architecture: any
+Depends: ${misc:Depends}
+Recommends: setbfree,
+ mda-lv2
+Description: OpenMixer instrument pack: keyboard instruments, live and studio
+ A meta package with no files: it recommends the keyboard instruments (pianos,
+ electric pianos and organs) of OpenMixer's instrument list, every one of them,
+ live or not: a studio machine has no reason to leave out the light ones. It
+ carries only the instruments Debian packages. Each member is a weak
+ dependency, so one that is missing from the repositories never blocks the
+ rest. Its documentation is on openmixer.org.
+
+Package: omx-instruments-drums-live
+Section: metapackages
+Architecture: any
+Depends: ${misc:Depends}
+Description: OpenMixer instrument pack: drum instruments that play live
+ A meta package with no files: it recommends the drum instruments of
+ OpenMixer's instrument list, only the ones whose qualification record says
+ they play in the console's own process, real-time safe while played, starting
+ no thread of their own, at or under 50 ns per sample per voice at 96 kHz. The
+ list is derived from the records, never written by hand; an instrument with no
+ record yet is in the studio pack only. It carries only the instruments Debian
+ packages. Each member is a weak dependency, so one that is missing from the
+ repositories never blocks the rest. Its documentation is on openmixer.org.
+
+Package: omx-instruments-drums-studio
+Section: metapackages
+Architecture: any
+Depends: ${misc:Depends}
+Recommends: avldrums.lv2,
+ drumgizmo
+Description: OpenMixer instrument pack: drum instruments, live and studio
+ A meta package with no files: it recommends the drum instruments of
+ OpenMixer's instrument list, every one of them, live or not: a studio machine
+ has no reason to leave out the light ones. It carries only the instruments
+ Debian packages. Each member is a weak dependency, so one that is missing from
+ the repositories never blocks the rest. Its documentation is on openmixer.org.
+
+Package: omx-instruments-samplers-live
+Section: metapackages
+Architecture: any
+Depends: ${misc:Depends}
+Description: OpenMixer instrument pack: samplers and sound-font players that play live
+ A meta package with no files: it recommends the samplers and sound-font
+ players of OpenMixer's instrument list, only the ones whose qualification
+ record says they play in the console's own process, real-time safe while
+ played, starting no thread of their own, at or under 50 ns per sample per
+ voice at 96 kHz. The list is derived from the records, never written by hand;
+ an instrument with no record yet is in the studio pack only. It carries only
+ the instruments Debian packages. Each member is a weak dependency, so one that
+ is missing from the repositories never blocks the rest. Its documentation is
+ on openmixer.org.
+
+Package: omx-instruments-samplers-studio
+Section: metapackages
+Architecture: any
+Depends: ${misc:Depends}
+Recommends: samplv1-lv2,
+ calf-plugins,
+ fluid-soundfont-gm
+Description: OpenMixer instrument pack: samplers and sound-font players, live and studio
+ A meta package with no files: it recommends the samplers and sound-font
+ players of OpenMixer's instrument list, every one of them, live or not: a
+ studio machine has no reason to leave out the light ones. It carries only the
+ instruments Debian packages. Each member is a weak dependency, so one that is
+ missing from the repositories never blocks the rest. Its documentation is on
+ openmixer.org.
+
+Package: omx-instruments-all-live
+Section: metapackages
+Architecture: any
+Depends: ${misc:Depends}
+Recommends: omx-instruments-synths-live (= ${binary:Version}),
+ omx-instruments-keys-live (= ${binary:Version}),
+ omx-instruments-drums-live (= ${binary:Version}),
+ omx-instruments-samplers-live (= ${binary:Version})
+Description: OpenMixer instrument packs: every group, the instruments that play live
+ A meta package with no files: it recommends the four instrument packs (synths,
+ keys, drums, samplers), only the ones whose qualification record says they
+ play in the console's own process, real-time safe while played, starting no
+ thread of their own, at or under 50 ns per sample per voice at 96 kHz. The
+ list is derived from the records, never written by hand; an instrument with no
+ record yet is in the studio pack only. It carries only the instruments Debian
+ packages. Each member is a weak dependency, so one that is missing from the
+ repositories never blocks the rest. Its documentation is on openmixer.org.
+
+Package: omx-instruments-all-studio
+Section: metapackages
+Architecture: any
+Depends: ${misc:Depends}
+Recommends: omx-instruments-synths-studio (= ${binary:Version}),
+ omx-instruments-keys-studio (= ${binary:Version}),
+ omx-instruments-drums-studio (= ${binary:Version}),
+ omx-instruments-samplers-studio (= ${binary:Version})
+Description: OpenMixer instrument packs: every group, every instrument
+ A meta package with no files: it recommends the four instrument packs (synths,
+ keys, drums, samplers), every one of them, live or not: a studio machine has
+ no reason to leave out the light ones. It carries only the instruments Debian
+ packages. Each member is a weak dependency, so one that is missing from the
+ repositories never blocks the rest. Its documentation is on openmixer.org.
+# END instrument-packs

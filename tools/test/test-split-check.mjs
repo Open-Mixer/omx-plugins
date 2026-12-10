@@ -7,7 +7,7 @@
  * make test is the fast set: the checks that read declarations, generated files and TTL, and the in-process
  * probes. The package %check (RPM) and dh_auto_test (DEB) run it. make test-heavy is the set that runs the
  * built plugins through a host: each plugin's kernel-identity oracles (both faces), its MOD GUI test, the
- * external scanners of host-check.sh, and the round trip through plugin-hostd. It runs on every pull request
+ * external scanners of host-check.sh, and the curve proof. It runs on every pull request
  * in its own CI jobs, sharded (OMX_HEAVY_SHARD=i/n), in parallel.
  *
  * tools/test/test-split.json lists every step once, under the target that runs it. This holds to that list:
@@ -188,7 +188,7 @@ if (!failed) {
 if (process.argv.includes('--self-test')) {
   const swap = (s, a, b) => { if (!s.includes(a)) throw new Error(`self-test: "${a}" is not in the text it sabotages`); return s.replace(a, b); };
   const arms = {
-    'round-trip dropped from make test-heavy': { ...t, makefile: swap(t.makefile, '$(MAKE) -s round-trip;', 'true;') },
+    'curve-proof dropped from make test-heavy': { ...t, makefile: swap(t.makefile, '$(MAKE) -s curve-proof;', 'true;') },
     'hints dropped from make test': { ...t, makefile: swap(t.makefile, '\t$(MAKE) -s hints || { rc=1; red="$$red hints"; }; \\\n', '') },
     'a fast prerequisite dropped from make test': { ...t, makefile: swap(t.makefile, ' debt-base test-split\n', ' test-split\n') },
     'the fast checks run without -k': { ...t, makefile: swap(t.makefile, '$(MAKE) -k test-checks', '$(MAKE) test-checks') },

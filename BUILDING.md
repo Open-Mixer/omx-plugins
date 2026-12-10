@@ -46,7 +46,7 @@ release is below it.
 ```sh
 make                      # every plugin: plugins/<name>/build/
 make test                 # the fast set the package builds run: declaration checks, in-process probes, lib-test
-make test-heavy           # the built faces through a host: oracles, host-check, round trip (CI, every PR)
+make test-heavy           # the built faces through a host: oracles, host-check, curve proof (CI, every PR)
 make install DESTDIR=/tmp/stage LIBDIR=/usr/lib64   # <CLAPDIR>/*.clap (default /usr/lib/clap, any LIBDIR), <LIBDIR>/lv2/*.lv2/
 make install-devel DESTDIR=/tmp/stage LIBDIR=/usr/lib64   # headers, <LIBDIR>/libomxplugins.a, <LIBDIR>/pkgconfig/omxplugins.pc, and each plugin's descriptor
                                                          # in <DATADIR>/omx-contract/contract.d/omx-plugins/ (make install-contract, CONTRACTDIR=)
@@ -145,7 +145,9 @@ carries no MOD GUI (none is shipped; a host generates it).
 plugins/<name>/
   <name>.decl.json        THE declaration: parameters, identity, panel
   omx_<kernel>_core.h     the binding: each parameter to the kernel's resolve(), and the core's vtable
-                          (struct omx_face_core) the shared faces call
+                          (struct omx_face_core) the shared faces call; for a variant of a band-count family
+                          (tools/variants.mjs: omx-eq8, omx-eq16, omx-eq32) only its names and its band count over
+                          the family's ONE generated core, include/omx_<face>_family_core.h (#298)
   omx_<kernel>_clap.c     the CLAP face's descriptor: the plugin's struct omx_face (its tables, its
                           meters, its key, its core vtable) and its entry, omx_clap_entry_<kernel>
                           (clap_entry in a standalone .clap); the face itself is lib/omx_clap_face.c
@@ -321,7 +323,7 @@ channel and attached to the GitHub release. Beside them goes
 a Zynthian's plugin directories, after checking every ELF (architecture, glibc no newer than trixie's
 2.41, no library a bare trixie lacks, `clap_entry` in every CLAP) and running every LV2 plugin
 through `lv2bench` on arm64. Publishing is by tagging only: pull requests and a `workflow_dispatch` run the same
-workflow as a dry run that signs and publishes nothing, the qualification and Zynthian artifacts included; there the
+workflow as a dry run that signs and publishes nothing, the Zynthian artifact included; there the
 tarball is packed and checked from the amd64 build.
 
 `make install-contract` stamps each descriptor it installs with `integrity { version, commit }`: the plugin's own

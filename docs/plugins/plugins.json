@@ -2534,6 +2534,49 @@
       ]
     },
     {
+      "stem": "omx-leveler",
+      "name": "omx leveler",
+      "doc": "Rides a signal's level up, down or both ways, by how much and how fast you set.",
+      "clapId": "org.openmixer.leveler",
+      "lv2Uri": "urn:openmixer:leveler",
+      "parameters": 3,
+      "image": "images/panels/omx-leveler.png",
+      "sections": [
+        {
+          "label": "Leveler",
+          "controls": [
+            {
+              "symbol": "amount",
+              "name": "Amount",
+              "unit": "%",
+              "min": "0",
+              "max": "100",
+              "default": "0",
+              "values": "whole steps"
+            },
+            {
+              "symbol": "direction",
+              "name": "Direction",
+              "unit": "",
+              "min": 0,
+              "max": 2,
+              "default": "Both (2)",
+              "values": "0 Down, 1 Up, 2 Both"
+            },
+            {
+              "symbol": "speed",
+              "name": "Speed",
+              "unit": "",
+              "min": 0,
+              "max": 2,
+              "default": "Medium (1)",
+              "values": "0 Slow, 1 Medium, 2 Fast"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "stem": "omx-limiter",
       "name": "omx limiter",
       "doc": "The precision limiter: a look-ahead, true-peak, stereo-linked brickwall.",
