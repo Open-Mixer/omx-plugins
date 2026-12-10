@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 Name: omx-plugins
-Version: 0.22.11
+Version: 0.23.0
 Release: %{?omx_build}%{!?omx_build:1}%{?dist}
 License: GPL-3.0-or-later
 Summary: The OpenMixer console's delay, drive, EQ, channel strip, keyed gate and effects, as plugins for your DAW
@@ -29,8 +29,6 @@ BuildRequires: pkgconf-pkg-config
 BuildRequires: omx-dsp-devel
 BuildRequires: omx-contract-devel
 BuildRequires: omx-clap-devel
-# plugin-hostd's format tables, which the generators read backwards (tools/format-tables.mjs)
-BuildRequires: plugin-hostd-devel
 # the omx-contract command, first packaged in 2.15.0: the generators read the contract directory through it
 # (3.3.0: the directory and its schema are omx-contract-data's, the definitions each owner's -contract package's)
 # (3.20.2: the tools decide "run, not imported" with its isMain, <clidir>/lib/entry.mjs, read through pkg-config)
@@ -71,10 +69,10 @@ BuildRequires: omx-contract-data
 BuildRequires: plugin-db-contract
 BuildRequires: sord
 BuildRequires: omx-clap-host
-# %%check: make round-trip scans the built faces back with plugin-hostd-probe describe
-BuildRequires: plugin-hostd
 # plugin-hostd's words the generators read: its domains plugin-hostd/clap and plugin-hostd/lv2, the format tables
-# (tools/format-tables.mjs), and the resource hints, RESOURCE_* (tools/resource-hints.mjs)
+# (tools/format-tables.mjs), the resource hints, RESOURCE_* (tools/resource-hints.mjs), and the preset schema make
+# presets checks every preset against (tools/preset-lib.mjs). Its contract alone, never the daemon or its development
+# package: our plugins run in any host (owner 2026-12-03)
 BuildRequires: plugin-hostd-contract
 
 # The name a user installs: both formats.
@@ -82,7 +80,6 @@ Requires: %{name}-clap%{?_isa} = %{version}-%{release}
 Requires: %{name}-lv2%{?_isa} = %{version}-%{release}
 # each plugin's descriptor, which a host and the console read at run time
 Requires: %{name}-contract = %{version}-%{release}
-Recommends: plugin-hostd
 
 %description
 Take the sound of the OpenMixer console into your DAW or onto your own rig:
@@ -237,6 +234,7 @@ tools/integrity-check.sh %{buildroot}%{_datadir}/omx-contract/contract.d $(gzip 
 /usr/lib/clap/omx-glue.clap
 /usr/lib/clap/omx-hrp.clap
 /usr/lib/clap/omx-keyed-gate.clap
+/usr/lib/clap/omx-leveler.clap
 /usr/lib/clap/omx-limiter.clap
 /usr/lib/clap/omx-loudlevel.clap
 /usr/lib/clap/omx-multiband.clap
@@ -308,6 +306,7 @@ tools/integrity-check.sh %{buildroot}%{_datadir}/omx-contract/contract.d $(gzip 
 %{_libdir}/lv2/omx-glue.lv2/
 %{_libdir}/lv2/omx-hrp.lv2/
 %{_libdir}/lv2/omx-keyed-gate.lv2/
+%{_libdir}/lv2/omx-leveler.lv2/
 %{_libdir}/lv2/omx-limiter.lv2/
 %{_libdir}/lv2/omx-loudlevel.lv2/
 %{_libdir}/lv2/omx-multiband.lv2/
@@ -639,6 +638,10 @@ documentation is on openmixer.org.
 # END instrument-packs
 
 %changelog
+* Thu Dec 10 2026 Pau Aliagas <linuxnow@gmail.com> - 0.23.0-1
+- Wave devel-wave-2026-12-07-n36, one train: Open-Mixer/omx-plugins #273
+  #285
+
 * Tue Dec 01 2026 Pau Aliagas <linuxnow@gmail.com> - 0.22.11-1
 - face: a quiet block publishes no applied values (#280)
 

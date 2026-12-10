@@ -347,6 +347,22 @@
       "lv2 ports[].id": 3,
       "lv2 ports[].name": 3
     },
+    "omx-leveler": {
+      "clap controls[].ids": 2,
+      "clap controls[].meaning": 2,
+      "clap controls[].symbol": 3,
+      "clap needs.extensions.optional": 1,
+      "clap plugin.uri": 1,
+      "lv2 controls[].automatable": 3,
+      "lv2 controls[].id": 3,
+      "lv2 controls[].ids": 2,
+      "lv2 controls[].meaning": 3,
+      "lv2 controls[].travel.step": 1,
+      "lv2 plugin.vendor": 1,
+      "lv2 plugin.version": 1,
+      "lv2 ports[].id": 2,
+      "lv2 ports[].name": 2
+    },
     "omx-limiter": {
       "clap controls[].symbol": 3,
       "clap controls[].travel.step": 2,
