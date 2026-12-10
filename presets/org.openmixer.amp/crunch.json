@@ -1,0 +1,65 @@
+{
+  "format": "org.openmixer.preset/1",
+  "plugin": {
+    "id": "org.openmixer.amp"
+  },
+  "id": "crunch",
+  "name": "Crunch",
+  "carries": "params",
+  "params": [
+    {
+      "symbol": "gainDb",
+      "unit": "dB",
+      "value": 24
+    },
+    {
+      "symbol": "bass",
+      "unit": "none",
+      "value": 6
+    },
+    {
+      "symbol": "mid",
+      "unit": "none",
+      "value": 6
+    },
+    {
+      "symbol": "treble",
+      "unit": "none",
+      "value": 6
+    },
+    {
+      "symbol": "presence",
+      "unit": "none",
+      "value": 6
+    },
+    {
+      "symbol": "sagPct",
+      "unit": "percent",
+      "value": 40
+    },
+    {
+      "symbol": "masterDb",
+      "unit": "dB",
+      "value": 9
+    },
+    {
+      "symbol": "cabinet",
+      "unit": "none",
+      "value": 2,
+      "label": "2x12 closed"
+    },
+    {
+      "symbol": "micPct",
+      "unit": "percent",
+      "value": 30
+    },
+    {
+      "symbol": "outputDb",
+      "unit": "dB",
+      "value": -6
+    }
+  ],
+  "createdAt": "2026-10-17T00:00:00Z",
+  "modifiedAt": "2026-10-17T00:00:00Z",
+  "copyOf": null
+}

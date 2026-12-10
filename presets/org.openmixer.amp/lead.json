@@ -1,0 +1,65 @@
+{
+  "format": "org.openmixer.preset/1",
+  "plugin": {
+    "id": "org.openmixer.amp"
+  },
+  "id": "lead",
+  "name": "Lead",
+  "carries": "params",
+  "params": [
+    {
+      "symbol": "gainDb",
+      "unit": "dB",
+      "value": 40
+    },
+    {
+      "symbol": "bass",
+      "unit": "none",
+      "value": 5
+    },
+    {
+      "symbol": "mid",
+      "unit": "none",
+      "value": 7
+    },
+    {
+      "symbol": "treble",
+      "unit": "none",
+      "value": 6.5
+    },
+    {
+      "symbol": "presence",
+      "unit": "none",
+      "value": 7
+    },
+    {
+      "symbol": "sagPct",
+      "unit": "percent",
+      "value": 50
+    },
+    {
+      "symbol": "masterDb",
+      "unit": "dB",
+      "value": 12
+    },
+    {
+      "symbol": "cabinet",
+      "unit": "none",
+      "value": 3,
+      "label": "4x12 closed"
+    },
+    {
+      "symbol": "micPct",
+      "unit": "percent",
+      "value": 25
+    },
+    {
+      "symbol": "outputDb",
+      "unit": "dB",
+      "value": -9
+    }
+  ],
+  "createdAt": "2026-10-17T00:00:00Z",
+  "modifiedAt": "2026-10-17T00:00:00Z",
+  "copyOf": null
+}

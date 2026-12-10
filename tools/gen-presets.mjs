@@ -265,6 +265,12 @@ const DEFINITIONS = {
     ['long-drip', 'Long Drip', { decayS: 4, lengthMs: 50, tensionPct: 70, dampHz: 3000, mixPct: 35 }],
     ['tight', 'Tight Spring', { decayS: 1, lengthMs: 25, tensionPct: 30, dampHz: 6000, mixPct: 20 }],
   ],
+  'org.openmixer.amp': [
+    ['clean', 'Clean', { gainDb: 6, bass: 5, mid: 5, treble: 6, presence: 5, sagPct: 10, masterDb: 3, cabinet: '1x12 open', micPct: 20, outputDb: 0 }],
+    ['crunch', 'Crunch', { gainDb: 24, bass: 6, mid: 6, treble: 6, presence: 6, sagPct: 40, masterDb: 9, cabinet: '2x12 closed', micPct: 30, outputDb: -6 }],
+    ['lead', 'Lead', { gainDb: 40, bass: 5, mid: 7, treble: 6.5, presence: 7, sagPct: 50, masterDb: 12, cabinet: '4x12 closed', micPct: 25, outputDb: -9 }],
+    ['bass-amp', 'Bass Amp', { gainDb: 12, bass: 7, mid: 4, treble: 4, presence: 4, sagPct: 30, masterDb: 6, cabinet: '1x15 bass', micPct: 40, outputDb: -3 }],
+  ],
   'org.openmixer.width': [
     ['wide', 'Wide', { widthPct: 140 }],
     ['mono-source-spread', 'Mono Source Spread', { widthPct: 100, pseudo: 1, pseudoMs: 12 }],
