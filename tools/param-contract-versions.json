@@ -1,6 +1,9 @@
 {
   "$comment": "Each plugin's org.openmixer.param-contract/1 fingerprints in publication order: its contract version is the 1-based position of its current fingerprint (tools/param-contract.mjs contractVersionOf). A change of symbol, unit, scale, travel or stepping appends the new fingerprint, never rewrites one.",
   "plugins": {
+    "omx-amp": [
+      "c04312205fdcb319b22e4c12774fcc94fda2c1230112c10c45fde107212090c9"
+    ],
     "omx-balancer": [
       "8c1de971be63f6c0df20d1500f885d569497eec815587fe7d31d3a27f45823ee",
       "5e755c2ceeb1ca618602fc5b9d39aef3f7edcbe81ed218d629a954588962a79d",
