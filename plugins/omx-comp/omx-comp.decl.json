@@ -165,7 +165,7 @@
   "meters": [
     {
       "id": "compGr",
-      "kind": "gain_reduction",
+      "kind": "gain-reduction",
       "field": "st.gr_min_db",
       "readout": "GAIN_REDUCTION_DB"
     },

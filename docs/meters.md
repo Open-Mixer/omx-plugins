@@ -33,9 +33,9 @@ A plugin declares its meters in its declaration, `meters`, one entry each:
 - `id`: the meter's symbol, also its stable `clap_meter_info.name` (the host derives the output
   symbol from the name, so the two agree). Its CLAP id is its index in the list: append-only, as
   the parameters are.
-- `kind`: `gain_reduction` or `level`.
+- `kind`: a word of omx-contract's METER_KINDS, `gain-reduction` or `level` (the decl schema takes it by reference from the installed descriptor schema; no list is kept here).
 
-A `gain_reduction` (one channel: one detector drives both legs) names:
+A `gain-reduction` (one channel: one detector drives both legs) names:
 
 - `field`: where the kernel's own reading is, in its instance face's state
   (`state.band.gr_min_db` for the de-esser). The face reads it and nothing else: no meter is

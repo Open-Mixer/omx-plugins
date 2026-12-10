@@ -55,6 +55,7 @@
       "core-init-answers",
       "selftest-shards",
       "meter-words",
+      "meter-words-restated",
       "artifact-retention",
       "test-no-host-nproc",
       "release-same-pass",

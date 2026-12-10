@@ -20,7 +20,7 @@ const is = (what, got, want) => {
   console.log(`${ok ? 'ok  ' : 'FAIL'} meter-rows ${what}${ok ? '' : `: got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`}`);
 };
 const rows = (meters) => meterRows({ stem: 't', kernel: 'comp', params: [], meters }).map((r) => [r.meterHeld, r.meterClip]);
-const gr = { id: 'tGr', kind: 'gain_reduction', field: 'st.gr_min_db', readout: 'GAIN_REDUCTION_DB' };
+const gr = { id: 'tGr', kind: 'gain-reduction', field: 'st.gr_min_db', readout: 'GAIN_REDUCTION_DB' };
 const lv = { id: 'tIn', kind: 'level', source: 'input', min: -60, max: 6 };
 
 is('defaults: a level holds and clips, a reduction holds', rows([gr, lv]), [['1u', '0u'], ['1u', '1u']]);
@@ -35,5 +35,5 @@ for (const [what, m] of [['a clip word on a gain reduction', { ...gr, clip: true
 const comp = JSON.parse(readFileSync(join(ROOT, 'plugins/omx-comp/omx-comp.decl.json'), 'utf8'));
 const cs = readFileSync(join(ROOT, 'plugins/omx-comp/omx_comp_clap.c'), 'utf8');
 is('the generated comp face states the words', [...cs.matchAll(/OMX_FACE_METER_(?:READ|IN|OUT), ([01]u), ([01]u)\}/g)].map((x) => [x[1], x[2]]),
-   comp.meters.map((m) => ('read' in m || m.kind === 'gain_reduction' ? ['1u', '0u'] : ['1u', '1u'])));
+   comp.meters.map((m) => ('read' in m || m.kind === 'gain-reduction' ? ['1u', '0u'] : ['1u', '1u'])));
 process.exit(bad ? 1 : 0);

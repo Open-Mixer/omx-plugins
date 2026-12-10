@@ -25,8 +25,6 @@ export const descriptorFile = (stem) => `${stem}.descriptor.json`;
 
 /** The schema the descriptor words are in, and the release that added them. */
 export const DESCRIPTOR_SCHEMA = '../schema/omx-contract.schema.json';
-/** The descriptor's word for each meter kind a declaration names. */
-const METER_KIND_WORDS = { gain_reduction: 'gain-reduction', level: 'level' };
 
 /** The schema's file in omx-contract's data directory, where the descriptor words are read from. */
 export const DESCRIPTOR_SCHEMA_FILE = 'omx-contract.schema.json';
@@ -273,7 +271,7 @@ export function descriptorOf(d) {
   const meters = metersOf(d).map((m, k) => {
     const link = m.readout ? `data/kernels/${d.kernel}.json#readouts[${m.readout.name}]` : undefined;
     return {
-      id: k, symbol: m.id, name: m.label, ...(m.readout ? { doc: m.readout.doc } : {}), kind: METER_KIND_WORDS[m.kind], channels: m.channels,
+      id: k, symbol: m.id, name: m.label, ...(m.readout ? { doc: m.readout.doc } : {}), kind: m.kind, channels: m.channels,
       unit: m.unit, min: m.min, max: m.max, scale: m.scale,
       ...(m.measurement ? { measurement: m.measurement } : {}), held: m.held, ...(m.kind === 'level' ? { clip: m.clip } : {}),
       source: link ? { from: atOf(link) ? { link, at: atOf(link) } : link } : { impl: face },

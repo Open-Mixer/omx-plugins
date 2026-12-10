@@ -389,37 +389,37 @@
   "meters": [
     {
       "id": "band1Gain",
-      "kind": "gain_reduction",
+      "kind": "gain-reduction",
       "read": "band_gain_db(0)",
       "readout": "BAND1_GAIN_DB"
     },
     {
       "id": "band2Gain",
-      "kind": "gain_reduction",
+      "kind": "gain-reduction",
       "read": "band_gain_db(1)",
       "readout": "BAND2_GAIN_DB"
     },
     {
       "id": "band3Gain",
-      "kind": "gain_reduction",
+      "kind": "gain-reduction",
       "read": "band_gain_db(2)",
       "readout": "BAND3_GAIN_DB"
     },
     {
       "id": "band4Gain",
-      "kind": "gain_reduction",
+      "kind": "gain-reduction",
       "read": "band_gain_db(3)",
       "readout": "BAND4_GAIN_DB"
     },
     {
       "id": "band5Gain",
-      "kind": "gain_reduction",
+      "kind": "gain-reduction",
       "read": "band_gain_db(4)",
       "readout": "BAND5_GAIN_DB"
     },
     {
       "id": "band6Gain",
-      "kind": "gain_reduction",
+      "kind": "gain-reduction",
       "read": "band_gain_db(5)",
       "readout": "BAND6_GAIN_DB"
     }

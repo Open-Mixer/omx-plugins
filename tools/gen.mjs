@@ -46,6 +46,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pluginVersion } from './release-version.mjs';
 import { faceBinding } from './instance-face.mjs';
+import { meterKindWords } from './schema-validate.mjs';
 import { contractFormat, descriptorFile, descriptorOf, descriptorText, isWhole, panelDescription, portGroupsOf, sameContent, travelUnit, viewOf } from './descriptor.mjs';
 import { declaredDesignation, lv2Designation, lv2UnitNames, lv2UnitRef, ownLv2Units, ownUnitOf, ownUnitRefusals, standardUnitOf, unitSymbol } from './format-tables.mjs';
 import { DISPLAY_KINDS, DISPLAY_SOURCES, FAMILIES, PLACEMENTS, WIDGETS, pagesOf, panelFingerprint } from './omx-panel.mjs';
@@ -634,10 +635,10 @@ export function meterLabel(id) {
  * `clip: false`; `measurement`, what it measures where the plugin knows it: a gain reduction its own, a level the face
  * measures a sample peak, and none for a level the kernel reads (its readout does not say what its detector measures). */
 export function meterWords(m) {
-  const reads = m.kind === 'gain_reduction' || 'read' in m;
+  const reads = m.kind === 'gain-reduction' || 'read' in m;
   const held = m.held !== false;
   const clip = held && !reads && m.clip !== false;
-  const measurement = m.kind === 'gain_reduction' ? 'gain-reduction' : reads ? undefined : 'peak';
+  const measurement = m.kind === 'gain-reduction' ? 'gain-reduction' : reads ? undefined : 'peak';
   return { reads, held, clip, measurement };
 }
 
@@ -645,7 +646,7 @@ export function metersOf(d) {
   const readouts = d.meterReadouts ?? (d.meters ?? []).map(() => null);
   return (d.meters ?? []).map((m, k) => {
     const r = readouts[k];
-    const channels = m.kind === 'gain_reduction' || 'read' in m ? 1 : 2;
+    const channels = m.kind === 'gain-reduction' || 'read' in m ? 1 : 2;
     const range = r ? { min: r.min, max: r.max, unit: r.unit, scale: r.scale } : { min: m.min, max: m.max, unit: 'dBFS', scale: 'linear' };
     const symbols = channels === 1 ? [m.id] : Array.from({ length: channels }, (_, c) => `${m.id}_${c}`);
     const { held, clip, measurement } = meterWords(m);
@@ -1180,10 +1181,17 @@ export function latencyRows(d) {
   });
 }
 
-/** clap.meters/1's kind of each meter kind a declaration may name. */
-const METER_KINDS = { gain_reduction: 'CLAP_METER_KIND_GAIN_REDUCTION', level: 'CLAP_METER_KIND_LEVEL' };
-/** The shared faces' kind of each (include/omx_plugin_face.h): clap.meters/1's numbers, without CLAP's headers. */
-const FACE_METER_KINDS = { gain_reduction: 'OMX_FACE_METER_KIND_GAIN_REDUCTION', level: 'OMX_FACE_METER_KIND_LEVEL' };
+/**
+ * The C name of a meter kind (a word of omx-contract's METER_KINDS, which the declaration schema takes by reference):
+ * `<prefix>_<WORD>`, the word in upper snake case, as clap.meters/1 (CLAP_METER_KIND_LEVEL, CLAP_METER_KIND_GAIN_REDUCTION)
+ * and the shared faces (include/omx_plugin_face.h, OMX_FACE_METER_KIND_*) name them. No list of the kinds is kept here.
+ * PRE: `kind` is a non-empty word (the schema has validated it; an empty one throws).
+ * POST: returns the macro name; a kind no header names fails the C build, never silently.
+ */
+export function meterKindMacro(prefix, kind) {
+  if (typeof kind !== 'string' || kind === '') throw new Error(`meterKindMacro: no kind (${JSON.stringify(kind)})`);
+  return `${prefix}_${kind.replace(/-/g, '_').toUpperCase()}`;
+}
 /** The most values a plugin's meters carry together: include/omx_meter_ring.h's OMX_METER_RING_MAX. */
 const METER_VALUES_MAX = 16;
 /** A C double literal: always with a point. */
@@ -1201,15 +1209,15 @@ export function meterRows(d, face) {
   let offset = 0;
   const rows = (d.meters ?? []).map((m, k) => {
     const where = `plugins/${d.stem}: meters[${k}]`;
-    if (!(m.kind in METER_KINDS)) throw new Error(`${where}: kind '${m.kind}' is none of ${Object.keys(METER_KINDS).join(', ')}`);
+    if (!meterKindWords().includes(m.kind)) throw new Error(`${where}: kind '${m.kind}' is none of omx-contract's METER_KINDS (${meterKindWords().join(', ')})`);
     if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(m.id ?? '')) throw new Error(`${where}: id '${m.id}' is not a symbol`);
     if (taken.has(m.id)) throw new Error(`${where}: id '${m.id}' is taken`);
     taken.add(m.id);
     // a reading of the kernel's: a gain reduction, or a level the kernel reads itself (its detector's)
-    const reads = m.kind === 'gain_reduction' || 'read' in m;
+    const reads = m.kind === 'gain-reduction' || 'read' in m;
     const at = 'read' in m ? 'read' : 'field';
-    const own = m.kind === 'gain_reduction' ? [at, 'readout'] : reads ? ['read', 'readout'] : ['source', 'min', 'max'];
-    if ('linear' in m && !(m.kind === 'gain_reduction' && at === 'field' && m.linear === true)) throw new Error(`${where}: 'linear' is true on a gain reduction read from a 'field'`);
+    const own = m.kind === 'gain-reduction' ? [at, 'readout'] : reads ? ['read', 'readout'] : ['source', 'min', 'max'];
+    if ('linear' in m && !(m.kind === 'gain-reduction' && at === 'field' && m.linear === true)) throw new Error(`${where}: 'linear' is true on a gain reduction read from a 'field'`);
     // the meter words of docs/meters.md (omx-contract's `held` and `clip`): held, true unless the declaration says it is not;
     // clip, a run of over-full-scale samples carried on the same publication, true for a level the face measures unless the
     // declaration says `clip: false`, and never for a reading of the kernel's
@@ -1250,9 +1258,9 @@ export function meterRows(d, face) {
     }
     const { held, clip } = meterWords(m);
     const out = {
-      meterIndex: k, meterName: m.id, meterKind: METER_KINDS[m.kind], meterFaceKind: FACE_METER_KINDS[m.kind], meterReadCore: row.core, meterReadRef: row.ref,
+      meterIndex: k, meterName: m.id, meterKind: meterKindMacro('CLAP_METER_KIND', m.kind), meterFaceKind: meterKindMacro('OMX_FACE_METER_KIND', m.kind), meterReadCore: row.core, meterReadRef: row.ref,
       meterChannels: row.channels, meterOffset: offset, meterRight: offset + 1, meterMin: cdouble(row.min), meterMax: cdouble(row.max),
-      isGr: m.kind === 'gain_reduction', isLinear: m.linear === true, isRead: reads, isIn: m.source === 'input', isOut: m.source === 'output',
+      isGr: m.kind === 'gain-reduction', isLinear: m.linear === true, isRead: reads, isIn: m.source === 'input', isOut: m.source === 'output',
       // where the shared face reads it (include/omx_plugin_face.h); what a bypassed kernel's stale reading
       // publishes: no reduction, or a level's display minimum
       meterSource: reads ? 'OMX_FACE_METER_READ' : m.source === 'input' ? 'OMX_FACE_METER_IN' : 'OMX_FACE_METER_OUT',
@@ -1260,7 +1268,7 @@ export function meterRows(d, face) {
       // the flags clap.meters/1 reports: the draft's coherent bit, and the held and clip bits omx-clap's host reads
       // (<omx-clap-host/clap_host.h>)
       meterFlags: `CLAP_METER_IS_COHERENT${held ? ' | OMX_CLAP_METER_IS_HELD' : ''}${clip ? ' | OMX_CLAP_METER_HAS_CLIP' : ''}`,
-      meterBypassRef: m.kind === 'gain_reduction' ? '0.0' : `METERS[${k}].min`,
+      meterBypassRef: m.kind === 'gain-reduction' ? '0.0' : `METERS[${k}].min`,
     };
     offset += row.channels;
     return out;

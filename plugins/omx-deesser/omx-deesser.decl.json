@@ -73,7 +73,7 @@
   "meters": [
     {
       "id": "deessGr",
-      "kind": "gain_reduction",
+      "kind": "gain-reduction",
       "field": "state.band.gr_min_db",
       "readout": "GAIN_REDUCTION_DB"
     },
