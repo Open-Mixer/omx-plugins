@@ -180,7 +180,7 @@
       "group": [
         "Power amp"
       ],
-      "meaning": "gain",
+      "meaning": "drive",
       "automatable": true,
       "source": {
         "from": {
