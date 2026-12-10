@@ -137,11 +137,7 @@ jobs:
 
       - name: The version agrees everywhere it is written
         id: handback-version
-        run: |
-          set -euo pipefail
-          v=$(make -s version)
-          grep -q "^Version: $v\$" packaging/omx-plugins.spec
-          head -1 debian/changelog | grep -q "^omx-plugins ($v) "
+        uses: Open-Mixer/.github/.github/actions/version-sites@openmixer-v1  # version-sites.txt: the list devel-bump.py raises
 
       - name: The packaging declares each dependency's range once, the same for RPM and DEB
         id: handback-deps
