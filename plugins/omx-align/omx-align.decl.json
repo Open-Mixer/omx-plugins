@@ -1,0 +1,114 @@
+{
+  "$comment": "THE declaration of omx-align, the folder's one hand-written file. Every other file of the folder is generated from it by tools/gen.mjs. A chain of omx-dsp instance faces (align, idelay): each element's parameters are by reference to omx-contract's kernel of that element and bind by name to its face. The parameter list is generated from the chain and is append-only.",
+  "stem": "omx-align",
+  "kernel": "align",
+  "name": "omx align",
+  "noun": "time-alignment delay",
+  "category": "time",
+  "vendor": "openmixer",
+  "url": "https://github.com/Open-Mixer/omx-plugins",
+  "version": "0.1.0",
+  "description": "Time alignment for an insert: an input alignment delay of up to 100 ms in fractions of a millisecond, to bring one microphone back to meet another, and an output delay of up to 1000 ms in whole samples, to line a loudspeaker zone up with the rest. Each is the console's own delay line; at 0 ms a racked instance is a wire.",
+  "clap": {
+    "id": "org.openmixer.align",
+    "features": [
+      "audio-effect",
+      "delay",
+      "stereo"
+    ]
+  },
+  "lv2": {
+    "uri": "urn:openmixer:align",
+    "class": "lv2:DelayPlugin"
+  },
+  "binding": "chain",
+  "chain": [
+    {
+      "id": "align",
+      "kernel": "align",
+      "name": "Input alignment",
+      "on": true,
+      "params": [
+        {
+          "symbol": "alignInputAlignDelay",
+          "name": "Input Delay",
+          "ref": "INPUT_ALIGN_DELAY_RANGE",
+          "meaning": "delay"
+        }
+      ]
+    },
+    {
+      "id": "idelay",
+      "kernel": "idelay",
+      "name": "Output delay",
+      "on": true,
+      "params": [
+        {
+          "symbol": "idelayOutputDelay",
+          "name": "Output Delay",
+          "ref": "OUTPUT_DELAY_RANGE",
+          "meaning": "delay"
+        }
+      ]
+    }
+  ],
+  "portHints": {
+    "enabled": {
+      "props": [
+        "lv2:toggled"
+      ]
+    },
+    "latency": {
+      "props": [
+        "lv2:integer"
+      ],
+      "unit": "units:frame"
+    },
+    "alignOn": {
+      "props": [
+        "lv2:toggled"
+      ]
+    },
+    "alignInputAlignDelay": {
+      "unit": "units:ms"
+    },
+    "idelayOn": {
+      "props": [
+        "lv2:toggled"
+      ]
+    },
+    "idelayOutputDelay": {
+      "props": [
+        "lv2:integer"
+      ],
+      "unit": "units:ms"
+    }
+  },
+  "panel": {
+    "family": "none",
+    "roles": {},
+    "sections": [
+      {
+        "key": "align",
+        "label": "Input alignment",
+        "controls": [
+          "alignOn",
+          "alignInputAlignDelay"
+        ]
+      },
+      {
+        "key": "idelay",
+        "label": "Output delay",
+        "controls": [
+          "idelayOn",
+          "idelayOutputDelay"
+        ]
+      }
+    ]
+  },
+  "console": {
+    "placement": {
+      "group": "plugins"
+    }
+  }
+}
