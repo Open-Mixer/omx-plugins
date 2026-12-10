@@ -6,11 +6,14 @@
     "leveler"
   ],
   "category": "dynamics",
-  "url": "https://github.com/FreeMixer/omx-plugins",
+  "url": "https://github.com/Open-Mixer/omx-plugins",
   "binding": "instance",
   "panel": {
     "family": "utility",
-    "roles": {},
+    "roles": {
+      "amount": "amount",
+      "speed": "speed"
+    },
     "sections": [
       {
         "key": "leveler",
