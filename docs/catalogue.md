@@ -10,6 +10,7 @@ Every plugin, what it does, and its controls; the parameter pages, the factory p
 
 | Plugin | CLAP id | LV2 URI | What it does |
 |---|---|---|---|
+| **omx align** | `org.openmixer.align` | `urn:openmixer:align` | Time alignment for an insert: an input alignment delay of up to 100 ms in fractions of a millisecond, to bring one microphone back to meet another, and an output delay of up to 1000 ms in whole samples, to line a loudspeaker zone up with the rest. Each is the console's own delay line; at 0 ms a racked instance is a wire. |
 | **omx balancer** | `org.openmixer.balancer` | `urn:openmixer:balancer` | Walks four bands slowly toward a target tone, so a mix settles toward a pink-noise balance without chasing notes. |
 | **omx chorus** | `org.openmixer.chorus` | `urn:openmixer:chorus` | The console's chorus: up to four voices read one modulated delay line, the right leg's sweep offset by the spread, mixed with the dry signal. |
 | **omx clipper** | `org.openmixer.clipper` | `urn:openmixer:clipper` | Clips the peaks at a ceiling, with drive in front and an adjustable softness of the bend. |
@@ -49,6 +50,17 @@ Every plugin, what it does, and its controls; the parameter pages, the factory p
 <!-- END GENERATED catalogue -->
 
 <!-- BEGIN GENERATED sections: tools/gen.mjs, from each shipped plugin's declaration (its manual, else its parameters) -->
+
+### omx align
+
+| Parameter | Range | Default |
+|---|---|---|
+| Input alignment | off / on | on |
+| Input Delay | 0 to 100 ms | 0 ms |
+| Output delay | off / on | on |
+| Output Delay | 0 to 1000 ms, whole steps | 0 ms |
+
+Plus the host's bypass.
 
 ### omx balancer
 
