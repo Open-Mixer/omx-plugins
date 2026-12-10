@@ -8,6 +8,7 @@ One page for each plugin: its ids, its panel as its declaration draws it, its au
 
 | Plugin | CLAP id | LV2 URI | Parameters | Pages |
 |---|---|---|---|---|
+| [omx amp](omx-amp.md) | `org.openmixer.amp` | `urn:openmixer:amp` | 10 | 4 |
 | [omx balancer](omx-balancer.md) | `org.openmixer.balancer` | `urn:openmixer:balancer` | 4 | 1 |
 | [omx chorus](omx-chorus.md) | `org.openmixer.chorus` | `urn:openmixer:chorus` | 5 | 1 |
 | [omx clipper](omx-clipper.md) | `org.openmixer.clipper` | `urn:openmixer:clipper` | 3 | 1 |
