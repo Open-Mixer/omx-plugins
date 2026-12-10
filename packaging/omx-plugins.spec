@@ -215,6 +215,7 @@ tools/integrity-check.sh %{buildroot}%{_datadir}/omx-contract/contract.d $(gzip 
 %doc README.md
 %dir /usr/lib/clap
 # BEGIN GENERATED clap-files: tools/gen.mjs, one line per shipped plugin
+/usr/lib/clap/omx-amp.clap
 /usr/lib/clap/omx-balancer.clap
 /usr/lib/clap/omx-chorus.clap
 /usr/lib/clap/omx-clipper.clap
@@ -287,6 +288,7 @@ tools/integrity-check.sh %{buildroot}%{_datadir}/omx-contract/contract.d $(gzip 
 %license LICENSE
 %doc README.md
 # BEGIN GENERATED lv2-files: tools/gen.mjs, one line per shipped plugin
+%{_libdir}/lv2/omx-amp.lv2/
 %{_libdir}/lv2/omx-balancer.lv2/
 %{_libdir}/lv2/omx-chorus.lv2/
 %{_libdir}/lv2/omx-clipper.lv2/

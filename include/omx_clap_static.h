@@ -56,6 +56,7 @@ extern const clap_plugin_entry_t omx_clap_static_entry;
 
 /* Each face's entry by name, for a host that wants a link error when a plugin is missing. */
 /* BEGIN GENERATED clap-entries: tools/gen.mjs, one line per shipped plugin */
+extern const clap_plugin_entry_t omx_clap_entry_amp;
 extern const clap_plugin_entry_t omx_clap_entry_balancer;
 extern const clap_plugin_entry_t omx_clap_entry_chorus;
 extern const clap_plugin_entry_t omx_clap_entry_clipper;

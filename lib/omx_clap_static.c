@@ -16,6 +16,7 @@
 
 const struct omx_clap_static_plugin OMX_CLAP_STATIC_PLUGINS[] = {
     /* BEGIN GENERATED clap-table: tools/gen.mjs, one row per shipped plugin */
+    {"org.openmixer.amp", &omx_clap_entry_amp},
     {"org.openmixer.balancer", &omx_clap_entry_balancer},
     {"org.openmixer.chorus", &omx_clap_entry_chorus},
     {"org.openmixer.clipper", &omx_clap_entry_clipper},
