@@ -27,7 +27,6 @@ const SCHEMA = 'schema/plugin.decl.schema.json';
 /** The plugins that keep panel family `none`, each with why (shrink-only). */
 export const NO_FAMILY = {
   'omx-balancer': 'a spectral balancer: no design names its family and no family has an amount or slope role',
-  'omx-loudlevel': 'a loudness leveler: no design names its family and no family has a target-loudness role',
   'omx-strip': 'a chain of five stages (trim, eq, gate, eq, comp): its design declares it family none, as no one family draws five',
   'omx-transient': 'its design names dynamics, and omx-panel refuses it (FamilyNotBacked: the dynamics family needs a threshold or ratio meaning, and a transient designer is level-independent)',
   'omx-trim': 'one gain: no design names its family and no family is a lone gain',

@@ -384,7 +384,7 @@
     },
     "omx-loudlevel": {
       "clap controls[].ids": 1,
-      "clap controls[].meaning": 5,
+      "clap controls[].meaning": 4,
       "clap controls[].symbol": 5,
       "clap controls[].travel.step": 3,
       "clap needs.extensions.optional": 1,

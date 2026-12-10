@@ -18,9 +18,6 @@
     "family": "dynamics",
     "roles": {
       "threshold": "thresholdDb",
-      "ratio": "ratio",
-      "attack": "attack",
-      "release": "release",
       "makeup": "makeupDb",
       "mix": "mixPct"
     },
