@@ -29,7 +29,7 @@ static void stub_run(void *core, const float *key, const float *in_l, const floa
                      uint32_t frames) {
   (void)core, (void)key, (void)in_l, (void)in_r, (void)out_l, (void)out_r, (void)frames;
 }
-static const struct omx_face_core CORE = {16, stub_init, stub_resolve, stub_latency, stub_run, NULL};
+static const struct omx_face_core CORE = {16, stub_init, stub_resolve, stub_latency, stub_run, NULL, 0, NULL, NULL, NULL};
 static const struct omx_face FACE = {.core = &CORE};
 static const struct omx_lv2_face LV2 = {.face = &FACE};
 
