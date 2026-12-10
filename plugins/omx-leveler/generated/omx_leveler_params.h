@@ -62,7 +62,7 @@ static const char *const *const OMX_LEVELER_PARAM_LABELS[OMX_LEVELER_PARAM_COUNT
 /* The identity every face publishes. */
 #define OMX_LEVELER_NAME "omx leveler"
 #define OMX_LEVELER_VENDOR "openmixer"
-#define OMX_LEVELER_URL "https://github.com/FreeMixer/omx-plugins"
+#define OMX_LEVELER_URL "https://github.com/Open-Mixer/omx-plugins"
 #define OMX_LEVELER_VERSION "0.22.5"
 #define OMX_LEVELER_DESCRIPTION "Rides a signal's level up, down or both ways, by how much and how fast you set."
 #define OMX_LEVELER_CLAP_ID "org.openmixer.leveler"
@@ -92,8 +92,10 @@ static const omx_resource_hints_t OMX_LEVELER_RESOURCE_HINTS = {
 };
 
 /* org.openmixer.panel-description/1 (tools/panel-description.mjs): the declaration's panel as the rows
- * include/omx_panel_description.h serves, parameter ids the declaration's. Family utility. */
-#define OMX_LEVELER_PANEL_FINGERPRINT "ad87a3a6ca5e41b697a860f59692e36d32faf47be07dd9aa89691d50e14124fb"
+ * include/omx_panel_description.h serves, parameter ids the declaration's. Family utility.
+ * Declared roles not published:
+ *   speed (speed): the speed role takes dB, dBPerS, not no unit */
+#define OMX_LEVELER_PANEL_FINGERPRINT "6db076b351fb85f643333da108011a1bd52a3a3f5a40aa9d67dea94b9e4c29bb"
 static const struct omx_panel_section_row OMX_LEVELER_PANEL_SECTIONS[] = {
   { "leveler", "fx.leveler.section.leveler", "Leveler" },
 };
@@ -101,6 +103,9 @@ static const struct omx_panel_control_row OMX_LEVELER_PANEL_CONTROLS[] = {
   { 0u, 0u, OMX_CLAP_WIDGET_KNOB, "fx.leveler.amount", "Amount", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
   { 1u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.leveler.direction", "Direction", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
   { 2u, 0u, OMX_CLAP_WIDGET_AUTO, "fx.leveler.speed", "Speed", OMX_CLAP_PANEL_INVALID_ID, 0x0u },
+};
+static const struct omx_panel_role_row OMX_LEVELER_PANEL_ROLES[] = {
+  { "amount", 0u, 0u },
 };
 /* clap.remote-controls/2: the pages of the page rule over the sections, every control's id in its slot; a face blanks the
  * slot of a control its governing values hide (lib/omx_clap_face.c). */
@@ -112,7 +117,7 @@ static const struct omx_panel_rows OMX_LEVELER_PANEL = {
   OMX_LEVELER_PANEL_FINGERPRINT, OMX_CLAP_FAMILY_UTILITY,
   OMX_LEVELER_PANEL_SECTIONS, 1u,
   OMX_LEVELER_PANEL_CONTROLS, 3u,
-  NULL, 0u,
+  OMX_LEVELER_PANEL_ROLES, 1u,
   NULL, 0u,
   NULL, 0u,
 };

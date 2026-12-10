@@ -7,8 +7,8 @@
  *
  *   1. omx-pitch serves family pitch with its shift, fine and mix roles, none of them unpublished;
  *   2. each effect below serves its family (never none), and every role its declaration binds is published;
- *   3. the effects no family fits (balancer, transient, suboct) stay family none and each declaration names the
- *      TODO: the utility family, or the control meaning its family would stand on.
+ *   3. the effects no family fits (balancer, transient, suboct) stay family none and each declaration's $comment names
+ *      the TODO: the utility family, or the control meaning its family would stand on.
  *
  * `make families`, part of `make test`.
  */
@@ -49,7 +49,9 @@ for (const [stem, family] of Object.entries(FAMILY)) {
 // 3. no family fits: still none, and the declaration says what it waits for
 for (const stem of ['omx-balancer', 'omx-transient', 'omx-suboct']) {
   const d = loadDecl(at(stem));
-  check(d.panel.family === 'none' && /TODO/.test(d.panel.$comment ?? '') && /utility|meaning/.test(d.panel.$comment ?? ''), `${stem} stays none and names its TODO`, JSON.stringify(d.panel.$comment));
+  // the TODO is the declaration's own $comment: the schema's panel has no $comment (schema/plugin.decl.schema.json)
+  const todo = /TODO:[^]*$/.exec(d.$comment ?? '')?.[0] ?? '';
+  check(d.panel.family === 'none' && /utility|meaning/.test(todo), `${stem} stays none and names its TODO`, JSON.stringify(todo));
 }
 
 console.log(`families: ${n - bad}/${n} pass`);
