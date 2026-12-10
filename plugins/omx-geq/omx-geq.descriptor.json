@@ -819,6 +819,36 @@
           "at": "omx-dsp@0.34.6"
         }
       }
+    },
+    {
+      "id": 31,
+      "symbol": "mode",
+      "name": "Mode",
+      "kind": "choice",
+      "ids": [
+        "0",
+        "1"
+      ],
+      "labels": [
+        "Standard",
+        "True"
+      ],
+      "values": [
+        0,
+        1
+      ],
+      "default": "0",
+      "group": [
+        "Geq"
+      ],
+      "meaning": "mode",
+      "automatable": true,
+      "source": {
+        "from": {
+          "link": "data/kernels/geq.json#GEQ_MODES",
+          "at": "omx-dsp@0.34.6"
+        }
+      }
     }
   ],
   "ports": [

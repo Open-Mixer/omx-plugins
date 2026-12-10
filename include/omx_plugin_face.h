@@ -32,6 +32,13 @@ struct omx_face_core {
   /** The kernel's reading of meter `i` after a block (the declaration's `meters`, in order); NULL when the
    * kernel reads none. */
   float (*meter)(const void *core, uint32_t i);
+  /** The optional design made off the audio thread (include/omx_face_design.h); design_size 0: none. The faces ask
+   * for one while wants_design() says the values need it, make it on the host's main thread (CLAP) or the worker
+   * (LV2) with design(), which reads the core's rate only, and hand it to adopt() on the audio thread. */
+  size_t design_size;
+  int (*wants_design)(const void *core, const float *values);
+  int (*design)(const void *core, const float *values, void *design);
+  void (*adopt)(void *core, const void *design, int bypass);
 };
 
 /** Where a meter's values come from: the kernel's reading after the block, or the block's peak at the

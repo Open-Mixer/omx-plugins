@@ -6,7 +6,8 @@
  * no widget, so every band was served as a knob although the summary promises one fader per band). Compared by value:
  *
  *   1. the declaration's panel names the fader widget for each of the 31 band parameters, and no other;
- *   2. the panel description omx-panel derives from the declaration gives every band control the fader widget;
+ *   2. the panel description omx-panel derives from the declaration gives every band control the fader widget, and
+ *      its one other control, the design `mode` (FX-14), no fader;
  *   3. the panel rows of the COMMITTED generated header, the description every face serves, are those 31 faders,
  *      in band order, and no knob.
  *
@@ -36,7 +37,9 @@ const declared = d.panel.widgets ?? {};
 check(same(Object.keys(declared), bands) && Object.values(declared).every((w) => w === 'fader'), 'the declaration names the fader for the 31 bands', JSON.stringify(declared));
 
 const described = panelDescription(d).controls.map((c) => [c.symbol, c.widget]);
-check(same(described, bands.map((b) => [b, 'fader'])), 'the panel description draws every band as a fader', JSON.stringify(described));
+const bandRows = described.filter(([s]) => bands.includes(s)), others = described.filter(([s]) => !bands.includes(s));
+check(same(bandRows, bands.map((b) => [b, 'fader'])), 'the panel description draws every band as a fader', JSON.stringify(described));
+check(same(others.map(([s]) => s), ['mode']) && others.every(([, w]) => w !== 'fader'), 'its one other control is the mode, not a fader', JSON.stringify(others));
 
 const header = readFileSync(join(DIR, 'generated', 'omx_geq_params.h'), 'utf8');
 const rows = [...header.matchAll(/OMX_CLAP_WIDGET_(\w+), "fx\.geq\.(band\d+)"/g)].map((m) => [m[2], m[1]]);

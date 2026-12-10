@@ -85,10 +85,17 @@ static const void *host_get_extension(const clap_host_t *h, const char *id) {
   return strcmp(id, CLAP_EXT_PARAMS) == 0 ? &HOST_PARAMS : NULL;
 }
 static void host_noop(const clap_host_t *h) { (void)h; }
+/* The host's main thread, as a conforming host runs it: a plugin's request_callback is answered with on_main_thread
+ * between two blocks (a design the face makes off the audio thread, include/omx_face_design.h, arrives the next). */
+static int callback_asked;
+static void host_request_callback(const clap_host_t *h) { (void)h, callback_asked = 1; }
+static void main_thread(const clap_plugin_t *p) {
+  if (callback_asked) callback_asked = 0, p->on_main_thread(p);
+}
 
 static const clap_host_t HOST = {
     CLAP_VERSION_INIT, NULL, "omx clap-probe", "openmixer", "", "0.1",
-    host_get_extension, host_noop, host_noop, host_noop,
+    host_get_extension, host_noop, host_noop, host_request_callback,
 };
 
 typedef struct {
@@ -254,6 +261,7 @@ static int render(const char *path, const clap_id *ids, const double *vals, uint
       clap_close(&c);
       return fprintf(stderr, "process error\n"), 0;
     }
+    main_thread(c.plugin);
   }
   c.plugin->stop_processing(c.plugin);
   c.plugin->deactivate(c.plugin);
@@ -523,6 +531,7 @@ static int run_open(const Clap *c, const float *il, const float *ir, float *ol, 
     pr.in_events = &in_ev;
     pr.out_events = &out_ev;
     if (c->plugin->process(c->plugin, &pr) == CLAP_PROCESS_ERROR) return 0;
+    main_thread(c->plugin);
   }
   c->plugin->stop_processing(c->plugin);
   c->plugin->deactivate(c->plugin);

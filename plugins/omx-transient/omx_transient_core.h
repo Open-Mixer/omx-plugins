@@ -73,6 +73,6 @@ static inline void omx_transient_core_run_v(void *c, const float *key, const flo
 
 static const struct omx_face_core OMX_TRANSIENT_CORE = {sizeof(OmxTransientCore), omx_transient_core_init_v, omx_transient_core_resolve_v,
                                                    omx_transient_core_latency_v, omx_transient_core_run_v,
-                                                   NULL};
+                                                   NULL, 0, NULL, NULL, NULL};
 
 #endif /* OMX_TRANSIENT_CORE_H */

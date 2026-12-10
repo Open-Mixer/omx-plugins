@@ -45,7 +45,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pluginVersion } from './release-version.mjs';
-import { faceBinding } from './instance-face.mjs';
+import { faceBinding, instanceHeader, parseFace } from './instance-face.mjs';
 import { contractFormat, descriptorFile, descriptorOf, descriptorText, isWhole, panelDescription, portGroupsOf, sameContent, travelUnit, viewOf } from './descriptor.mjs';
 import { declaredDesignation, lv2Designation, lv2UnitNames, lv2UnitRef, ownLv2Units, ownUnitOf, ownUnitRefusals, standardUnitOf, unitSymbol } from './format-tables.mjs';
 import { DISPLAY_KINDS, DISPLAY_SOURCES, FAMILIES, PLACEMENTS, WIDGETS, pagesOf, panelFingerprint } from './omx-panel.mjs';
@@ -656,6 +656,13 @@ export function metersOf(d) {
 /** Whether the plugin reads the host's tempo: its descriptor's needs.tempo. Its LV2 face then has a `control` atom
  * input, the port right after the face's own (enabled, latency), so an appended parameter moves it no more than them. */
 export const tempoOf = (d) => Boolean(d.descriptor?.needs?.tempo);
+/** Whether `d`'s instance face makes a design off the audio thread (omx_<k>_instance_design/apply): its LV2 face then
+ * asks the host's worker for it (work:schedule, work:interface; include/omx_face_design.h). */
+export const designsOf = (d) => {
+  if (d.binding !== 'instance') return false;
+  const h = instanceHeader(omxdspInclude(), d.face ?? d.kernel);
+  return Boolean(h && parseFace(readFileSync(h, 'utf8'), d.face ?? d.kernel).design);
+};
 
 /** The LV2 port list, in index order: the face's own ports at the permanent indices of contract/plugin-face.json (OMX_PLUGIN_FACE_IDS:
  * enabled 0, latency 1), then (a plugin that reads the host's tempo) the `control` atom input, then audio in (and the
@@ -915,7 +922,7 @@ ${tempoOf(d) ? '@prefix atom:  <http://lv2plug.in/ns/ext/atom#> .\n' : ''}@prefi
 @prefix lv2:   <http://lv2plug.in/ns/lv2core#> .
 ${hintPrefix(d, (p) => p !== 'xsd')}${d.params.some((q, i) => faceDesignation(d, i)?.startsWith('param:')) ? '@prefix param: <http://lv2plug.in/ns/ext/parameters#> .\n' : ''}${d.panel ? '@prefix pg:    <http://lv2plug.in/ns/ext/port-groups#> .\n' : ''}${d.params.some((q) => scaleOf(q) === 'log' || q.unused) ? '@prefix pprops: <http://lv2plug.in/ns/ext/port-props#> .\n' : ''}${d.params.some((q) => choicesOf(q)) ? '@prefix rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .\n' : ''}@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
 ${tempoOf(d) ? '@prefix time:  <http://lv2plug.in/ns/ext/time#> .\n' : ''}@prefix units: <http://lv2plug.in/ns/extensions/units#> .
-${tempoOf(d) ? '@prefix urid:  <http://lv2plug.in/ns/ext/urid#> .\n' : ''}${hintPrefix(d, (p) => p === 'xsd')}
+${tempoOf(d) ? '@prefix urid:  <http://lv2plug.in/ns/ext/urid#> .\n' : ''}${designsOf(d) ? '@prefix work:  <http://lv2plug.in/ns/ext/worker#> .\n' : ''}${hintPrefix(d, (p) => p === 'xsd')}
 <${d.url}>
     a doap:Project ;
     doap:name "omx-plugins" ;
@@ -930,7 +937,7 @@ ${tempoOf(d) ? '@prefix urid:  <http://lv2plug.in/ns/ext/urid#> .\n' : ''}${hint
     lv2:microVersion ${d.version.split('.')[2]} ;
     rdfs:comment ${ttlStr(d.description)} ;
     lv2:optionalFeature lv2:hardRTCapable ;
-${tempoOf(d) ? '    lv2:optionalFeature urid:map ;\n' : ''}${hintTriples(d.hintVocabulary, d.hints ?? []).map((l) => `${l}\n`).join('')}    lv2:port
+${tempoOf(d) ? '    lv2:optionalFeature urid:map ;\n' : ''}${designsOf(d) ? '    lv2:optionalFeature work:schedule ;\n    lv2:extensionData work:interface ;\n' : ''}${hintTriples(d.hintVocabulary, d.hints ?? []).map((l) => `${l}\n`).join('')}    lv2:port
 ${lv2Ports(d).map(port).join(' ,\n')} .
 ${portGroupsOf(d).length ? `
 # lv2:displayPriority on a port group is the term Zynthian reads to order a plugin's groups (zynthian_lv2.py), and the
@@ -1367,7 +1374,7 @@ const heldValue = (type, p) => `(${type})${p.held}`;
 
 /** The files of a `binding: instance` plugin beyond generated/: path relative to the plugin dir -> text. */
 export function generateInstance(d) {
-  const { face, binding, renames } = bindingOf(d);
+  const { face, binding, renames, design } = bindingOf(d);
   if (face.keyed && !d.sidechain) throw new Error(`plugins/${d.stem}: omx_${d.kernel}_instance_run takes a key; the declaration names its port in "sidechain"`);
   if (!face.keyed && !face.keyable && d.sidechain) throw new Error(`plugins/${d.stem}: declares a "sidechain", and omx_${d.kernel}_instance_run takes no key (nor has it a run_keyed)`);
   // keyed: the plugin's key port reaches the face, through run (the key first) or run_keyed (the
@@ -1381,6 +1388,10 @@ export function generateInstance(d) {
   // a per-band array: a compound literal of its parameters, in declaration order
   const value = (b) => (b.extent ? `(const ${b.elem}[${b.extent}]){${b.params.map((p) => one(b.elem, p)).join(', ')}}` : b.param.held ? heldValue(b.type, b.param) : one(b.type, b.param));
   const lat = (self) => (face.latency.fn ? `${face.latency.fn}(${self})` : face.latency.macro);
+  // the off-audio-thread design (include/omx_face_design.h): asked while a design-only control is away from its default
+  if (design?.only.some((b) => b.extent)) throw new Error(`plugins/${d.stem}: omx_${d.kernel}_instance_design takes a per-band '${design.only.find((b) => b.extent).arg}' resolve does not: a design-only control is one scalar`);
+  if (design && !design.only.length) throw new Error(`plugins/${d.stem}: omx_${d.kernel}_instance_design takes no control resolve does not, so nothing ever asks for it`);
+  const away = (b) => (b.type === 'int' ? `${one('int', b.param)} != ${Math.round(b.param.def)}` : `${one('float', b.param)} != ${cfloat(b.param.def)}`);
   const view = {
     ...templateView(d),
     faceType: face.type, srType: face.srType,
@@ -1397,6 +1408,10 @@ export function generateInstance(d) {
     chain: false, tempo: tempoOf(d),
     latencyChecks: latencyRows(d), measuresLatency: Boolean(d.latencyChecks),
     ...meterView(d, face),
+    design: Boolean(design), designType: face.design?.type ?? '',
+    designBinding: (design?.binding ?? []).map((b) => ({ arg: b.arg, value: value(b) })),
+    designOnly: (design?.only ?? []).map((b) => ({ arg: b.arg, symbol: b.param.symbol, def: b.param.def })),
+    designWants: (design?.only ?? []).map(away).join(' || '),
     familyCore: Boolean(d.variantOf),
   };
   return {

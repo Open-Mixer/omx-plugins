@@ -16,6 +16,10 @@
  * time:Position object's time:beatsPerMinute becomes the tempo, held until the next one (a host sends a
  * position when it changes). With no urid:map, no port connected or no tempo received yet the tempo is
  * none (0), and the kernel keeps its time control.
+ *
+ * A core with a design made off the audio thread (include/omx_face_design.h: the graphic EQ's true mode) asks for
+ * it through the host's worker (work:schedule, an optional feature): work() designs, run() adopts. With no worker
+ * the request is never answered and the core keeps its resolve() answer.
  */
 #include <stdalign.h>
 #include <stdbool.h>
@@ -30,6 +34,8 @@
 #include <lv2/atom/util.h>
 #include <lv2/time/time.h>
 #include <lv2/urid/urid.h>
+#include <lv2/worker/worker.h>
+#include "omx_face_design.h"
 #include "omx_meter_ring.h"
 #include <omxdsp/omx_denormal.h>
 
@@ -59,6 +65,8 @@ typedef struct {
   int bypass; /* the bypass the core last resolved */
   int dirty;  /* resolve before the next block: a value or the bypass moved, or the core is fresh */
   double tempo; /* the tempo the core last resolved with; 0: none */
+  const LV2_Worker_Schedule *schedule; /* the host's worker; NULL: none, a design is never made */
+  struct omx_face_design design;       /* a core with a design: made in work() */
 } Face;
 
 LV2_Handle omx_lv2_face_instantiate(const LV2_Descriptor *d, double rate, const char *bundle,
@@ -70,7 +78,11 @@ LV2_Handle omx_lv2_face_instantiate(const LV2_Descriptor *d, double rate, const 
   const size_t at_values = sizeof(Face) + n * sizeof(const float *);
   const size_t at_meters = (at_values + n * sizeof(float) + alignof(float *) - 1u) / alignof(float *) * alignof(float *);
   const size_t at_core = (at_meters + f->meter_values * sizeof(float *) + alignof(max_align_t) - 1u) / alignof(max_align_t) * alignof(max_align_t);
-  char *mem = (char *)calloc(1, at_core + f->core->size);
+  /* a core with a design: the answer, then the asked and requested values (each param_count long) */
+  const size_t at_design = (at_core + f->core->size + alignof(max_align_t) - 1u) / alignof(max_align_t) * alignof(max_align_t);
+  const size_t at_asked = (at_design + f->core->design_size + alignof(float) - 1u) / alignof(float) * alignof(float);
+  const size_t end = f->core->design_size ? at_asked + 2u * n * sizeof(float) : at_core + f->core->size;
+  char *mem = (char *)calloc(1, end);
   if (!mem) return NULL;
   Face *s = (Face *)mem;
   s->face = f;
@@ -79,6 +91,14 @@ LV2_Handle omx_lv2_face_instantiate(const LV2_Descriptor *d, double rate, const 
   s->meter = (float **)(mem + at_meters);
   s->core = mem + at_core;
   s->rate = (uint32_t)rate;
+  if (f->core->design_size) {
+    s->design.design = mem + at_design;
+    s->design.asked = (float *)(mem + at_asked);
+    s->design.values = s->design.asked + n;
+    s->design.count = (uint32_t)n;
+    for (const LV2_Feature *const *x = features; x && *x; ++x)
+      if (strcmp((*x)->URI, LV2_WORKER__schedule) == 0 && (*x)->data) s->schedule = (const LV2_Worker_Schedule *)(*x)->data;
+  }
   if (f->tempo)
     for (const LV2_Feature *const *x = features; x && *x; ++x)
       if (strcmp((*x)->URI, LV2_URID__map) == 0 && (*x)->data) {
@@ -114,6 +134,7 @@ void omx_lv2_face_connect_port(LV2_Handle h, uint32_t port, void *data) {
 void omx_lv2_face_activate(LV2_Handle h) {
   Face *s = (Face *)h;
   (void)s->face->core->init(s->core, s->rate); /* the rate instantiate took */
+  omx_face_design_clear(&s->design); /* a fresh core holds no design: its first block asks */
   s->dirty = 1;
 }
 
@@ -164,6 +185,11 @@ void omx_lv2_face_run(LV2_Handle h, uint32_t frames) {
     s->face->tempo(s->core, bpm);
   }
   if (dirty) c->resolve(s->core, s->values, bypass), s->bypass = bypass, s->dirty = 0;
+  /* a core with a design: adopt a finished one, ask the worker for the next */
+  if (omx_face_design_audio(&s->design, c, s->core, s->values, bypass) && s->schedule) {
+    const uint32_t token = 0;
+    (void)s->schedule->schedule_work(s->schedule->handle, sizeof token, &token);
+  }
   if (s->latency) *s->latency = (float)c->latency(s->core);
   const struct omx_face *f = s->face;
   double mv[OMX_METER_RING_MAX];
@@ -195,7 +221,25 @@ static bool panel_get(void *h, uint32_t table, uint32_t index, void *out) {
 
 static const omx_lv2_panel_description_t PANEL = {panel_fingerprint, panel_family, panel_count, panel_get};
 
+/* work:interface: the design run() asked for, on the host's worker thread (include/omx_face_design.h). run() reads
+ * the answer from the request's state, so there is no response to send. */
+static LV2_Worker_Status work(LV2_Handle h, LV2_Worker_Respond_Function respond, LV2_Worker_Respond_Handle rh,
+                              uint32_t size, const void *data) {
+  (void)respond, (void)rh, (void)size, (void)data;
+  Face *s = (Face *)h;
+  (void)omx_face_design_work(&s->design, s->face->core, s->core);
+  return LV2_WORKER_SUCCESS;
+}
+
+static LV2_Worker_Status work_response(LV2_Handle h, uint32_t size, const void *body) {
+  (void)h, (void)size, (void)body;
+  return LV2_WORKER_SUCCESS;
+}
+
+static const LV2_Worker_Interface WORKER = {work, work_response, NULL};
+
 const void *omx_lv2_face_extension_data(const char *uri) {
   if (strcmp(uri, OMX_PANEL_DESCRIPTION_ID) == 0) return &PANEL;
+  if (strcmp(uri, LV2_WORKER__interface) == 0) return &WORKER;
   return NULL;
 }

@@ -73,6 +73,6 @@ static inline void omx_loudlevel_core_run_v(void *c, const float *key, const flo
 
 static const struct omx_face_core OMX_LOUDLEVEL_CORE = {sizeof(OmxLoudlevelCore), omx_loudlevel_core_init_v, omx_loudlevel_core_resolve_v,
                                                    omx_loudlevel_core_latency_v, omx_loudlevel_core_run_v,
-                                                   NULL};
+                                                   NULL, 0, NULL, NULL, NULL};
 
 #endif /* OMX_LOUDLEVEL_CORE_H */

@@ -370,6 +370,7 @@ Plus the host's bypass.
 | 12.5 kHz | -15 to 15 dB | 0 dB |
 | 16 kHz | -15 to 15 dB | 0 dB |
 | 20 kHz | -15 to 15 dB | 0 dB |
+| Mode | Standard / True | Standard |
 
 Plus the host's bypass.
 

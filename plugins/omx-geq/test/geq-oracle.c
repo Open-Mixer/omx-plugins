@@ -21,6 +21,13 @@
  * asks for, as the CLAP latency extension says. The plan runs again IN PLACE (each output the buffer of
  * its input), bit for bit the first run; and, through CLAP, with each block split in two, its second half
  * carrying no event, bit for bit the kernel resolving the same values again before that half.
+ *
+ * DESIGN: the face makes a design OFF the audio thread while `mode` leaves its default
+ * (include/omx_face_design.h). This test is the host that answers every ask between two calls (CLAP:
+ * on_main_thread after the process() that asked; LV2: a worker that runs work() as it is scheduled), so the
+ * design the values ask for in one call is in force from the next. The reference does the same with
+ * omx-dsp's omx_geq_instance_design() and _apply() called directly: every mode is compared, sample for
+ * sample, against the kernel's own design.
  */
 #include <dlfcn.h>
 #include <math.h>
@@ -32,6 +39,7 @@
 
 #include <clap/clap.h>
 #include <lilv/lilv.h>
+#include <lv2/worker/worker.h>
 
 #include "omx_geq_params.h"
 
@@ -59,27 +67,33 @@ typedef struct {
 } Block;
 
 static const Block PLAN[] = {
-    { 64, 0.0f, 0, {0.0f, 15.0f, 7.5f, 0.0f, -12.0f, -4.5f, 0.0f, 15.0f, 7.5f, 0.0f, -12.0f, -4.5f, 0.0f, 15.0f, 7.5f, 0.0f, -12.0f, -4.5f, 0.0f, 15.0f, 7.5f, 0.0f, -12.0f, -4.5f, 0.0f, 15.0f, 7.5f, 0.0f, -12.0f, -4.5f, 0.0f}, 0 },
-    { 1, 0.0f, 0, {-7.5f, -15.0f, 0.0f, 12.0f, 3.0f, 0.0f, -7.5f, -15.0f, 0.0f, 12.0f, 3.0f, 0.0f, -7.5f, -15.0f, 0.0f, 12.0f, 3.0f, 0.0f, -7.5f, -15.0f, 0.0f, 12.0f, 3.0f, 0.0f, -7.5f, -15.0f, 0.0f, 12.0f, 3.0f, 0.0f, -7.5f}, 0 },
-    { 333, 0.0f, 0, {15.0f, 7.5f, 0.0f, -12.0f, -4.5f, 0.0f, 15.0f, 7.5f, 0.0f, -12.0f, -4.5f, 0.0f, 15.0f, 7.5f, 0.0f, -12.0f, -4.5f, 0.0f, 15.0f, 7.5f, 0.0f, -12.0f, -4.5f, 0.0f, 15.0f, 7.5f, 0.0f, -12.0f, -4.5f, 0.0f, 15.0f}, 0 },
-    { 512, 0.0f, 0, {-15.0f, 0.0f, 12.0f, 3.0f, 0.0f, -7.5f, -15.0f, 0.0f, 12.0f, 3.0f, 0.0f, -7.5f, -15.0f, 0.0f, 12.0f, 3.0f, 0.0f, -7.5f, -15.0f, 0.0f, 12.0f, 3.0f, 0.0f, -7.5f, -15.0f, 0.0f, 12.0f, 3.0f, 0.0f, -7.5f, -15.0f}, 0 },
-    { 17, 0.0f, 0, {7.5f, 0.0f, -12.0f, -4.5f, 0.0f, 15.0f, 7.5f, 0.0f, -12.0f, -4.5f, 0.0f, 15.0f, 7.5f, 0.0f, -12.0f, -4.5f, 0.0f, 15.0f, 7.5f, 0.0f, -12.0f, -4.5f, 0.0f, 15.0f, 7.5f, 0.0f, -12.0f, -4.5f, 0.0f, 15.0f, 7.5f}, 1 },
-    { 480, 0.0f, 0, {0.0f, 12.0f, 3.0f, 0.0f, -7.5f, -15.0f, 0.0f, 12.0f, 3.0f, 0.0f, -7.5f, -15.0f, 0.0f, 12.0f, 3.0f, 0.0f, -7.5f, -15.0f, 0.0f, 12.0f, 3.0f, 0.0f, -7.5f, -15.0f, 0.0f, 12.0f, 3.0f, 0.0f, -7.5f, -15.0f, 0.0f}, 1 },
-    { 129, 0.0f, 0, {0.0f, -12.0f, -4.5f, 0.0f, 15.0f, 7.5f, 0.0f, -12.0f, -4.5f, 0.0f, 15.0f, 7.5f, 0.0f, -12.0f, -4.5f, 0.0f, 15.0f, 7.5f, 0.0f, -12.0f, -4.5f, 0.0f, 15.0f, 7.5f, 0.0f, -12.0f, -4.5f, 0.0f, 15.0f, 7.5f, 0.0f}, 0 },
-    { 1024, 0.0f, 0, {12.0f, 3.0f, 0.0f, -7.5f, -15.0f, 0.0f, 12.0f, 3.0f, 0.0f, -7.5f, -15.0f, 0.0f, 12.0f, 3.0f, 0.0f, -7.5f, -15.0f, 0.0f, 12.0f, 3.0f, 0.0f, -7.5f, -15.0f, 0.0f, 12.0f, 3.0f, 0.0f, -7.5f, -15.0f, 0.0f, 12.0f}, 0 },
-    { 7, 0.0f, 0, {-12.0f, -4.5f, 0.0f, 15.0f, 7.5f, 0.0f, -12.0f, -4.5f, 0.0f, 15.0f, 7.5f, 0.0f, -12.0f, -4.5f, 0.0f, 15.0f, 7.5f, 0.0f, -12.0f, -4.5f, 0.0f, 15.0f, 7.5f, 0.0f, -12.0f, -4.5f, 0.0f, 15.0f, 7.5f, 0.0f, -12.0f}, 0 },
-    { 2500, 0.0f, 0, {3.0f, 0.0f, -7.5f, -15.0f, 0.0f, 12.0f, 3.0f, 0.0f, -7.5f, -15.0f, 0.0f, 12.0f, 3.0f, 0.0f, -7.5f, -15.0f, 0.0f, 12.0f, 3.0f, 0.0f, -7.5f, -15.0f, 0.0f, 12.0f, 3.0f, 0.0f, -7.5f, -15.0f, 0.0f, 12.0f, 3.0f}, 0 },
-    { 600, 0.0f, 0, {-4.5f, 0.0f, 15.0f, 7.5f, 0.0f, -12.0f, -4.5f, 0.0f, 15.0f, 7.5f, 0.0f, -12.0f, -4.5f, 0.0f, 15.0f, 7.5f, 0.0f, -12.0f, -4.5f, 0.0f, 15.0f, 7.5f, 0.0f, -12.0f, -4.5f, 0.0f, 15.0f, 7.5f, 0.0f, -12.0f, -4.5f}, 0 },
-    { 3000, 0.0f, 0, {0.0f, -7.5f, -15.0f, 0.0f, 12.0f, 3.0f, 0.0f, -7.5f, -15.0f, 0.0f, 12.0f, 3.0f, 0.0f, -7.5f, -15.0f, 0.0f, 12.0f, 3.0f, 0.0f, -7.5f, -15.0f, 0.0f, 12.0f, 3.0f, 0.0f, -7.5f, -15.0f, 0.0f, 12.0f, 3.0f, 0.0f}, 0 },
-    { 0, 10.0f, 1, {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f}, 0 },
-    { 0, 100.0f, 2, {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f}, 0 },
+    { 64, 0.0f, 0, {0.0f, 15.0f, 7.5f, 0.0f, -12.0f, -4.5f, 0.0f, 15.0f, 7.5f, 0.0f, -12.0f, -4.5f, 0.0f, 15.0f, 7.5f, 0.0f, -12.0f, -4.5f, 0.0f, 15.0f, 7.5f, 0.0f, -12.0f, -4.5f, 0.0f, 15.0f, 7.5f, 0.0f, -12.0f, -4.5f, 0.0f, 1.0f}, 0 },
+    { 1, 0.0f, 0, {-7.5f, -15.0f, 0.0f, 12.0f, 3.0f, 0.0f, -7.5f, -15.0f, 0.0f, 12.0f, 3.0f, 0.0f, -7.5f, -15.0f, 0.0f, 12.0f, 3.0f, 0.0f, -7.5f, -15.0f, 0.0f, 12.0f, 3.0f, 0.0f, -7.5f, -15.0f, 0.0f, 12.0f, 3.0f, 0.0f, -7.5f, 0.0f}, 0 },
+    { 333, 0.0f, 0, {15.0f, 7.5f, 0.0f, -12.0f, -4.5f, 0.0f, 15.0f, 7.5f, 0.0f, -12.0f, -4.5f, 0.0f, 15.0f, 7.5f, 0.0f, -12.0f, -4.5f, 0.0f, 15.0f, 7.5f, 0.0f, -12.0f, -4.5f, 0.0f, 15.0f, 7.5f, 0.0f, -12.0f, -4.5f, 0.0f, 15.0f, 1.0f}, 0 },
+    { 512, 0.0f, 0, {-15.0f, 0.0f, 12.0f, 3.0f, 0.0f, -7.5f, -15.0f, 0.0f, 12.0f, 3.0f, 0.0f, -7.5f, -15.0f, 0.0f, 12.0f, 3.0f, 0.0f, -7.5f, -15.0f, 0.0f, 12.0f, 3.0f, 0.0f, -7.5f, -15.0f, 0.0f, 12.0f, 3.0f, 0.0f, -7.5f, -15.0f, 0.0f}, 0 },
+    { 17, 0.0f, 0, {7.5f, 0.0f, -12.0f, -4.5f, 0.0f, 15.0f, 7.5f, 0.0f, -12.0f, -4.5f, 0.0f, 15.0f, 7.5f, 0.0f, -12.0f, -4.5f, 0.0f, 15.0f, 7.5f, 0.0f, -12.0f, -4.5f, 0.0f, 15.0f, 7.5f, 0.0f, -12.0f, -4.5f, 0.0f, 15.0f, 7.5f, 1.0f}, 1 },
+    { 480, 0.0f, 0, {0.0f, 12.0f, 3.0f, 0.0f, -7.5f, -15.0f, 0.0f, 12.0f, 3.0f, 0.0f, -7.5f, -15.0f, 0.0f, 12.0f, 3.0f, 0.0f, -7.5f, -15.0f, 0.0f, 12.0f, 3.0f, 0.0f, -7.5f, -15.0f, 0.0f, 12.0f, 3.0f, 0.0f, -7.5f, -15.0f, 0.0f, 1.0f}, 1 },
+    { 129, 0.0f, 0, {0.0f, -12.0f, -4.5f, 0.0f, 15.0f, 7.5f, 0.0f, -12.0f, -4.5f, 0.0f, 15.0f, 7.5f, 0.0f, -12.0f, -4.5f, 0.0f, 15.0f, 7.5f, 0.0f, -12.0f, -4.5f, 0.0f, 15.0f, 7.5f, 0.0f, -12.0f, -4.5f, 0.0f, 15.0f, 7.5f, 0.0f, 0.0f}, 0 },
+    { 1024, 0.0f, 0, {12.0f, 3.0f, 0.0f, -7.5f, -15.0f, 0.0f, 12.0f, 3.0f, 0.0f, -7.5f, -15.0f, 0.0f, 12.0f, 3.0f, 0.0f, -7.5f, -15.0f, 0.0f, 12.0f, 3.0f, 0.0f, -7.5f, -15.0f, 0.0f, 12.0f, 3.0f, 0.0f, -7.5f, -15.0f, 0.0f, 12.0f, 1.0f}, 0 },
+    { 7, 0.0f, 0, {-12.0f, -4.5f, 0.0f, 15.0f, 7.5f, 0.0f, -12.0f, -4.5f, 0.0f, 15.0f, 7.5f, 0.0f, -12.0f, -4.5f, 0.0f, 15.0f, 7.5f, 0.0f, -12.0f, -4.5f, 0.0f, 15.0f, 7.5f, 0.0f, -12.0f, -4.5f, 0.0f, 15.0f, 7.5f, 0.0f, -12.0f, 0.0f}, 0 },
+    { 2500, 0.0f, 0, {3.0f, 0.0f, -7.5f, -15.0f, 0.0f, 12.0f, 3.0f, 0.0f, -7.5f, -15.0f, 0.0f, 12.0f, 3.0f, 0.0f, -7.5f, -15.0f, 0.0f, 12.0f, 3.0f, 0.0f, -7.5f, -15.0f, 0.0f, 12.0f, 3.0f, 0.0f, -7.5f, -15.0f, 0.0f, 12.0f, 3.0f, 0.0f}, 0 },
+    { 600, 0.0f, 0, {-4.5f, 0.0f, 15.0f, 7.5f, 0.0f, -12.0f, -4.5f, 0.0f, 15.0f, 7.5f, 0.0f, -12.0f, -4.5f, 0.0f, 15.0f, 7.5f, 0.0f, -12.0f, -4.5f, 0.0f, 15.0f, 7.5f, 0.0f, -12.0f, -4.5f, 0.0f, 15.0f, 7.5f, 0.0f, -12.0f, -4.5f, 0.0f}, 0 },
+    { 3000, 0.0f, 0, {0.0f, -7.5f, -15.0f, 0.0f, 12.0f, 3.0f, 0.0f, -7.5f, -15.0f, 0.0f, 12.0f, 3.0f, 0.0f, -7.5f, -15.0f, 0.0f, 12.0f, 3.0f, 0.0f, -7.5f, -15.0f, 0.0f, 12.0f, 3.0f, 0.0f, -7.5f, -15.0f, 0.0f, 12.0f, 3.0f, 0.0f, 0.0f}, 0 },
+    { 0, 10.0f, 1, {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f}, 0 },
+    { 0, 100.0f, 2, {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f}, 0 },
+    { 0, 10.0f, 1, {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f}, 0 },
+    { 0, 100.0f, 2, {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f}, 0 },
+    { 0, 100.0f, 2, {7.5f, 7.5f, 7.5f, 7.5f, 7.5f, 7.5f, 7.5f, 7.5f, 7.5f, 7.5f, 7.5f, 7.5f, 7.5f, 7.5f, 7.5f, 7.5f, 7.5f, 7.5f, 7.5f, 7.5f, 7.5f, 7.5f, 7.5f, 7.5f, 7.5f, 7.5f, 7.5f, 7.5f, 7.5f, 7.5f, 7.5f, 0.0f}, 0 },
+    { 0, 10.0f, 1, {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f}, 0 },
+    { 0, 100.0f, 2, {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f}, 0 },
+    { 0, 100.0f, 2, {7.5f, 7.5f, 7.5f, 7.5f, 7.5f, 7.5f, 7.5f, 7.5f, 7.5f, 7.5f, 7.5f, 7.5f, 7.5f, 7.5f, 7.5f, 7.5f, 7.5f, 7.5f, 7.5f, 7.5f, 7.5f, 7.5f, 7.5f, 7.5f, 7.5f, 7.5f, 7.5f, 7.5f, 7.5f, 7.5f, 7.5f, 1.0f}, 0 },
 };
 #define NBLOCKS (sizeof PLAN / sizeof PLAN[0])
 
 /* One step of each parameter: what the sabotage arm moves it by. */
-static const float STEP[NP] = { 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0.3f };
+static const float STEP[NP] = { 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 0.3f, 1.0f };
 /* The parameters declared but unused (the declaration's `unused`): read by nothing, so one step off must change nothing. */
-static const bool UNUSED[NP] = { false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false };
+static const bool UNUSED[NP] = { false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false };
 
 static int failures;
 
@@ -152,6 +166,9 @@ static void key_make(float *k, uint32_t n, double sr) {
  * reference) or sent before the first half only (the face, whose second half is a block with no event). */
 static bool quiet;
 static uint32_t quiet_blocks;
+/* Set for the deaf arm: the host never answers an ask (CLAP: no on_main_thread; LV2: a worker that never runs
+ * work()), so no design is ever made and the face keeps resolve()'s answer. */
+static bool deaf;
 
 /* The frames of the next part of a block of `whole` frames with `left` to run: all of it, or in the quiet
  * arm its first half, then the rest. */
@@ -170,6 +187,12 @@ static void reference(double sr, int off, const float *key, const float *il, con
                       uint32_t *latency) {
   static OmxGeqInstance inst;
   (void)omx_geq_instance_init(&inst, (double)sr);
+  /* the face's design, as a host that answers every ask between two calls has it: asked in one part, in force from
+   * the next, held while the values still want one (include/omx_face_design.h) */
+  static OmxGeqDesign design;
+  static const OmxGeqDesign none;
+  static float asked[NP];
+  int designed_off = 0, ready = 0, design_ok = 0, asked_valid = 0;
   uint32_t at = 0;
   for (size_t b = 0; b < NBLOCKS; b++) {
     const Block *k = &PLAN[b];
@@ -179,7 +202,22 @@ static void reference(double sr, int off, const float *key, const float *il, con
     for (uint32_t r = 0; r < STRETCH; r++)
       for (uint32_t left = whole, frames; left; left -= frames) {
       frames = part_of(whole, left);
-      omx_geq_instance_resolve(&inst, k->bypass, (const float[OMX_GEQ_BANDS]){values[OMX_GEQ_PARAM_BAND01], values[OMX_GEQ_PARAM_BAND02], values[OMX_GEQ_PARAM_BAND03], values[OMX_GEQ_PARAM_BAND04], values[OMX_GEQ_PARAM_BAND05], values[OMX_GEQ_PARAM_BAND06], values[OMX_GEQ_PARAM_BAND07], values[OMX_GEQ_PARAM_BAND08], values[OMX_GEQ_PARAM_BAND09], values[OMX_GEQ_PARAM_BAND10], values[OMX_GEQ_PARAM_BAND11], values[OMX_GEQ_PARAM_BAND12], values[OMX_GEQ_PARAM_BAND13], values[OMX_GEQ_PARAM_BAND14], values[OMX_GEQ_PARAM_BAND15], values[OMX_GEQ_PARAM_BAND16], values[OMX_GEQ_PARAM_BAND17], values[OMX_GEQ_PARAM_BAND18], values[OMX_GEQ_PARAM_BAND19], values[OMX_GEQ_PARAM_BAND20], values[OMX_GEQ_PARAM_BAND21], values[OMX_GEQ_PARAM_BAND22], values[OMX_GEQ_PARAM_BAND23], values[OMX_GEQ_PARAM_BAND24], values[OMX_GEQ_PARAM_BAND25], values[OMX_GEQ_PARAM_BAND26], values[OMX_GEQ_PARAM_BAND27], values[OMX_GEQ_PARAM_BAND28], values[OMX_GEQ_PARAM_BAND29], values[OMX_GEQ_PARAM_BAND30], values[OMX_GEQ_PARAM_BAND31]});
+      const int wants = (int)lrintf(values[OMX_GEQ_PARAM_MODE]) != 0;
+      if (designed_off && wants) {
+        omx_geq_instance_apply(&inst, k->bypass, &none);
+      } else {
+        designed_off = 0;
+        omx_geq_instance_resolve(&inst, k->bypass, (const float[OMX_GEQ_BANDS]){values[OMX_GEQ_PARAM_BAND01], values[OMX_GEQ_PARAM_BAND02], values[OMX_GEQ_PARAM_BAND03], values[OMX_GEQ_PARAM_BAND04], values[OMX_GEQ_PARAM_BAND05], values[OMX_GEQ_PARAM_BAND06], values[OMX_GEQ_PARAM_BAND07], values[OMX_GEQ_PARAM_BAND08], values[OMX_GEQ_PARAM_BAND09], values[OMX_GEQ_PARAM_BAND10], values[OMX_GEQ_PARAM_BAND11], values[OMX_GEQ_PARAM_BAND12], values[OMX_GEQ_PARAM_BAND13], values[OMX_GEQ_PARAM_BAND14], values[OMX_GEQ_PARAM_BAND15], values[OMX_GEQ_PARAM_BAND16], values[OMX_GEQ_PARAM_BAND17], values[OMX_GEQ_PARAM_BAND18], values[OMX_GEQ_PARAM_BAND19], values[OMX_GEQ_PARAM_BAND20], values[OMX_GEQ_PARAM_BAND21], values[OMX_GEQ_PARAM_BAND22], values[OMX_GEQ_PARAM_BAND23], values[OMX_GEQ_PARAM_BAND24], values[OMX_GEQ_PARAM_BAND25], values[OMX_GEQ_PARAM_BAND26], values[OMX_GEQ_PARAM_BAND27], values[OMX_GEQ_PARAM_BAND28], values[OMX_GEQ_PARAM_BAND29], values[OMX_GEQ_PARAM_BAND30], values[OMX_GEQ_PARAM_BAND31]});
+      }
+      if (ready && wants && design_ok) omx_geq_instance_apply(&inst, k->bypass, &design), designed_off = 1;
+      ready = 0;
+      if (!wants) {
+        asked_valid = 0;
+      } else if (!deaf && (!asked_valid || memcmp(asked, values, sizeof asked) != 0)) {
+        memcpy(asked, values, sizeof asked), asked_valid = 1;
+        design_ok = omx_geq_instance_design(&inst, (int)lrintf(values[OMX_GEQ_PARAM_MODE]), (const float[OMX_GEQ_BANDS]){values[OMX_GEQ_PARAM_BAND01], values[OMX_GEQ_PARAM_BAND02], values[OMX_GEQ_PARAM_BAND03], values[OMX_GEQ_PARAM_BAND04], values[OMX_GEQ_PARAM_BAND05], values[OMX_GEQ_PARAM_BAND06], values[OMX_GEQ_PARAM_BAND07], values[OMX_GEQ_PARAM_BAND08], values[OMX_GEQ_PARAM_BAND09], values[OMX_GEQ_PARAM_BAND10], values[OMX_GEQ_PARAM_BAND11], values[OMX_GEQ_PARAM_BAND12], values[OMX_GEQ_PARAM_BAND13], values[OMX_GEQ_PARAM_BAND14], values[OMX_GEQ_PARAM_BAND15], values[OMX_GEQ_PARAM_BAND16], values[OMX_GEQ_PARAM_BAND17], values[OMX_GEQ_PARAM_BAND18], values[OMX_GEQ_PARAM_BAND19], values[OMX_GEQ_PARAM_BAND20], values[OMX_GEQ_PARAM_BAND21], values[OMX_GEQ_PARAM_BAND22], values[OMX_GEQ_PARAM_BAND23], values[OMX_GEQ_PARAM_BAND24], values[OMX_GEQ_PARAM_BAND25], values[OMX_GEQ_PARAM_BAND26], values[OMX_GEQ_PARAM_BAND27], values[OMX_GEQ_PARAM_BAND28], values[OMX_GEQ_PARAM_BAND29], values[OMX_GEQ_PARAM_BAND30], values[OMX_GEQ_PARAM_BAND31]}, &design);
+        ready = 1;
+      }
 #if KEYED
       omx_geq_instance_run(&inst, key ? key + at : NULL, il + at, ir + at, ol + at, orr + at, frames);
 #else
@@ -261,6 +299,17 @@ static void run_checks(const char *face, Driver *d, double sr, bool keyed, bool 
     check(ran && q && quiet_blocks > 0 && same(xl, wl, n) && same(xr, wr, n), face, sr, what);
     reference(sr, -1, key, il, ir, wl, wr, NULL); /* the arms below read the whole-block reference */
   }
+  /* deaf: a host that never answers the face's ask hears resolve()'s answer, never a design (one made on the
+   * audio thread would be heard here); and the design is heard where the host answers (the output above differs) */
+  deaf = true;
+  bool dr = d->run(d->face, PLAN, NBLOCKS, sr, key, il, ir, xl, xr, NULL);
+  reference(sr, -1, key, il, ir, wl, wr, NULL);
+  deaf = false;
+  snprintf(what, sizeof what, "a host that never answers hears no design, the reference's resolve, bit for bit%s", pass);
+  check(ran && dr && same(xl, wl, n) && same(xr, wr, n), face, sr, what);
+  snprintf(what, sizeof what, "a host that answers hears the design: its output is not the deaf host's%s", pass);
+  check(ran && dr && (!same(xl, ol, n) || !same(xr, orr, n)), face, sr, what);
+  reference(sr, -1, key, il, ir, wl, wr, NULL); /* the arms below read the answering reference */
   if (KEYED && keyed) {
     /* the key must reach the detector: the same plan with no key routed differs */
     reference(sr, -1, NULL, il, ir, xl, xr, NULL);
@@ -305,8 +354,14 @@ static void h_restart(const clap_host_t *h) {
   (void)h;
   restart_asked = true;
 }
+/* An ask for the host's main thread (the face's design): answered after the process() that made it. */
+static bool callback_asked;
+static void h_callback(const clap_host_t *h) {
+  (void)h;
+  callback_asked = true;
+}
 static const clap_host_t HOST = {CLAP_VERSION_INIT, NULL, "geq-oracle", "openmixer", "", "0.1", h_ext, h_restart,
-                                 h_noop, h_noop};
+                                 h_noop, h_callback};
 
 typedef struct {
   clap_event_param_value_t ev[NP + 1];
@@ -378,6 +433,8 @@ static bool clap_run(void *face, const Block *plan, size_t nblocks, double sr, c
                          .audio_inputs_count = key ? 2u : 1u, .audio_outputs_count = 1, .in_events = &in,
                          .out_events = &out};
     ok = p->process(p, &pr) != CLAP_PROCESS_ERROR;
+    if (callback_asked && !deaf) p->on_main_thread(p);
+    callback_asked = false;
     at += frames;
     }
   }
@@ -423,11 +480,31 @@ static int32_t port_of(const Lv2Face *l, const char *symbol) {
   return port ? (int32_t)lilv_port_get_index(l->plugin, port) : -1;
 }
 
+/* The host's worker, run as it is scheduled: work() answers the face's ask inside the run() that made it, so the
+ * design is in force from the next run, as the CLAP host has it. */
+static LilvInstance *worker_inst;
+static LV2_Worker_Status w_respond(LV2_Worker_Respond_Handle h, uint32_t size, const void *data) {
+  (void)h, (void)size, (void)data;
+  return LV2_WORKER_SUCCESS;
+}
+static LV2_Worker_Status w_schedule(LV2_Worker_Schedule_Handle h, uint32_t size, const void *data) {
+  (void)h;
+  if (deaf) return LV2_WORKER_SUCCESS; /* scheduled, never run */
+  const LV2_Worker_Interface *w =
+      (const LV2_Worker_Interface *)lilv_instance_get_extension_data(worker_inst, LV2_WORKER__interface);
+  if (!w) return LV2_WORKER_ERR_UNKNOWN;
+  return w->work(lilv_instance_get_handle(worker_inst), w_respond, NULL, size, data);
+}
+static LV2_Worker_Schedule worker_schedule = {NULL, w_schedule};
+static const LV2_Feature worker_feature = {LV2_WORKER__schedule, &worker_schedule};
+static const LV2_Feature *const WORKER_FEATURES[] = {&worker_feature, NULL};
+
 static bool lv2_run(void *face, const Block *plan, size_t nblocks, double sr, const float *key, const float *il,
                     const float *ir, float *ol, float *orr, uint32_t *latency) {
   Lv2Face *l = (Lv2Face *)face;
-  LilvInstance *inst = lilv_plugin_instantiate(l->plugin, sr, NULL);
+  LilvInstance *inst = lilv_plugin_instantiate(l->plugin, sr, WORKER_FEATURES);
   if (!inst) return false;
+  worker_inst = inst;
   const char *audio[] = {"in_l", "in_r", "out_l", "out_r"};
   int32_t ap[4], cp[NP + 2];
   float cv[NP + 2] = {0};
