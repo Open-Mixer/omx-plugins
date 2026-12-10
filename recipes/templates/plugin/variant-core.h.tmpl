@@ -1,0 +1,41 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
+/*
+ * omx_{{kernel}}_core.h — {{stem}}'s binding to omx-dsp's {{face}} instance face: plugins/{{base}}'s ONE family core
+ * (include/omx_{{face}}_family_core.h) at this variant's band count, OMX_{{FACE}}_INSTANCE_BANDS, which its generated
+ * parameter header takes from omx-contract. The names below are this variant's API (its faces', and the installed
+ * header's): each is the family's.
+ *
+ * Contract: PRE no other variant of plugins/{{base}} in this translation unit (refused by #error). POST the family
+ * core reads this variant's parameters, and its last band is where the family's layout puts it (checked below).
+ *
+ * GENERATED — DO NOT EDIT BY HAND. Produced by tools/gen.mjs from plugins/{{base}}/{{base}}.decl.json.
+ */
+#ifndef OMX_{{K}}_CORE_H
+#define OMX_{{K}}_CORE_H
+
+#ifdef OMX_{{FAMILY}}_CORE_H
+#error "omx_{{kernel}}_core.h: one variant of plugins/{{base}} per translation unit (the band count is the face's compile-time constant)"
+#endif
+
+/* The generated table FIRST: its guard is omx-dsp's own, so the instance header reads this table. */
+#include "omx_{{kernel}}_params.h"
+
+#define OMX_{{FACE}}_FAMILY_PARAM(sym) OMX_{{K}}_PARAM_##sym
+#include "omx_{{face}}_family_core.h"
+
+_Static_assert({{bands}} == OMX_{{FACE}}_INSTANCE_BANDS, "the declaration names one parameter of each per-band control per band of the face");
+{{#arrays}}_Static_assert(OMX_{{K}}_PARAM_B{{bands}}_{{SYM}} == OMX_{{FACE}}_FAMILY_BAND(OMX_{{FACE}}_INSTANCE_BANDS - 1, {{SYM}}), "the last band's {{arg}} parameter is where the family's layout puts it");
+{{/arrays}}
+typedef Omx{{Family}}Core Omx{{Kernel}}Core;
+#define omx_{{kernel}}_core_init omx_{{family}}_core_init
+#define omx_{{kernel}}_core_resolve omx_{{family}}_core_resolve
+#define omx_{{kernel}}_core_latency omx_{{family}}_core_latency
+#define omx_{{kernel}}_core_run omx_{{family}}_core_run
+#define omx_{{kernel}}_core_init_v omx_{{family}}_core_init_v
+#define omx_{{kernel}}_core_resolve_v omx_{{family}}_core_resolve_v
+#define omx_{{kernel}}_core_latency_v omx_{{family}}_core_latency_v
+#define omx_{{kernel}}_core_run_v omx_{{family}}_core_run_v
+#define OMX_{{K}}_CORE OMX_{{FAMILY}}_CORE
+
+#endif /* OMX_{{K}}_CORE_H */

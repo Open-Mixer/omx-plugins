@@ -60,16 +60,22 @@ export function initErrors(src, file) {
   return errors;
 }
 
-/** The files held to it: every shipped plugin's core header and the generating templates. */
+/** The files held to it: every shipped plugin's core header and the generating templates. A variant's core header that
+ * includes its family's ONE core header (include/omx_<face>_family_core.h, Open-Mixer/omx-plugins#298) defines no init
+ * of its own: the family header it includes is held instead, once. */
 function sources(root) {
-  const out = [];
+  const out = new Set();
   for (const d of readdirSync(join(root, 'plugins'))) {
     const dir = join(root, 'plugins', d);
     if (existsSync(dir) && readdirSync(dir).length)
-      for (const f of readdirSync(dir)) if (/^omx_\w+_core\.h$/.test(f)) out.push(join('plugins', d, f));
+      for (const f of readdirSync(dir)) {
+        if (!/^omx_\w+_core\.h$/.test(f)) continue;
+        const family = /^#include "(omx_\w+_family_core\.h)"$/m.exec(readFileSync(join(dir, f), 'utf8'));
+        out.add(family ? join('include', family[1]) : join('plugins', d, f));
+      }
   }
-  for (const t of ['core.h.tmpl', 'chain-core.h.tmpl']) out.push(join('recipes/templates/plugin', t));
-  return out;
+  for (const t of ['core.h.tmpl', 'chain-core.h.tmpl', 'family-core.h.tmpl']) out.add(join('recipes/templates/plugin', t));
+  return [...out];
 }
 
 function check(root) {
