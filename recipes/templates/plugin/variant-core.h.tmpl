@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /*
- * omx_{{kernel}}_core.h — {{stem}}'s binding to omx-dsp's {{face}} instance face: plugins/{{base}}'s ONE family core
+ * {{kernel}}_core.h — {{stem}}'s binding to omx-dsp's {{face}} instance face: plugins/{{base}}'s ONE family core
  * (include/omx_{{face}}_family_core.h) at this variant's band count, OMX_{{FACE}}_INSTANCE_BANDS, which its generated
  * parameter header takes from omx-contract. The names below are this variant's API (its faces', and the installed
  * header's): each is the family's.
@@ -15,11 +15,11 @@
 #define OMX_{{K}}_CORE_H
 
 #ifdef OMX_{{FAMILY}}_CORE_H
-#error "omx_{{kernel}}_core.h: one variant of plugins/{{base}} per translation unit (the band count is the face's compile-time constant)"
+#error "{{kernel}}_core.h: one variant of plugins/{{base}} per translation unit (the band count is the face's compile-time constant)"
 #endif
 
 /* The generated table FIRST: its guard is omx-dsp's own, so the instance header reads this table. */
-#include "omx_{{kernel}}_params.h"
+#include "{{kernel}}_params.h"
 
 #define OMX_{{FACE}}_FAMILY_PARAM(sym) OMX_{{K}}_PARAM_##sym
 #include "omx_{{face}}_family_core.h"

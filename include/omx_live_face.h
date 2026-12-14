@@ -22,10 +22,10 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include <omxdsp/analysis/omx_band_report.h>
+#include <omx-dsp/analysis/band_report.h>
 
-#include "omx_panel_description.h"
-#include "omx_param_contract.h"
+#include <omx-plugins/panel_description.h>
+#include <omx-plugins/param_contract.h>
 
 /** A parameter's flags. */
 enum {

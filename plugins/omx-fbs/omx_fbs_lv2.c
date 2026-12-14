@@ -23,7 +23,7 @@
 #include <lv2/core/lv2.h>
 #include <lv2/worker/worker.h>
 
-#include <omxdsp/analysis/omx_fbs_lv2.h>
+#include <omx-dsp/analysis/fbs_lv2.h>
 
 #define OMX_FBS_LV2_URI "urn:openmixer:fbs"
 

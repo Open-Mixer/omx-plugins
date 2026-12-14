@@ -14,7 +14,7 @@
  *
  * `make presets-figures`, part of `make test`. `--self-test` breaks a copy of each preset (a bell of 3 dB, a
  * drive of 6 dB, a spread of 0.25) and wants each figure red.
- * Needs omx-dsp (pkg-config omxdsp), a C compiler and the plugins' generated parameter headers.
+ * Needs omx-dsp (pkg-config omx-dsp), a C compiler and the plugins' generated parameter headers.
  */
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync } from 'node:fs';

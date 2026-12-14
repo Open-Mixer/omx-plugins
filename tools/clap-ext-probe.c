@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /*
  * clap-ext-probe.c — a CLAP host that reads the extensions a built omx plugin serves beyond its
- * parameters, as a host would: it knows no plugin, only CLAP, omx-clap's <omx-clap-host/omx_clap_ext.h>
- * and omx-contract's <omxcontract/omx_resource_hints.h>.
+ * parameters, as a host would: it knows no plugin, only CLAP, omx-clap's <omx-clap/ext.h>
+ * and omx-contract's <omx_resource_hints.h>.
  *
  *   clap-ext-probe <x.clap>
  *
@@ -42,8 +42,8 @@
 #include "clap/factory/plugin-factory.h"
 #include "clap/host.h"
 
-#include <omx-clap-host/omx_clap_ext.h>
-#include <omxcontract/omx_resource_hints.h>
+#include <omx-clap/ext.h>
+#include <omx_resource_hints.h>
 
 #define MAX_PARAMS 512u
 

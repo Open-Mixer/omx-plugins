@@ -33,10 +33,10 @@
 #include <clap/clap.h>
 #include <lilv/lilv.h>
 
-#include "omx_chorus_params.h"
+#include "chorus_params.h"
 
-#include <omxdsp/fx/omx_chorus_instance.h>
-#include <omxdsp/omx_denormal.h>
+#include <omx-dsp/fx/chorus_instance.h>
+#include <omx-dsp/denormal.h>
 
 #define NP OMX_CHORUS_PARAM_COUNT
 /* 1 when the face takes a sidechain key. */

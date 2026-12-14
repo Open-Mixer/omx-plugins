@@ -33,10 +33,10 @@
 #include <clap/clap.h>
 #include <lilv/lilv.h>
 
-#include "omx_drive_params.h"
+#include "drive_params.h"
 
-#include <omxdsp/fx/omx_drive_instance.h>
-#include <omxdsp/omx_denormal.h>
+#include <omx-dsp/fx/drive_instance.h>
+#include <omx-dsp/denormal.h>
 
 #define NP OMX_DRIVE_PARAM_COUNT
 /* 1 when the face takes a sidechain key. */

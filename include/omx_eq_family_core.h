@@ -4,7 +4,7 @@
  * omx_eq_family_core.h — the binding of every variant of plugins/omx-eq to omx-dsp's eq
  * instance face, ONE header for every band count: the ONE place both faces of each variant reach the DSP. It
  * holds no DSP of its own: it hands the declared parameter values, by name, to omx-dsp's instance face
- * (<omxdsp/fx/omx_eq_instance.h>) and runs it. The instance is plain inline state: nothing is allocated,
+ * (<omx-dsp/fx/eq_instance.h>) and runs it. The instance is plain inline state: nothing is allocated,
  * locked or called into the system, in process or at activate.
  *
  * The variants differ in their band count only (tools/variants.mjs), so this header is written once over
@@ -44,9 +44,9 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "omx_plugin_face.h"
+#include <omx-plugins/face.h>
 
-#include <omxdsp/fx/omx_eq_instance.h>
+#include <omx-dsp/fx/eq_instance.h>
 
 /** The distance between two bands' parameters, and band `b`'s (from 0) parameter id of the per-band `sym`. */
 #define OMX_EQ_FAMILY_BAND_STRIDE (OMX_EQ_FAMILY_PARAM(B2_TYPE) - OMX_EQ_FAMILY_PARAM(B1_TYPE))
@@ -113,7 +113,7 @@ static inline void omx_eq_family_core_run(OmxEqFamilyCore *c, const float *in_l,
   omx_eq_instance_run(&c->inst, in_l, in_r, out_l, out_r, frames);
 }
 
-/* The core behind the vtable the shared faces call (include/omx_plugin_face.h): the same functions, untyped. */
+/* The core behind the vtable the shared faces call (include/omx-plugins/face.h): the same functions, untyped. */
 static inline int omx_eq_family_core_init_v(void *c, uint32_t rate) { return omx_eq_family_core_init((OmxEqFamilyCore *)c, rate); }
 static inline void omx_eq_family_core_resolve_v(void *c, const float *values, int bypass) {
   omx_eq_family_core_resolve((OmxEqFamilyCore *)c, values, bypass);

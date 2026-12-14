@@ -33,8 +33,8 @@
  * Exit 0 every case holds; 1 a case fails (or its plugin, a parameter or the curve is refused, named); 2 the plan
  * is malformed.
  */
-#include <omx-clap-host/clap_host.h>
-#include <omxdsp/omx_curve.h>
+#include <omx-clap/host.h>
+#include <omx-dsp/curve.h>
 
 #include <math.h>
 #include <pthread.h>

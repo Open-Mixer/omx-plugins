@@ -19,9 +19,9 @@
 #include <stdio.h>
 #include <string.h>
 
-#include <omx-clap-host/clap_chain.h>
-#include <omx-clap-host/clap_host.h>
-#include <omxdsp/omxdsp_definitions.h> /* OMX_ORACLE_FULL_RATES_INIT */
+#include <omx-clap/chain.h>
+#include <omx-clap/host.h>
+#include <omx-dsp/definitions.h> /* OMX_ORACLE_FULL_RATES_INIT */
 
 #define QMAX 1024u
 #define BURST 1.2f

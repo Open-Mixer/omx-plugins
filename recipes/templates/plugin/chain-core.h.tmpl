@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /*
- * omx_{{kernel}}_core.h — {{stem}}'s binding to its chain of omx-dsp instance faces, {{sequence}}: the ONE
+ * {{kernel}}_core.h — {{stem}}'s binding to its chain of omx-dsp instance faces, {{sequence}}: the ONE
  * place both faces (omx_{{kernel}}_clap.c, omx_{{kernel}}_lv2.c) reach the DSP. It holds no DSP of its
  * own: it copies in to out once, then runs each element's face in place on out, in the run order: the
  * reorderable elements sorted by (position, declared index), the others in their declared slots
@@ -24,10 +24,10 @@
 #include <string.h>
 
 /* The generated table FIRST, then the faces. */
-#include "omx_{{kernel}}_params.h"
-#include "omx_plugin_face.h"
+#include "{{kernel}}_params.h"
+#include <omx-plugins/face.h>
 
-{{#faces}}#include <omxdsp/fx/omx_{{face}}_instance.h>
+{{#faces}}#include <omx-dsp/fx/omx_{{face}}_instance.h>
 {{/faces}}{{#elements}}{{#arrays}}_Static_assert({{count}} == {{extent}}, "the declaration names one {{id}} {{arg}} parameter per band of the face");
 {{/arrays}}{{/elements}}
 /* The elements, in declared order{{#positioned}}, and the reorderable ones: each its element, and the parameter that

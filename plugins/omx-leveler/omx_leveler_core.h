@@ -3,7 +3,7 @@
 /*
  * omx_leveler_core.h — omx-leveler's binding to omx-dsp's leveler kernel: the ONE place both faces
  * (omx_leveler_clap.c, omx_leveler_lv2.c) reach the DSP. It holds no DSP of its own: it hands the
- * declared parameter values, by name, to omx-dsp's instance face (<omxdsp/fx/omx_leveler_instance.h>)
+ * declared parameter values, by name, to omx-dsp's instance face (<omx-dsp/fx/leveler_instance.h>)
  * and runs it. The instance is plain inline state: nothing is allocated, locked or called into the
  * system, in process or at activate.
  *
@@ -19,9 +19,9 @@
 
 /* The generated table FIRST: its guard is omx-dsp's own, so the instance header reads this table. */
 #include "omx_leveler_params.h"
-#include "omx_plugin_face.h"
+#include <omx-plugins/face.h>
 
-#include <omxdsp/fx/omx_leveler_instance.h>
+#include <omx-dsp/fx/leveler_instance.h>
 
 /** The kernel's state and what a block runs with. */
 typedef struct {
@@ -57,7 +57,7 @@ static inline void omx_leveler_core_run(OmxLevelerCore *c, const float *in_l, co
   omx_leveler_instance_run(&c->inst, in_l, in_r, out_l, out_r, frames);
 }
 
-/* The core behind the vtable the shared faces call (include/omx_plugin_face.h): the same functions, untyped. */
+/* The core behind the vtable the shared faces call (include/omx-plugins/face.h): the same functions, untyped. */
 static inline int omx_leveler_core_init_v(void *c, uint32_t rate) { return omx_leveler_core_init((OmxLevelerCore *)c, rate); }
 static inline void omx_leveler_core_resolve_v(void *c, const float *values, int bypass) {
   omx_leveler_core_resolve((OmxLevelerCore *)c, values, bypass);

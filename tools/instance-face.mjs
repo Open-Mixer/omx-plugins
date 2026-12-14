@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /*
- * instance-face.mjs — omx-dsp's instance face of one kernel (<omxdsp/fx/omx_<kernel>_instance.h>),
+ * instance-face.mjs — omx-dsp's instance face of one kernel (<omx-dsp/fx/omx_<kernel>_instance.h>),
  * read for the generated binding: its prototypes, and each `resolve` argument bound BY NAME to the
  * declaration's parameter whose contract control it is.
  *
@@ -169,8 +169,8 @@ export function bindFace(face, params, controls, { strict = process.env.OMX_BIND
 /** Read, parse and bind in one step: `{ face, header, binding, renames, errors }`. */
 export function faceBinding(inc, kernel, params, controls) {
   const header = instanceHeader(inc, kernel);
-  if (!header) return { errors: [`omx-dsp has no <omxdsp/fx/omx_${kernel}_instance.h>${inc ? '' : ' (no omx-dsp include directory: pkg-config omxdsp, or OMXDSP_INCLUDE)'}: its instance face is omx-dsp's work first`] };
+  if (!header) return { errors: [`omx-dsp has no <omx-dsp/fx/omx_${kernel}_instance.h>${inc ? '' : ' (no omx-dsp include directory: pkg-config omx-dsp, or OMXDSP_INCLUDE)'}: its instance face is omx-dsp's work first`] };
   const face = parseFace(readFileSync(header, 'utf8'), kernel);
-  if (face.error) return { header, errors: [`<omxdsp/fx/omx_${kernel}_instance.h>: ${face.error}`] };
+  if (face.error) return { header, errors: [`<omx-dsp/fx/omx_${kernel}_instance.h>: ${face.error}`] };
   return { header, face, ...bindFace(face, params, controls) };
 }

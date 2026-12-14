@@ -35,7 +35,7 @@ class Unmeasurable extends Error {}
 const sha = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
 /** The include directories of the content packages: [{ dir, under }], a header being content when it lies in
- * <dir>/<under>/, and named by its path below <dir> (omxdsp/fx/omx_comp_instance.h). */
+ * <dir>/<under>/, and named by its path below <dir> (omx-dsp/fx/comp_instance.h). */
 function packageDirs() {
   const dirs = [];
   for (const [p, under] of Object.entries(PACKAGES)) {
@@ -163,10 +163,10 @@ function selfTest() {
     const undoDown = edit(desc, `"version": "${v}"`, `"version": "${down}"`);
     expect('its version lowered', 'version-went-down omx-comp');
     undoDown();
-    const undoMasked = edit('plugins/omx-comp/generated/omx_comp_params.h', `_VERSION "${v}"`, `_VERSION "${up}"`);
+    const undoMasked = edit('plugins/omx-comp/generated/comp_params.h', `_VERSION "${v}"`, `_VERSION "${up}"`);
     expect('only the version stamped in its generated header', '');
     undoMasked();
-    undoSrc = edit('include/omx_lv2_face.h', '\n', '\n/* a change of the shared LV2 face */\n');
+    undoSrc = edit('include/omx-plugins/lv2_face.h', '\n', '\n/* a change of the shared LV2 face */\n');
     const { red } = check(root);
     const lv2 = red.filter((r) => r.verdict === 'content-without-version').length;
     if (lv2 > 1 && red.every((r) => r.stem !== 'omx-test-sine-voice')) console.log(`PASS plugin-versions self-test: the shared LV2 face changed is red for the ${lv2} plugins that compile it, and for no CLAP-only test instrument`);

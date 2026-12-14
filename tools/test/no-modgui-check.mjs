@@ -61,7 +61,7 @@ for (const r of found) console.error(`no-modgui: ${r}`);
 let bad = found.length > 0;
 
 if (process.argv.includes('--self-test')) {
-  const clean = { files: ['plugins/omx-drive/generated/omx_drive_params.h'], manifests: [{ path: 'm.ttl', text: 'rdfs:seeAlso <omx-drive.ttl> .' }],
+  const clean = { files: ['plugins/omx-drive/generated/drive_params.h'], manifests: [{ path: 'm.ttl', text: 'rdfs:seeAlso <omx-drive.ttl> .' }],
     texts: [{ path: 'Makefile', text: 'all:\n\t$(CC) x.c\n' }] };
   const arms = {
     'a tracked modgui.ttl': { ...clean, files: [...clean.files, 'plugins/omx-drive/generated/omx-drive.lv2/modgui.ttl'] },

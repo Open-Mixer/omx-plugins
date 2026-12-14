@@ -33,10 +33,10 @@
 #include <clap/clap.h>
 #include <lilv/lilv.h>
 
-#include "omx_doubler_params.h"
+#include "doubler_params.h"
 
-#include <omxdsp/fx/omx_doubler_instance.h>
-#include <omxdsp/omx_denormal.h>
+#include <omx-dsp/fx/doubler_instance.h>
+#include <omx-dsp/denormal.h>
 
 #define NP OMX_DOUBLER_PARAM_COUNT
 /* 1 when the face takes a sidechain key. */

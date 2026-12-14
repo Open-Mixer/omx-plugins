@@ -16,8 +16,8 @@
  *                                          defaults or fingerprint.
  *   org.openmixer.param-contract/1         one parameter's entry: its id, symbol and its row's unit, scale and step.
  *
- * The extensions' structures are omx-clap's (<omx-clap-host/omx_clap_ext.h>); the rows this tree's
- * (include/omx_panel_description.h, include/omx_param_contract.h).
+ * The extensions' structures are omx-clap's (<omx-clap/ext.h>); the rows this tree's
+ * (include/omx-plugins/panel_description.h, include/omx-plugins/param_contract.h).
  */
 #ifndef OMX_CLAP_ROWS_H
 #define OMX_CLAP_ROWS_H
@@ -25,10 +25,10 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include <omx-clap-host/omx_clap_ext.h>
+#include <omx-clap/ext.h>
 
-#include "omx_panel_description.h"
-#include "omx_param_contract.h"
+#include <omx-plugins/panel_description.h>
+#include <omx-plugins/param_contract.h>
 
 /** The layout's source for a panel display source the face can serve; UINT32_MAX for one it cannot. */
 static inline uint32_t omx_layout_source(uint32_t panel_source) {

@@ -33,7 +33,7 @@ Every CLAP face exports, beside its plugin factory:
   rescan) and tells the host's `clap.preset-load` (`loaded`, or `on_error` for a file it cannot
   read). It refuses while processing, as the state load does.
 
-The JSON reader is `include/omx_preset_file.h`, shared by every face.
+The JSON reader is `include/omx-plugins/preset_file.h`, shared by every face.
 
 ## LV2
 

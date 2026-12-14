@@ -7,7 +7,7 @@
  */
 #include "omx_live_clap_face.h"
 
-#include <omxdsp/analysis/omx_hrp_lv2.h>
+#include <omx-dsp/analysis/hrp_lv2.h>
 
 #include "omx_hrp_face.h"
 

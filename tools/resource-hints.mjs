@@ -25,7 +25,7 @@ export const HINTS_OWNER = 'omx-contract';
 
 /** The hints every shipped plugin states: what each knows about itself without a measurement (#216's first cut).
  * The figures (footprint at rest, per voice, shared load, activate time) come from measurement
- * (plugin-qualify#116) and stay undeclared until a plugin has one. */
+ * (plugin-qualification#116) and stay undeclared until a plugin has one. */
 export const REQUIRED_HINTS = Object.freeze(['threads-spawned', 'streams-from-disk', 'opens-sockets']);
 
 /** The C type, XSD datatype and the largest figure of a hint, by the word of RESOURCE_UNITS it is given in. */

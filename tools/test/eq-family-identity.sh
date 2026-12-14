@@ -12,7 +12,7 @@
 #   sabotage  each variant's core with the family header's Q of every band 1 % off: NOT <ref>'s output (the guard of the
 #             identity arm, broken on purpose; it must go red).
 #
-# <ref> is by default the newest first-parent commit whose omx_eq8_core.h does not include the family header; both
+# <ref> is by default the newest first-parent commit whose eq8_core.h does not include the family header; both
 # sides are built against the omx-dsp installed (the one this tree builds with). Exit 0 when every arm is as stated,
 # 1 when one is not, 2 when a side cannot be built.
 set -eu
@@ -25,7 +25,7 @@ if [ -z "$REF" ] && [ "$(git -C "$ROOT" rev-parse --show-toplevel 2>/dev/null)" 
 fi
 if [ -z "$REF" ]; then
   for c in $(git -C "$ROOT" rev-list --first-parent HEAD); do
-    git -C "$ROOT" show "$c:plugins/omx-eq8/omx_eq8_core.h" | grep -q 'omx_eq_family_core\.h' || { REF=$c; break; }
+    git -C "$ROOT" show "$c:plugins/omx-eq8/eq8_core.h" | grep -q 'omx_eq_family_core\.h' || { REF=$c; break; }
   done
 fi
 [ -n "$REF" ] || { echo "eq-family-identity: no commit holds the per-variant EQ cores" >&2; exit 2; }
@@ -33,8 +33,8 @@ W=$(mktemp -d)
 trap 'rm -rf "$W"' EXIT INT TERM
 PKG_CONFIG=${PKG_CONFIG:-pkg-config}
 CC=${CC:-cc}
-CFLAGS_ID="-O2 -std=gnu11 -Wall -Wextra -Werror $($PKG_CONFIG --cflags omxdsp omx-contract omx-clap clap)"
-LIBS_ID="$($PKG_CONFIG --libs omxdsp) -lm"
+CFLAGS_ID="-O2 -std=gnu11 -Wall -Wextra -Werror $($PKG_CONFIG --cflags omx-dsp omx-contract omx-clap clap)"
+LIBS_ID="$($PKG_CONFIG --libs omx-dsp) -lm"
 VARIANTS="8 16 32"
 
 mkdir -p "$W/old" "$W/sab/plugins"

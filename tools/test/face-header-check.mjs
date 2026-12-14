@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /*
- * tools/test/face-header-check.mjs — include/omx_plugin_face_ids.h is what contract/plugin-face.json renders: the item
+ * tools/test/face-header-check.mjs — include/omx-plugins/face_ids.h is what contract/plugin-face.json renders: the item
  * is this package's since 0.19.3 (omx-contract declared it from 3.9.0 to 3.12.x), so a header left behind after an
  * edit of the file would put the faces at ids the installed item does not name.
  *

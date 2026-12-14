@@ -5,7 +5,7 @@
  * created by id, never listed or installed). An effect: its stereo input reaches its stereo output
  * unchanged, bit for bit; each process() call records the clap_event_transport_t it was handed (or
  * that it was handed none), which a test reads through org.openmixer.test-transport-probe/1
- * (omx_test_transport_probe.h).
+ * (test_transport_probe.h).
  *
  * The record is written once per block, at the end of process(), under a sequence counter: odd while
  * the copy is written, even when it is whole. The reader retries up to the declared readRetries times.
@@ -19,8 +19,8 @@
 
 #include <clap/clap.h>
 
-#include "omx_test_transport_probe.h"
-#include "omx_test_transport_probe_decl.h"
+#include "test_transport_probe.h"
+#include "test_transport_probe_decl.h"
 
 typedef struct {
   clap_plugin_t plugin;

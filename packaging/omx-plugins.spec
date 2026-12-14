@@ -42,11 +42,11 @@ BuildRequires: omx-clap-contract
 # omx-panel recommends omx-plugins-devel: an older one installed beside this build puts its release's contract
 # package where make test reads this one's (tools/test/contract-dir-check.sh), so a build installs none
 BuildConflicts: omx-plugins-devel < %{version}
-# the panel words: omx-panel's panel domain and its render <omxdomain/panel_codes.h>, which include/omx_panel_description.h
+# the panel words: omx-panel's panel domain and its render <omx-panel/codes.h>, which include/omx-plugins/panel_description.h
 # expands (tools/test/panel-words-check.mjs)
 BuildRequires: omx-panel-contract
 BuildRequires: clap-devel >= 1.2.7
-# include/omx_panel_description.h includes omx-panel's <omxdomain/panel_codes.h>
+# include/omx-plugins/panel_description.h includes omx-panel's <omx-panel/codes.h>
 Requires: omx-panel-contract
 BuildRequires: lv2-devel
 # %%check: the generators and checks are Node scripts; the hosts that load the built plugins
@@ -145,18 +145,18 @@ Its documentation is on openmixer.org.
 %package devel
 Summary: Headers and static library of the OpenMixer plugins, for projects that build on them
 Requires: omx-dsp-devel
-# the generated parameter headers include omx-contract's C renders, and omxplugins.pc requires omx-contract
+# the generated parameter headers include omx-contract's C renders, and omx-plugins.pc requires omx-contract
 Requires: omx-contract-devel
-# include/omx_param_contract.h includes omx-clap's unit and scale codes, <omx-clap-host/omx_param_units.h> (0.35.0) and <omx-clap-host/omx_param_scales.h>
+# include/omx-plugins/param_contract.h includes omx-clap's unit and scale codes, <omx-clap/param_units.h> (0.35.0) and <omx-clap/param_scales.h>
 Requires: omx-clap-devel
 Requires: %{name}-contract = %{version}-%{release}
 Requires: clap-devel >= 1.2.10
 
 %description devel
 The headers other projects include to use the OpenMixer plugins' parameters and
-instance code, such as omx_delay_core.h and each plugin's generated
+instance code, such as delay_core.h and each plugin's generated
 parameter header, installed in %{_includedir}/omx-plugins, and
-libomxplugins.a (pkg-config omxplugins): every plugin's CLAP face in one
+libomxplugins.a (pkg-config omx-plugins): every plugin's CLAP face in one
 static library, with the table of their entries in omx_clap_static.h, for a
 host that runs the plugins in its own process without loading .clap files.
 Its documentation is on openmixer.org.
@@ -269,9 +269,83 @@ tools/integrity-check.sh %{buildroot}%{_datadir}/omx-contract/contract.d $(gzip 
 %files devel
 %license LICENSE
 %doc README.md
-%{_includedir}/omx-plugins/
+%{_includedir}/omx-plugins/balancer_core.h
+%{_includedir}/omx-plugins/balancer_params.h
+%{_includedir}/omx-plugins/chorus_core.h
+%{_includedir}/omx-plugins/chorus_params.h
+%{_includedir}/omx-plugins/clap_static.h
+%{_includedir}/omx-plugins/clipper_core.h
+%{_includedir}/omx-plugins/clipper_params.h
+%{_includedir}/omx-plugins/comp_core.h
+%{_includedir}/omx-plugins/comp_params.h
+%{_includedir}/omx-plugins/deesser_core.h
+%{_includedir}/omx-plugins/deesser_params.h
+%{_includedir}/omx-plugins/delay_core.h
+%{_includedir}/omx-plugins/delay_params.h
+%{_includedir}/omx-plugins/doubler_core.h
+%{_includedir}/omx-plugins/doubler_params.h
+%{_includedir}/omx-plugins/drive_core.h
+%{_includedir}/omx-plugins/drive_params.h
+%{_includedir}/omx-plugins/ducker_core.h
+%{_includedir}/omx-plugins/ducker_params.h
+%{_includedir}/omx-plugins/dyneq_core.h
+%{_includedir}/omx-plugins/dyneq_params.h
+%{_includedir}/omx-plugins/eq16_core.h
+%{_includedir}/omx-plugins/eq16_params.h
+%{_includedir}/omx-plugins/eq32_core.h
+%{_includedir}/omx-plugins/eq32_params.h
+%{_includedir}/omx-plugins/eq8_core.h
+%{_includedir}/omx-plugins/eq8_params.h
+%{_includedir}/omx-plugins/face_ids.h
+%{_includedir}/omx-plugins/flanger_core.h
+%{_includedir}/omx-plugins/flanger_params.h
+%{_includedir}/omx-plugins/gate_core.h
+%{_includedir}/omx-plugins/gate_params.h
+%{_includedir}/omx-plugins/geq_core.h
+%{_includedir}/omx-plugins/geq_params.h
+%{_includedir}/omx-plugins/glue_core.h
+%{_includedir}/omx-plugins/glue_params.h
+%{_includedir}/omx-plugins/limiter_core.h
+%{_includedir}/omx-plugins/limiter_params.h
+%{_includedir}/omx-plugins/loudlevel_core.h
+%{_includedir}/omx-plugins/loudlevel_params.h
+%{_includedir}/omx-plugins/mbcomp_core.h
+%{_includedir}/omx-plugins/mbcomp_params.h
+%{_includedir}/omx-plugins/phaser_core.h
+%{_includedir}/omx-plugins/phaser_params.h
+%{_includedir}/omx-plugins/pitch_core.h
+%{_includedir}/omx-plugins/pitch_params.h
+%{_includedir}/omx-plugins/plosive_core.h
+%{_includedir}/omx-plugins/plosive_params.h
+%{_includedir}/omx-plugins/reverb_core.h
+%{_includedir}/omx-plugins/reverb_params.h
+%{_includedir}/omx-plugins/rotary_core.h
+%{_includedir}/omx-plugins/rotary_params.h
+%{_includedir}/omx-plugins/spring_core.h
+%{_includedir}/omx-plugins/spring_params.h
+%{_includedir}/omx-plugins/strip_core.h
+%{_includedir}/omx-plugins/strip_params.h
+%{_includedir}/omx-plugins/suboct_core.h
+%{_includedir}/omx-plugins/suboct_params.h
+%{_includedir}/omx-plugins/test_note_echo_decl.h
+%{_includedir}/omx-plugins/test_pool_voice_decl.h
+%{_includedir}/omx-plugins/test_sine_voice_decl.h
+%{_includedir}/omx-plugins/test_transport_probe.h
+%{_includedir}/omx-plugins/test_transport_probe_decl.h
+%{_includedir}/omx-plugins/tone_core.h
+%{_includedir}/omx-plugins/tone_params.h
+%{_includedir}/omx-plugins/transient_core.h
+%{_includedir}/omx-plugins/transient_params.h
+%{_includedir}/omx-plugins/tremolo_core.h
+%{_includedir}/omx-plugins/tremolo_params.h
+%{_includedir}/omx-plugins/trim_core.h
+%{_includedir}/omx-plugins/trim_params.h
+%{_includedir}/omx-plugins/upward_core.h
+%{_includedir}/omx-plugins/upward_params.h
+%{_includedir}/omx-plugins/width_core.h
+%{_includedir}/omx-plugins/width_params.h
 %{_libdir}/libomxplugins.a
-%{_libdir}/pkgconfig/omxplugins.pc
+%{_libdir}/pkgconfig/omx-plugins.pc
 
 %files contract
 %license LICENSE

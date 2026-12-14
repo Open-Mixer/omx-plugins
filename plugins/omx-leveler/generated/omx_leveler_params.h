@@ -6,16 +6,16 @@
  * GENERATED — DO NOT EDIT BY HAND.
  * Produced by tools/gen.mjs from plugins/omx-leveler/omx-leveler.decl.json.
  * Regenerate: `make -C plugins/omx-leveler gen`, then commit the result. Order is append-only.
- * The include guard is omx-dsp's own <omxdsp/params/omx_leveler_params.h>: included first, this
+ * The include guard is omx-dsp's own <omx-dsp/params/omx_leveler_params.h>: included first, this
  * table is the one the kernel's instance header reads.
  */
 #include <stddef.h>
 
-#include <omxcontract/omx_resource_hints.h>
+#include <omx_resource_hints.h>
 
-#include "omx_panel_description.h"
-#include "omx_param_contract.h"
-#include "omx_plugin_param.h"
+#include <omx-plugins/panel_description.h>
+#include <omx-plugins/param_contract.h>
+#include <omx-plugins/param.h>
 
 enum {
   OMX_LEVELER_PARAM_AMOUNT = 0,
@@ -92,7 +92,7 @@ static const omx_resource_hints_t OMX_LEVELER_RESOURCE_HINTS = {
 };
 
 /* org.openmixer.panel-description/1 (tools/panel-description.mjs): the declaration's panel as the rows
- * include/omx_panel_description.h serves, parameter ids the declaration's. Family utility.
+ * include/omx-plugins/panel_description.h serves, parameter ids the declaration's. Family utility.
  * Declared roles not published:
  *   speed (speed): the speed role takes dB, dBPerS, not no unit */
 #define OMX_LEVELER_PANEL_FINGERPRINT "6db076b351fb85f643333da108011a1bd52a3a3f5a40aa9d67dea94b9e4c29bb"

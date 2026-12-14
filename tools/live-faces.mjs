@@ -84,7 +84,7 @@ const WORKER = 'http://lv2plug.in/ns/ext/worker#';
 const kebab = (s) => s.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
 const title = (s) => s[0].toUpperCase() + s.slice(1);
 // a link's release is the installed owner's (no hand-kept floors, as tools/descriptor.mjs): the omx-dsp the build reads
-const dspVersion = () => execFileSync(process.env.PKG_CONFIG || 'pkg-config', ['--modversion', 'omxdsp'], { encoding: 'utf8' }).trim();
+const dspVersion = () => execFileSync(process.env.PKG_CONFIG || 'pkg-config', ['--modversion', 'omx-dsp'], { encoding: 'utf8' }).trim();
 
 /** The kernel's controls of `stem`, resolved: `{ symbol, name, kind, travel|ids,... , link }` in the face's order. */
 function kernelParams(stem, dir) {

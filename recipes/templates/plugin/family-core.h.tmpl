@@ -4,7 +4,7 @@
  * omx_{{face}}_family_core.h — the binding of every variant of plugins/{{base}} to omx-dsp's {{face}}
  * instance face, ONE header for every band count: the ONE place both faces of each variant reach the DSP. It
  * holds no DSP of its own: it hands the declared parameter values, by name, to omx-dsp's instance face
- * (<omxdsp/fx/omx_{{face}}_instance.h>) and runs it. The instance is plain inline state: nothing is allocated,
+ * (<omx-dsp/fx/omx_{{face}}_instance.h>) and runs it. The instance is plain inline state: nothing is allocated,
  * locked or called into the system, in process or at activate.
  *
  * The variants differ in their band count only (tools/variants.mjs), so this header is written once over
@@ -47,9 +47,9 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "omx_plugin_face.h"
+#include <omx-plugins/face.h>
 
-#include <omxdsp/fx/omx_{{face}}_instance.h>
+#include <omx-dsp/fx/omx_{{face}}_instance.h>
 
 /** The distance between two bands' parameters, and band `b`'s (from 0) parameter id of the per-band `sym`. */
 #define OMX_{{FACE}}_FAMILY_BAND_STRIDE (OMX_{{FACE}}_FAMILY_PARAM(B2_{{firstBand}}) - OMX_{{FACE}}_FAMILY_PARAM(B1_{{firstBand}}))

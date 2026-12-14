@@ -10,7 +10,7 @@
 #   make test       the report/live-set oracle
 #   make install    DESTDIR/PREFIX/LIBDIR/CLAPDIR: $(CLAPDIR)/omx-hrp.clap, $(LIBDIR)/lv2/omx-hrp.lv2/
 #
-# Build deps: omx-dsp (pkg-config omxdsp), omx-clap and clap (the CLAP face), lv2.
+# Build deps: omx-dsp (pkg-config omx-dsp), omx-clap and clap (the CLAP face), lv2.
 
 NAME       := omx-hrp
 URI        := urn:openmixer:hrp
@@ -21,15 +21,15 @@ B          := build
 BUNDLE     := $(B)/$(NAME).lv2
 
 PKG_CONFIG ?= pkg-config
-ifeq ($(shell $(PKG_CONFIG) --exists omxdsp && echo y),)
+ifeq ($(shell $(PKG_CONFIG) --exists omx-dsp && echo y),)
 $(error omx-dsp is not installed: install omx-dsp-devel or libomxdsp-dev from the channel (BUILDING.md))
 endif
 
 CC         ?= cc
 CFLAGS     ?= -O2 -g
 WARN       := -std=gnu11 -Wall -Wextra -Werror
-DSP_CFLAGS := $(shell $(PKG_CONFIG) --cflags omxdsp)
-DSP_LIBS   := $(shell $(PKG_CONFIG) --libs omxdsp)
+DSP_CFLAGS := $(shell $(PKG_CONFIG) --cflags omx-dsp)
+DSP_LIBS   := $(shell $(PKG_CONFIG) --libs omx-dsp)
 LV2_CFLAGS := $(shell $(PKG_CONFIG) --cflags lv2 2>/dev/null)
 ABI_CFLAGS := $(shell $(PKG_CONFIG) --cflags omx-clap clap 2>/dev/null)
 # the tree's own path never reaches the binary, as in every generated plugin (tools/test/reproducible-check.sh)

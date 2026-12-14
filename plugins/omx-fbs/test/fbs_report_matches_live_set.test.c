@@ -16,7 +16,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <omxdsp/analysis/omx_fbs_lv2.h>
+#include <omx-dsp/analysis/fbs_lv2.h>
 
 enum {
   FBS_PORT_IN = 0,

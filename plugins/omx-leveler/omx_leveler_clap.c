@@ -6,7 +6,7 @@
  * this plugin's descriptor. Every number comes from generated/omx_leveler_params.h (tools/gen.mjs, from
  * omx-leveler.decl.json); the DSP is omx-dsp's leveler kernel, reached through omx_leveler_core.h's vtable.
  */
-#include "omx_clap_face.h"
+#include <omx-plugins/clap_face.h>
 
 /* The generated table FIRST: its guard is omx-dsp's own, so the instance header reads this table. */
 #include "omx_leveler_params.h"

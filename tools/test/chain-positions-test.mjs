@@ -58,7 +58,7 @@ const control = (sym) => (d.descriptor.controls ?? d.descriptor.parameters ?? []
 check('the descriptor says order is hidden and not automatable', control('order') && { hidden: control('order').hidden, automatable: control('order').automatable },
   { hidden: true, automatable: false });
 check('the descriptor says every position is automatable and shown', want.map((s) => control(s) && Boolean(control(s).automatable) && !control(s).hidden), want.map(() => true));
-const header = readFileSync(join(STRIP, 'generated', 'omx_strip_params.h'), 'utf8');
+const header = readFileSync(join(STRIP, 'generated', 'strip_params.h'), 'utf8');
 check('the generated table flags order unused', /\{ "order", "Order", "", 0\.0f, 119\.0f, 0\.0f, [^}]*OMX_PLUGIN_PARAM_UNUSED[^}]*\}/.test(header), true);
 check('the generated table flags no position unused', want.filter((s) => new RegExp(`\\{ "${s}",[^}]*OMX_PLUGIN_PARAM_UNUSED`).test(header)), []);
 const ttl = readFileSync(join(STRIP, 'generated', 'omx-strip.lv2', 'omx-strip.ttl'), 'utf8');
@@ -71,15 +71,15 @@ check('the panel description draws no order control', panelDescription(d).contro
 
 // 3. the Order section, and no table
 check('the Order section holds the positions', sections.find((s) => s.key === 'order')?.controls, want);
-const core = readFileSync(join(STRIP, 'omx_strip_core.h'), 'utf8');
+const core = readFileSync(join(STRIP, 'strip_core.h'), 'utf8');
 check('the core holds no table of orders', /CHAIN_ORDER\s*\[|CHAIN_ORDERS/.test(core), false);
 
 // 4. the run order, in C
 mkdirSync(join(ROOT, 'build'), { recursive: true });
-const pc = spawnSync('pkg-config', ['--cflags', 'omxdsp', 'omx-contract'], { encoding: 'utf8' });
+const pc = spawnSync('pkg-config', ['--cflags', 'omx-dsp', 'omx-contract'], { encoding: 'utf8' });
 const exe = join(ROOT, 'build', 'chain-run-order-test');
 const cc = spawnSync(process.env.CC || 'cc', ['-std=gnu11', '-Wall', '-Wextra', '-Werror', `-I${STRIP}`, `-I${join(STRIP, 'generated')}`, `-I${join(ROOT, 'include')}`,
-  ...pc.stdout.trim().split(/\s+/).filter(Boolean), '-o', exe, join(ROOT, 'tools', 'test', 'chain-run-order-test.c'), ...spawnSync('pkg-config', ['--libs', 'omxdsp'], { encoding: 'utf8' }).stdout.trim().split(/\s+/).filter(Boolean), '-lm'], { encoding: 'utf8' });
+  ...pc.stdout.trim().split(/\s+/).filter(Boolean), '-o', exe, join(ROOT, 'tools', 'test', 'chain-run-order-test.c'), ...spawnSync('pkg-config', ['--libs', 'omx-dsp'], { encoding: 'utf8' }).stdout.trim().split(/\s+/).filter(Boolean), '-lm'], { encoding: 'utf8' });
 check('the run-order test builds against the core', cc.status === 0 ? 'built' : cc.stderr.split('\n').slice(0, 3).join(' | '), 'built');
 if (cc.status === 0) {
   const run = spawnSync(exe, [], { encoding: 'utf8' });

@@ -53,12 +53,12 @@
 #include <clap/clap.h>
 #include <lilv/lilv.h>
 
-#include "omx_dyneq_params.h"
+#include "dyneq_params.h"
 
-#include <omxdsp/fx/omx_dyneq_instance.h>
-#include <omxdsp/omx_denormal.h>
-#include <omx-clap-host/clap_host.h>  /* OMX_CLAP_METER_IS_HELD, OMX_CLAP_METER_HAS_CLIP */
-#include <omx-clap-host/clap_meters.h>
+#include <omx-dsp/fx/dyneq_instance.h>
+#include <omx-dsp/denormal.h>
+#include <omx-clap/host.h>  /* OMX_CLAP_METER_IS_HELD, OMX_CLAP_METER_HAS_CLIP */
+#include <omx-clap/meters.h>
 
 _Static_assert(6 == OMX_DYNEQ_INSTANCE_BANDS, "the declaration names one band_on parameter per band of the face");
 
