@@ -26,16 +26,17 @@ import { declaredVersions, releaseVersion } from './release-version.mjs';
 
 const HERE = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const RECORD = join('tools', 'plugin-versions.json');
-// the packages whose installed headers are a plugin's content, by pkg-config name, and the directory of the include
-// directory their headers are in: its DSP, its contract and the CLAP ABI's openmixer extensions (BUILDING.md)
-const PACKAGES = { omxdsp: 'omxdsp', 'omx-contract': 'omxcontract', 'omx-clap': 'omx-clap-host' };
+// the packages whose installed headers are a plugin's content, by pkg-config name, and the start of their headers'
+// path in the include directory: its DSP, its contract (the include root's omx_*.h) and the CLAP ABI's openmixer
+// extensions (BUILDING.md)
+const PACKAGES = { 'omx-dsp': 'omx-dsp/', 'omx-contract': 'omx_', 'omx-clap': 'omx-clap/' };
 
 class Unmeasurable extends Error {}
 
 const sha = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
 /** The include directories of the content packages: [{ dir, under }], a header being content when it lies in
- * <dir>/<under>/, and named by its path below <dir> (omxdsp/fx/omx_comp_instance.h). */
+ * <dir>/<under>, and named by its path below <dir> (omx-dsp/fx/comp_instance.h). */
 function packageDirs() {
   const dirs = [];
   for (const [p, under] of Object.entries(PACKAGES)) {
@@ -83,7 +84,7 @@ export function contentOf(root, stem, dirs = packageDirs()) {
     const inTree = relative(root, f);
     if (!inTree.startsWith('..')) { add(inTree, f); continue; }
     // a system header (libc, CLAP's, LV2's) is no content: only the three packages' headers are
-    const pkg = dirs.find(({ dir: d, under }) => f.startsWith(`${d}/${under}/`));
+    const pkg = dirs.find(({ dir: d, under }) => f.startsWith(`${d}/${under}`));
     if (pkg) add(relative(pkg.dir, f), f);
   }
   const ttl = join(dir, 'generated', `${stem}.lv2`);
@@ -163,10 +164,10 @@ function selfTest() {
     const undoDown = edit(desc, `"version": "${v}"`, `"version": "${down}"`);
     expect('its version lowered', 'version-went-down omx-comp');
     undoDown();
-    const undoMasked = edit('plugins/omx-comp/generated/omx_comp_params.h', `_VERSION "${v}"`, `_VERSION "${up}"`);
+    const undoMasked = edit('plugins/omx-comp/generated/comp_params.h', `_VERSION "${v}"`, `_VERSION "${up}"`);
     expect('only the version stamped in its generated header', '');
     undoMasked();
-    undoSrc = edit('include/omx_lv2_face.h', '\n', '\n/* a change of the shared LV2 face */\n');
+    undoSrc = edit('include/omx-plugins/lv2_face.h', '\n', '\n/* a change of the shared LV2 face */\n');
     const { red } = check(root);
     const lv2 = red.filter((r) => r.verdict === 'content-without-version').length;
     if (lv2 > 1 && red.every((r) => r.stem !== 'omx-test-sine-voice')) console.log(`PASS plugin-versions self-test: the shared LV2 face changed is red for the ${lv2} plugins that compile it, and for no CLAP-only test instrument`);

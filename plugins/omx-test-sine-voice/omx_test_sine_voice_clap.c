@@ -14,7 +14,7 @@
  * and is silent from j = R on, when it ends and reports CLAP_EVENT_NOTE_END at that frame. Both
  * output channels carry the sum of the sounding voices. A choke ends a voice at once. At most VOICES
  * sound at once; a note on past that takes the oldest voice. GAIN, ATTACK_MS, RELEASE_MS, VOICES and
- * A4_HZ are the declaration's constants (generated/omx_test_sine_voice_decl.h).
+ * A4_HZ are the declaration's constants (generated/test_sine_voice_decl.h).
  *
  * Ports: one note input (CLAP and MIDI dialects), no audio input, one stereo audio output.
  * Extensions: audio-ports, note-ports, voice-info. Events are taken at their frame. The process path
@@ -28,7 +28,7 @@
 
 #include <clap/clap.h>
 
-#include "omx_test_sine_voice_decl.h"
+#include "test_sine_voice_decl.h"
 
 #define VOICES ((uint32_t)OMX_TEST_SINE_VOICE_VOICES)
 

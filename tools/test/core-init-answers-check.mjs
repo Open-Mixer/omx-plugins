@@ -5,7 +5,7 @@
  * core-init-answers-check.mjs — a core's init answers 1 only when EVERY kernel instance it holds took the
  * rate. The elements of a chain (omx-strip: trim, two EQs, gate, comp) mostly accept the same rates, so no
  * rate told one element's answer from the others': a dropped element answer (`(void)omx_comp_instance_init`)
- * changes no run. This reads the source instead: in every omx_<kernel>_core_init (each plugins/*\/omx_*_core.h
+ * changes no run. This reads the source instead: in every omx_<kernel>_core_init (each plugins/*\/*_core.h
  * and the templates they are generated from) every call of an `omx_*_instance_init` is returned, or folded
  * into the answer with `ok &= ... != 0`; none is discarded, and a chain's init returns `ok`. Each form is matched
  * as the whole line. EVERY line of the init body is held to the template forms, in order: `memset(c, 0, sizeof *c);`,
@@ -61,7 +61,7 @@ export function initErrors(src, file) {
 }
 
 /** The files held to it: every shipped plugin's core header and the generating templates. A variant's core header that
- * includes its family's ONE core header (include/omx_<face>_family_core.h, Open-Mixer/omx-plugins#298) defines no init
+ * includes its family's ONE core header (include/omx-plugins/<face>_family_core.h, Open-Mixer/omx-plugins#298) defines no init
  * of its own: the family header it includes is held instead, once. */
 function sources(root) {
   const out = new Set();
@@ -69,9 +69,9 @@ function sources(root) {
     const dir = join(root, 'plugins', d);
     if (existsSync(dir) && readdirSync(dir).length)
       for (const f of readdirSync(dir)) {
-        if (!/^omx_\w+_core\.h$/.test(f)) continue;
-        const family = /^#include "(omx_\w+_family_core\.h)"$/m.exec(readFileSync(join(dir, f), 'utf8'));
-        out.add(family ? join('include', family[1]) : join('plugins', d, f));
+        if (!/^\w+_core\.h$/.test(f)) continue;
+        const family = /^#include <omx-plugins\/(\w+_family_core\.h)>$/m.exec(readFileSync(join(dir, f), 'utf8'));
+        out.add(family ? join('include', 'omx-plugins', family[1]) : join('plugins', d, f));
       }
   }
   for (const t of ['core.h.tmpl', 'chain-core.h.tmpl', 'family-core.h.tmpl']) out.add(join('recipes/templates/plugin', t));
@@ -85,11 +85,11 @@ function check(root) {
 }
 
 function selfTest() {
-  const strip = readFileSync(join(ROOT, 'plugins/omx-strip/omx_strip_core.h'), 'utf8');
+  const strip = readFileSync(join(ROOT, 'plugins/omx-strip/strip_core.h'), 'utf8');
   const arms = [];
   for (const el of ['trim', 'filter', 'gate', 'eq', 'comp'])
     arms.push([`omx-strip: the ${el} element's answer discarded`, strip.replace(new RegExp(`ok &= (omx_\\w+_instance_init\\(&c->${el},[^;]*?\\)) != 0;`), '(void)$1;')]);
-  const trim = readFileSync(join(ROOT, 'plugins/omx-trim/omx_trim_core.h'), 'utf8');
+  const trim = readFileSync(join(ROOT, 'plugins/omx-trim/trim_core.h'), 'utf8');
   arms.push(['omx-trim: its answer discarded', trim.replace(/return (omx_trim_instance_init\([^;]*\));/, '(void)$1; return 1;')]);
   arms.push(['omx-strip: the chain returns 1', strip.replace('return ok;', 'return 1;')]);
   arms.push(['omx-strip: ok overwritten just before `return ok;`', strip.replace('  return ok;', '  ok = 1;\n  return ok;')]);

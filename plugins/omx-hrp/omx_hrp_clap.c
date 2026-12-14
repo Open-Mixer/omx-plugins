@@ -3,13 +3,13 @@
 /*
  * omx_hrp_clap.c -- the CLAP face of omx-hrp: lib/omx_live_clap_face.c over omx-dsp's live shell (omx_hrp_lv2.h),
  * the same shell and the same per-block order as the LV2 face (omx_hrp_lv2.c). The parameter table is
- * generated/omx_hrp_face.h (tools/live-faces.mjs); this file only puts the shell behind the face's function pointers.
+ * generated/hrp_face.h (tools/live-faces.mjs); this file only puts the shell behind the face's function pointers.
  */
-#include "omx_live_clap_face.h"
+#include <omx-plugins/live_clap_face.h>
 
-#include <omxdsp/analysis/omx_hrp_lv2.h>
+#include <omx-dsp/analysis/hrp_lv2.h>
 
-#include "omx_hrp_face.h"
+#include "hrp_face.h"
 
 /* the inputs by id, in the table's order: the C names the generated symbols, so a reordered table is a compile error */
 enum { HRP_BYPASS, HRP_FAMILY, HRP_AMOUNT, HRP_BANDS, HRP_MODE, HRP_INPUTS };

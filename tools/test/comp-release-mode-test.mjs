@@ -10,7 +10,7 @@
  *   1. PORT. The descriptor has the `releaseMode` choice, kind choice, three values 0, 1, 2, default 0, whose source
  *      link names COMP_RELEASE_MODES.
  *   2. APPENDED. Its id is the one after the last control (18 before it), so every earlier control keeps its id.
- *   3. NOT HELD. omx-comp.decl.json's `held` no longer lists it, and omx_comp_core.h passes the parameter, not the
+ *   3. NOT HELD. omx-comp.decl.json's `held` no longer lists it, and comp_core.h passes the parameter, not the
  *      kernel default, to the instance face's release_mode argument.
  *
  * `make comp-release-mode`, part of `make test`. Exit 1 on any failure.
@@ -23,7 +23,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const dir = join(ROOT, 'plugins', 'omx-comp');
 const desc = JSON.parse(readFileSync(join(dir, 'omx-comp.descriptor.json'), 'utf8'));
 const decl = JSON.parse(readFileSync(join(dir, 'omx-comp.decl.json'), 'utf8'));
-const core = readFileSync(join(dir, 'omx_comp_core.h'), 'utf8');
+const core = readFileSync(join(dir, 'comp_core.h'), 'utf8');
 let failed = 0;
 const ok = (c, what) => {
   if (!c) { failed++; console.log(`FAIL ${what}`); }

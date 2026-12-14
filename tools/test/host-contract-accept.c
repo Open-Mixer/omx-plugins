@@ -11,7 +11,7 @@
  *
  * Exit 0 every face trusted; 1 a face not opened or its contract not trusted, the host's reason printed; 2 usage.
  */
-#include <omx-clap-host/clap_host.h>
+#include <omx-clap/host.h>
 
 #include <stdio.h>
 

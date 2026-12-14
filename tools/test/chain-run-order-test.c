@@ -14,7 +14,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "omx_strip_core.h"
+#include "strip_core.h"
 
 static int bad = 0, n = 0;
 

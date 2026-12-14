@@ -143,7 +143,7 @@ generator can keep is `order`: a chain that says `"order": "positions"` and list
 packed parameter's slot where it was (after every element's parameters, before the band counts and the appended
 parameters), its shape as shipped (`0 .. n!-1`, default 0, integer), read by nothing. `permutable` itself is gone from
 the vocabulary: no table is generated at any `n`. The faces read the flag from the parameter table
-(`OMX_PLUGIN_PARAM_UNUSED` in `include/omx_plugin_param.h`); the oracle holds an unused parameter to the opposite of
+(`OMX_PLUGIN_PARAM_UNUSED` in `include/omx-plugins/param.h`); the oracle holds an unused parameter to the opposite of
 every other's sabotage arm: a reference with it one step off is the same, sample for sample.
 
 **Where the positions are drawn.** The positions are the controls of the `Order` section, and a panel draws that

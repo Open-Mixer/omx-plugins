@@ -51,7 +51,7 @@ git -C "$ROOT" archive "$REF" include lib plugins/omx-strip presets/org.openmixe
 while read -r was now; do
   grep -rlF "<$was>" "$W/old" | while read -r f; do sed -i "s|<$was>|<$now>|" "$f"; done
 done <<'MOVED'
-omxcontract/omx_param_units.h omx-clap-host/omx_param_units.h
+omx_param_units.h omx-clap/param_units.h
 MOVED
 make -s -C "$W/old/plugins/omx-strip" build/omx-strip.clap >/dev/null || { echo "strip-bands-check: $REF's omx-strip does not build" >&2; exit 2; }
 OLD=$W/old/plugins/omx-strip/build/omx-strip.clap
@@ -64,10 +64,10 @@ sabotaged() {
   cp -r "$ROOT/include" "$ROOT/lib" "$W/$1/"
   cp -r "$ROOT/plugins/omx-strip" "$W/$1/plugins/"
   rm -rf "$W/$1/plugins/omx-strip/build"
-  cp "$W/$1/plugins/omx-strip/omx_strip_core.h" "$W/$1/core.h"
-  sed -i "$2" "$W/$1/plugins/omx-strip/omx_strip_core.h"
-  ! cmp -s "$W/$1/core.h" "$W/$1/plugins/omx-strip/omx_strip_core.h" ||
-    { echo "strip-bands-check: the sabotage ($3) found nothing to break in omx_strip_core.h" >&2; exit 2; }
+  cp "$W/$1/plugins/omx-strip/strip_core.h" "$W/$1/core.h"
+  sed -i "$2" "$W/$1/plugins/omx-strip/strip_core.h"
+  ! cmp -s "$W/$1/core.h" "$W/$1/plugins/omx-strip/strip_core.h" ||
+    { echo "strip-bands-check: the sabotage ($3) found nothing to break in strip_core.h" >&2; exit 2; }
   make -s -C "$W/$1/plugins/omx-strip" build/omx-strip.clap >/dev/null || { echo "strip-bands-check: the strip sabotaged ($3) does not build" >&2; exit 2; }
 }
 # every band processed whatever the count: the binding's band gate replaced by the maximum
@@ -82,7 +82,7 @@ $CC -O2 -std=gnu11 -Wall -Wextra -Werror $ABI -o "$W/clap-crosscheck" "$ROOT/too
 $CC -O2 -std=gnu11 -Wall -Wextra -Werror $ABI -o "$W/clap-session-crosscheck" "$ROOT/tools/test/clap-session-crosscheck.c" -ldl -lm || exit 2
 
 # The parameters, by CLAP name: today's (the first OLDN of this tree's, unchanged), and this tree's appended ones.
-OLDN=$(sed -n 's/^  OMX_STRIP_PARAM_COUNT = \([0-9]*\)$/\1/p' "$W/old/plugins/omx-strip/generated/omx_strip_params.h")
+OLDN=$(sed -n 's/^  OMX_STRIP_PARAM_COUNT = \([0-9]*\)$/\1/p' "$W/old/plugins/omx-strip/generated/strip_params.h")
 [ -n "$OLDN" ] || { echo "strip-bands-check: $REF's parameter count is unreadable" >&2; exit 2; }
 node --input-type=module -e "
 import { loadDecl } from '$ROOT/tools/gen.mjs';
@@ -92,7 +92,7 @@ for (const p of d.params) console.log([p.symbol, p.name, p.min, p.max, p.def].jo
 # today's Order value k runs the elements in row k of its table; this tree runs element e at its Position, so Order k is
 # each Position at e's place in row k (the elements and the positions in declared order; docs/chain-order-positions.md)
 awk '/OMX_STRIP_CHAIN_ORDER\[/ { on = 1; next } on && /^};/ { exit } on && /\{/ { gsub(/[{} ,]+/, " "); print }' \
-  "$W/old/plugins/omx-strip/omx_strip_core.h" > "$W/orders.txt"
+  "$W/old/plugins/omx-strip/strip_core.h" > "$W/orders.txt"
 awk -F'|' 'NR == FNR { row[n++] = $0; next } $1 ~ /Position$/ {
     line = $2 "\t"
     for (k = 0; k < n; k++) { m = split(row[k], r, " "); for (j = 1; j <= m; j++) if (r[j] == e) line = line (k ? " " : "") k ":" (j - 1) }

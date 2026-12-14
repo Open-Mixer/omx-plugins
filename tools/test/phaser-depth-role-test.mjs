@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const DIR = join(ROOT, 'plugins', 'omx-phaser');
-const header = readFileSync(join(DIR, 'generated', 'omx_phaser_params.h'), 'utf8');
+const header = readFileSync(join(DIR, 'generated', 'phaser_params.h'), 'utf8');
 const descriptor = JSON.parse(readFileSync(join(DIR, 'omx-phaser.descriptor.json'), 'utf8'));
 const decl = JSON.parse(readFileSync(join(DIR, 'omx-phaser.decl.json'), 'utf8'));
 

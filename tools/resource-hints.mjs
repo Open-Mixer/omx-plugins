@@ -7,7 +7,7 @@
  * the render the build reads, where that package owns the item; from the ONE place a plugin states it: its declaration's
  * `resourceHints`, keyed by the hint's word. tools/gen.mjs renders both carriers from it:
  *
- *   - the CLAP face: OMX_<K>_RESOURCE_HINTS in generated/omx_<kernel>_params.h, the omx_resource_hints_t the
+ *   - the CLAP face: OMX_<K>_RESOURCE_HINTS in generated/<kernel>_params.h, the omx_resource_hints_t the
  *     face's org.openmixer.resource-hints.draft/0 `get` fills;
  *   - the LV2 face: one triple per stated hint on the plugin in generated/<stem>.lv2/<stem>.ttl, in the
  *     namespace the contract names (prefix omxres).
@@ -25,7 +25,7 @@ export const HINTS_OWNER = 'omx-contract';
 
 /** The hints every shipped plugin states: what each knows about itself without a measurement (#216's first cut).
  * The figures (footprint at rest, per voice, shared load, activate time) come from measurement
- * (plugin-qualify#116) and stay undeclared until a plugin has one. */
+ * (plugin-qualification#116) and stay undeclared until a plugin has one. */
 export const REQUIRED_HINTS = Object.freeze(['threads-spawned', 'streams-from-disk', 'opens-sockets']);
 
 /** The C type, XSD datatype and the largest figure of a hint, by the word of RESOURCE_UNITS it is given in. */

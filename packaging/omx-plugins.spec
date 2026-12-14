@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 Name: omx-plugins
-Version: 0.23.0
+Version: 0.24.0
 Release: %{?omx_build}%{!?omx_build:1}%{?dist}
 License: GPL-3.0-or-later
 Summary: The OpenMixer console's delay, drive, EQ, channel strip, keyed gate and effects, as plugins for your DAW
@@ -42,11 +42,11 @@ BuildRequires: omx-clap-contract
 # omx-panel recommends omx-plugins-devel: an older one installed beside this build puts its release's contract
 # package where make test reads this one's (tools/test/contract-dir-check.sh), so a build installs none
 BuildConflicts: omx-plugins-devel < %{version}
-# the panel words: omx-panel's panel domain and its render <omxdomain/panel_codes.h>, which include/omx_panel_description.h
+# the panel words: omx-panel's panel domain and its render <omx-panel/codes.h>, which include/omx-plugins/panel_description.h
 # expands (tools/test/panel-words-check.mjs)
 BuildRequires: omx-panel-contract
 BuildRequires: clap-devel >= 1.2.7
-# include/omx_panel_description.h includes omx-panel's <omxdomain/panel_codes.h>
+# include/omx-plugins/panel_description.h includes omx-panel's <omx-panel/codes.h>
 Requires: omx-panel-contract
 BuildRequires: lv2-devel
 # %%check: the generators and checks are Node scripts; the hosts that load the built plugins
@@ -145,19 +145,19 @@ Its documentation is on openmixer.org.
 %package devel
 Summary: Headers and static library of the OpenMixer plugins, for projects that build on them
 Requires: omx-dsp-devel
-# the generated parameter headers include omx-contract's C renders, and omxplugins.pc requires omx-contract
+# the generated parameter headers include omx-contract's C renders, and omx-plugins.pc requires omx-contract
 Requires: omx-contract-devel
-# include/omx_param_contract.h includes omx-clap's unit and scale codes, <omx-clap-host/omx_param_units.h> (0.35.0) and <omx-clap-host/omx_param_scales.h>
+# include/omx-plugins/param_contract.h includes omx-clap's unit and scale codes, <omx-clap/param_units.h> (0.35.0) and <omx-clap/param_scales.h>
 Requires: omx-clap-devel
 Requires: %{name}-contract = %{version}-%{release}
 Requires: clap-devel >= 1.2.10
 
 %description devel
 The headers other projects include to use the OpenMixer plugins' parameters and
-instance code, such as omx_delay_core.h and each plugin's generated
+instance code, such as delay_core.h and each plugin's generated
 parameter header, installed in %{_includedir}/omx-plugins, and
-libomxplugins.a (pkg-config omxplugins): every plugin's CLAP face in one
-static library, with the table of their entries in omx_clap_static.h, for a
+libomxplugins.a (pkg-config omx-plugins): every plugin's CLAP face in one
+static library, with the table of their entries in omx-plugins/clap_static.h, for a
 host that runs the plugins in its own process without loading .clap files.
 Its documentation is on openmixer.org.
 
@@ -269,9 +269,10 @@ tools/integrity-check.sh %{buildroot}%{_datadir}/omx-contract/contract.d $(gzip 
 %files devel
 %license LICENSE
 %doc README.md
-%{_includedir}/omx-plugins/
+%dir %{_includedir}/omx-plugins
+%{_includedir}/omx-plugins/*.h
 %{_libdir}/libomxplugins.a
-%{_libdir}/pkgconfig/omxplugins.pc
+%{_libdir}/pkgconfig/omx-plugins.pc
 
 %files contract
 %license LICENSE
@@ -638,6 +639,11 @@ documentation is on openmixer.org.
 # END instrument-packs
 
 %changelog
+* Mon Dec 14 2026 Pau Aliagas <linuxnow@gmail.com> - 0.24.0-1
+- The naming standard, an incompatible change: the headers install under
+  <omx-plugins/...>, named without omx_ and guarded by their path, and the
+  pkg-config file is omx-plugins.pc (#275)
+
 * Thu Dec 10 2026 Pau Aliagas <linuxnow@gmail.com> - 0.23.0-1
 - Wave devel-wave-2026-12-07-n36, one train: Open-Mixer/omx-plugins #273
   #285

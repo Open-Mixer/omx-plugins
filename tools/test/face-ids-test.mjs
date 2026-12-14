@@ -82,7 +82,7 @@ if (selfTest) {
     say(indexOf(ports, 'enabled') === ids.enabledLv2Index && indexOf(ports, 'latency') === ids.latencyLv2Index,
       `${d.stem}: enabled at ${indexOf(ports, 'enabled')}, latency at ${indexOf(ports, 'latency')} (contract ${ids.enabledLv2Index}, ${ids.latencyLv2Index})`);
     const dir = join(ROOT, 'plugins', d.stem);
-    const header = readFileSync(join(dir, 'generated', `omx_${d.kernel}_params.h`), 'utf8');
+    const header = readFileSync(join(dir, 'generated', `${d.kernel}_params.h`), 'utf8');
     const def = (n) => Number(header.match(new RegExp(`^#define OMX_${K}_LV2_PORT_${n} (\\d+)u$`, 'm'))?.[1]);
     say(def('ENABLED') === ids.enabledLv2Index && def('LATENCY') === ids.latencyLv2Index, `${d.stem}: the generated header's LV2 enabled and latency are the contract's`);
     const ttl = readFileSync(join(dir, 'generated', `${d.stem}.lv2`, `${d.stem}.ttl`), 'utf8');

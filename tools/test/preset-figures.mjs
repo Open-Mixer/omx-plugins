@@ -14,7 +14,7 @@
  *
  * `make presets-figures`, part of `make test`. `--self-test` breaks a copy of each preset (a bell of 3 dB, a
  * drive of 6 dB, a spread of 0.25) and wants each figure red.
- * Needs omx-dsp (pkg-config omxdsp), a C compiler and the plugins' generated parameter headers.
+ * Needs omx-dsp (pkg-config omx-dsp), a C compiler and the plugins' generated parameter headers.
  */
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -35,8 +35,8 @@ const KERNELS = {
 function build() {
   mkdirSync(OUT, { recursive: true });
   for (const [name, [flag, stem]] of Object.entries(KERNELS)) {
-    execFileSync(CC, ['-std=gnu11', '-Wall', '-Wextra', '-Werror', '-O2', ...pkg('--cflags', 'omxdsp'), '-I' + join(ROOT, 'include'),
-      flag, '-I' + join(ROOT, 'plugins', stem, 'generated'), join(ROOT, 'tools/test/preset-figures.c'), '-o', join(OUT, name), ...pkg('--libs', 'omxdsp'), '-lm'], { stdio: 'inherit' });
+    execFileSync(CC, ['-std=gnu11', '-Wall', '-Wextra', '-Werror', '-O2', ...pkg('--cflags', 'omx-dsp'), '-I' + join(ROOT, 'include'),
+      flag, '-I' + join(ROOT, 'plugins', stem, 'generated'), join(ROOT, 'tools/test/preset-figures.c'), '-o', join(OUT, name), ...pkg('--libs', 'omx-dsp'), '-lm'], { stdio: 'inherit' });
   }
 }
 

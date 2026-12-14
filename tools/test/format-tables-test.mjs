@@ -106,7 +106,7 @@ check('the ratio controls state urn:openmixer:unit#ratio, defined in their TTL',
 
 // 4. the CLAP modules
 for (const dir of pluginDirs()) {
-  const d = loadDecl(dir), header = join(dir, 'generated', `omx_${d.kernel}_params.h`);
+  const d = loadDecl(dir), header = join(dir, 'generated', `${d.kernel}_params.h`);
   if (!existsSync(header)) continue;
   const body = readFileSync(header, 'utf8').match(new RegExp(`OMX_${d.kernel.toUpperCase()}_PARAM_MODULES\\[[^\\]]*\\] = \\{\\n([\\s\\S]*?)\\n\\};`))?.[1];
   const modules = body === undefined ? undefined : [...body.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((m) => m[1]);

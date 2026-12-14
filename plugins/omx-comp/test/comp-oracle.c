@@ -50,12 +50,12 @@
 #include <clap/clap.h>
 #include <lilv/lilv.h>
 
-#include "omx_comp_params.h"
+#include "comp_params.h"
 
-#include <omxdsp/fx/omx_comp_instance.h>
-#include <omxdsp/omx_denormal.h>
-#include <omx-clap-host/clap_host.h>  /* OMX_CLAP_METER_IS_HELD, OMX_CLAP_METER_HAS_CLIP */
-#include <omx-clap-host/clap_meters.h>
+#include <omx-dsp/fx/comp_instance.h>
+#include <omx-dsp/denormal.h>
+#include <omx-clap/host.h>  /* OMX_CLAP_METER_IS_HELD, OMX_CLAP_METER_HAS_CLIP */
+#include <omx-clap/meters.h>
 
 #define NP OMX_COMP_PARAM_COUNT
 /* 1 when the face takes a sidechain key. */

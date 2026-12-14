@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /*
  * omx_live_clap_face.c -- the CLAP face of a live-shell plugin (omx-hrp, omx-fbs), over its struct omx_live_face
- * (include/omx_live_face.h). The shell decides everything; this file carries it across CLAP's boundary.
+ * (include/omx-plugins/live_face.h). The shell decides everything; this file carries it across CLAP's boundary.
  *
  *   process()        (audio)  the host's values, a set the main thread answered adopted, the mode, the shell's run,
  *                             the report published (get_value, and an output value event per word that moved),
@@ -16,10 +16,10 @@
  * read-only), state (`symbol=value` lines of the inputs, the generated faces' format), latency (0: the shell's
  * cascade has no delay line); org.openmixer.panel-description/1, the same panel cut down as
  * org.openmixer.control-layout.draft/1, and org.openmixer.param-contract/1, each answered from the face's generated
- * rows by the readers every face shares (include/omx_clap_rows.h). Nothing is allocated, locked or called into the
+ * rows by the readers every face shares (include/omx-plugins/clap_rows.h). Nothing is allocated, locked or called into the
  * system in process().
  */
-#include "omx_live_clap_face.h"
+#include <omx-plugins/live_clap_face.h>
 
 #include <math.h>
 #include <stdatomic.h>
@@ -32,7 +32,7 @@
 #include "clap/ext/params.h"
 #include "clap/ext/state.h"
 
-#include "omx_clap_rows.h"
+#include <omx-plugins/clap_rows.h>
 
 typedef struct {
   clap_plugin_t plugin;

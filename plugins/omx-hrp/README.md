@@ -16,7 +16,7 @@ read-only: frequency, depth, Q and on, four per slot, `OMX_HRP_LV2_MAX_BANDS` sl
 ## Building
 
 The live-shell API (`omx_band_report.h`, `omx_live_shell.h`, `omx_hrp_lv2.h`) is in omx-dsp 0.32, the floor
-`packaging/omx-plugins.spec` declares. `make test` builds against the installed omx-dsp (`pkg-config omxdsp`).
+`packaging/omx-plugins.spec` declares. `make test` builds against the installed omx-dsp (`pkg-config omx-dsp`).
 
 Everything a host reads is written by `tools/live-faces.mjs` and held by `tools/test/live-faces-test.mjs`: the
 descriptor, the declared panel (the eq family, the report words as band roles, `hrp` as the origin, one exact
@@ -25,7 +25,7 @@ descriptor, the declared panel (the eq family, the report words as band roles, `
 ## The CLAP face
 
 `omx_hrp_clap.c` puts the same shell behind `lib/omx_live_clap_face.c`, the CLAP face omx-hrp and omx-fbs share
-(`include/omx_live_face.h`); its parameter table is `generated/omx_hrp_face.h`, written by `tools/live-faces.mjs` from the
+(`include/omx-plugins/live_face.h`); its parameter table is `generated/hrp_face.h`, written by `tools/live-faces.mjs` from the
 table the descriptor and the TTL come from. CLAP gives a plugin no worker thread and the shell starts none (spec 7.13):
 `process()` asks through the thread-safe `host->request_callback`, and `on_main_thread()` answers one pass, the host's main
 thread as the worker. The CLAP id is `org.openmixer.hrp`; the face is in `libomxplugins.a` as `omx_clap_entry_hrp`.
@@ -42,7 +42,7 @@ is 1); it has no `mode` and no report ports, and publishes a `latency` port this
 - The CLAP face offers no `clap.gui` and neither face serves org.openmixer.panel-description/1: the panel is in
   `omx-hrp.panel.json` only (no omx plugin offers `clap.gui` yet).
 - Neither face has been run in Ardour, plugin-hostd or the console; clap-validator was not installed where this was built.
-- Not gated by `omx-rt-gate` (omx-plugins#334), not qualified per class, rate and quantum, and no TSAN arm for the
+- Not gated by `omx-dsp-rt-gate` (omx-plugins#334), not qualified per class, rate and quantum, and no TSAN arm for the
   run()/work()/work_response() handoff.
 - The marks of a plugin's own notches reach a surface through the host's `curve_points` reply, which carries no marks
   today: a plugin-hostd-protocol minor and a plugin-hostd change.

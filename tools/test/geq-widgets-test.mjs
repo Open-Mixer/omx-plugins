@@ -38,7 +38,7 @@ check(same(Object.keys(declared), bands) && Object.values(declared).every((w) =>
 const described = panelDescription(d).controls.map((c) => [c.symbol, c.widget]);
 check(same(described, bands.map((b) => [b, 'fader'])), 'the panel description draws every band as a fader', JSON.stringify(described));
 
-const header = readFileSync(join(DIR, 'generated', 'omx_geq_params.h'), 'utf8');
+const header = readFileSync(join(DIR, 'generated', 'geq_params.h'), 'utf8');
 const rows = [...header.matchAll(/OMX_CLAP_WIDGET_(\w+), "fx\.geq\.(band\d+)"/g)].map((m) => [m[2], m[1]]);
 check(same(rows, bands.map((b) => [b, 'FADER'])), 'the generated header serves 31 faders in band order and no knob', JSON.stringify(rows));
 

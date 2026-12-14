@@ -22,7 +22,7 @@ plugin carries. A meter is never also a read-only parameter: CLAP has a word for
 refuses a meter symbol a parameter answers to.
 
 No released CLAP SDK ships `clap/ext/draft/meters.h` yet. omx-clap installs its declaration as
-`<omx-clap-host/clap_meters.h>` (it includes the SDK's header instead once the SDK has it), and the
+`<omx-clap/meters.h>` (it includes the SDK's header instead once the SDK has it), and the
 plugins include that one. `tools/test/meters-abi-test.c`, run by `make test`, holds its id, enums,
 sizes and offsets.
 
@@ -93,12 +93,12 @@ does not expose yet (FX-14, #148), so today it would read 0 for ever.
   publication, the longest run of consecutive samples over full scale since the last read, per
   channel, unless its declaration says `clip: false`. It says digital over-full-scale, nothing of
   the analog stage. The meter flags `OMX_CLAP_METER_HAS_CLIP` (bit 9, omx-clap's
-  `<omx-clap-host/clap_host.h>`) and, written as the host reads them, `get_values()` gives one more value after
+  `<omx-clap/host.h>`) and, written as the host reads them, `get_values()` gives one more value after
   the channels when the host leaves room for it: 1 if a run of any channel ran since the last read,
   0 otherwise. A held meter also carries `OMX_CLAP_METER_IS_HELD` (bit 8). The LV2 face writes the
   block's values to its ports on each run and has no reader to hold for.
 - **Per block, and coherent.** After each `process()` the audio thread publishes the values of
-  every meter at once, through `include/omx_meter_ring.h`, and every meter carries
+  every meter at once, through `include/omx-plugins/meter_ring.h`, and every meter carries
   `CLAP_METER_IS_COHERENT`: one `get_values()` never mixes two blocks, so a host may derive a
   balance from a level's two legs. (Two calls, for two meters, may still read two blocks.)
 - **The ring.** The recipe the draft's header documents: three copies of the values and one
@@ -120,7 +120,7 @@ does not expose yet (FX-14, #148), so today it would read 0 for ever.
 
 ## The tests
 
-Both faces compute one block's values in one place, `include/omx_face_meters.h`: the CLAP face publishes them,
+Both faces compute one block's values in one place, `include/omx-plugins/face_meters.h`: the CLAP face publishes them,
 the LV2 face writes them to its ports as floats.
 
 The identity test (`test/<kernel>-oracle.c`) reads every meter after every block of its plan

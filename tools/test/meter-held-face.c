@@ -32,9 +32,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <omx-clap-host/clap_host.h> /* OMX_CLAP_METER_IS_HELD, OMX_CLAP_METER_HAS_CLIP */
-#include <omx-clap-host/clap_meters.h>
-#include <omxdsp/omxdsp_definitions.h> /* OMX_ORACLE_FULL_RATES_INIT */
+#include <omx-clap/host.h> /* OMX_CLAP_METER_IS_HELD, OMX_CLAP_METER_HAS_CLIP */
+#include <omx-clap/meters.h>
+#include <omx-dsp/definitions.h> /* OMX_ORACLE_FULL_RATES_INIT */
 
 #include "clap/entry.h"
 #include "clap/factory/plugin-factory.h"

@@ -164,9 +164,9 @@ const wobbleControls = (rearms) => ({
 /** A stand-in omx-dsp: the real headers, plus a wobble instance face of the generated shape. */
 function fakeOmxdsp(dst, args = 'float rate_hz, float depth, float mix, int mode') {
   const real = omxdspInclude();
-  if (!real) throw new Error('no omx-dsp headers (pkg-config omxdsp, or OMXDSP_INCLUDE)');
+  if (!real) throw new Error('no omx-dsp headers (pkg-config omx-dsp, or OMXDSP_INCLUDE)');
   if (!existsSync(dst)) cpSync(real, dst, { recursive: true });
-  const fx = join(dst, existsSync(join(dst, 'omxdsp')) ? 'omxdsp' : '', 'fx', 'omx_wobble_instance.h');
+  const fx = join(dst, existsSync(join(dst, 'omx-dsp')) ? 'omx-dsp' : '', 'fx', 'wobble_instance.h');
   writeFileSync(fx, `#ifndef OMX_WOBBLE_INSTANCE_H
 #define OMX_WOBBLE_INSTANCE_H
 #include <stdint.h>
@@ -381,21 +381,21 @@ async function main() {
   };
   const dspName = (() => {
     const inc = realInc;
-    const h = readFileSync(join(inc, 'omxdsp', 'omx_lfo.h'), 'utf8');
+    const h = readFileSync(join(inc, 'omx-dsp', 'lfo.h'), 'utf8');
     return h.match(/static inline \w+ (omx_lfo_[a-z_]+)\s*\(/)[1];
   })();
   const SABOTAGE = [
     ['declValid', 'declaration', () => edit(`${P}/omx-drive.descriptor.json`, (s) => s.replace('"org.openmixer.drive"', '"org.openmixer.delay"'))],
-    ['generatedFresh', 'params-header', () => edit(`${P}/generated/omx_drive_params.h`, (s) => `${s}\n`)],
+    ['generatedFresh', 'params-header', () => edit(`${P}/generated/drive_params.h`, (s) => `${s}\n`)],
     ['generatedFresh', 'lv2-description', () => edit(`${P}/generated/omx-drive.lv2/omx-drive.ttl`, (s) => s.replace('lv2:default 0 ;', 'lv2:default 1 ;'))],
     ['makefile', 'makefile', () => edit(`${P}/Makefile`, (s) => s.replace('urn:openmixer:drive', 'urn:openmixer:drives'))],
     // the generated faces reach the table directly and through the binding: both includes go
-    ['face', 'clap-face', () => edit(`${P}/omx_drive_clap.c`, (s) => s.replace('#include "omx_drive_params.h"', '').replace('#include "omx_drive_core.h"', ''))],
+    ['face', 'clap-face', () => edit(`${P}/omx_drive_clap.c`, (s) => s.replace('#include "drive_params.h"', '').replace('#include "drive_core.h"', ''))],
     ['face', 'lv2-face', () => edit(`${P}/omx_drive_lv2.c`, (s) => s.replace('lv2_descriptor(uint32_t', 'lv2_descriptor_gone(uint32_t'))],
-    ['kernelBinding', 'kernel-binding', () => edit(`${P}/omx_drive_core.h`, (s) => `#define OMX_WIZARD_STUB 1\n${s}`)],
+    ['kernelBinding', 'kernel-binding', () => edit(`${P}/drive_core.h`, (s) => `#define OMX_WIZARD_STUB 1\n${s}`)],
     ['kernelBinding', 'kernel-binding', () => {
       // only omx_denormal.h left: an omx-dsp header, but not the plugin's own kernel
-      const undo = ['omx_drive_core.h'].map((f) => edit(`${P}/${f}`, (s) => s.replace(/#include <omxdsp\/fx\/omx_drive_instance\.h>\n/, '')));
+      const undo = ['drive_core.h'].map((f) => edit(`${P}/${f}`, (s) => s.replace(/#include <omx-dsp\/fx\/drive_instance\.h>\n/, '')));
       return () => undo.forEach((u) => u());
     }],
     ['kernelBinding', 'kernel-binding', () => edit(`${P}/omx-drive.decl.json`, (s) => s.replace(/"kernels": \[[^\]]*\]/, '"kernels": ["drive", "delay"]'))],
@@ -574,7 +574,7 @@ async function main() {
   };
   sourceRefused('a kernel omx-contract lacks', 'nosuch', 'omx-contract', 'has no data/kernels/nosuch.json');
   // balance: a contract kernel omx-dsp gives no instance face (delay, chorus and the rest have one now)
-  sourceRefused('a kernel with no instance face', 'balance', 'omx-dsp', 'has no <omxdsp/fx/omx_balance_instance.h>');
+  sourceRefused('a kernel with no instance face', 'balance', 'omx-dsp', 'has no <omx-dsp/fx/omx_balance_instance.h>');
   {
     // A face whose init is handed the rings, the shape the faces had before the generator's: written
     // here, so the arm does not depend on which of omx-dsp's faces still has it.

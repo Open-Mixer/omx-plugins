@@ -65,14 +65,14 @@
 #include <lv2/time/time.h>
 #include <lv2/urid/urid.h>
 {{/tempo}}
-#include "omx_{{kernel}}_params.h"
+#include "{{kernel}}_params.h"
 
-{{^chain}}#include <omxdsp/fx/omx_{{face}}_instance.h>
-{{/chain}}{{#chain}}{{#faces}}#include <omxdsp/fx/omx_{{face}}_instance.h>
-{{/faces}}{{/chain}}#include <omxdsp/omx_denormal.h>
-{{#metered}}#include <omx-clap-host/clap_host.h>  /* OMX_CLAP_METER_IS_HELD, OMX_CLAP_METER_HAS_CLIP */
-#include <omx-clap-host/clap_meters.h>
-{{#meterLinear}}#include <omxdsp/omx_dyn.h>
+{{^chain}}#include <omx-dsp/fx/{{face}}_instance.h>
+{{/chain}}{{#chain}}{{#faces}}#include <omx-dsp/fx/{{face}}_instance.h>
+{{/faces}}{{/chain}}#include <omx-dsp/denormal.h>
+{{#metered}}#include <omx-clap/host.h>  /* OMX_CLAP_METER_IS_HELD, OMX_CLAP_METER_HAS_CLIP */
+#include <omx-clap/meters.h>
+{{#meterLinear}}#include <omx-dsp/dyn.h>
 {{/meterLinear}}{{/metered}}{{#arrays}}
 _Static_assert({{count}} == {{extent}}, "the declaration names one {{arg}} parameter per band of the face");
 {{/arrays}}

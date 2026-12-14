@@ -1,5 +1,5 @@
 {
-  "$comment": "THE declaration of omx-test-transport-probe, a test plugin: an effect whose audio passes unchanged, that records the CLAP transport it is handed each block where a test reads it (the org.openmixer.test-transport-probe/1 extension, omx_test_transport_probe.h).",
+  "$comment": "THE declaration of omx-test-transport-probe, a test plugin: an effect whose audio passes unchanged, that records the CLAP transport it is handed each block where a test reads it (the org.openmixer.test-transport-probe/1 extension, test_transport_probe.h).",
   "stem": "omx-test-transport-probe",
   "kernel": "test_transport_probe",
   "role": "test",

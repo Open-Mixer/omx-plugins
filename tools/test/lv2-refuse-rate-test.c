@@ -15,7 +15,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#include "omx_lv2_face.h"
+#include <omx-plugins/lv2_face.h>
 
 static int inits;
 static int stub_init(void *core, uint32_t rate) {

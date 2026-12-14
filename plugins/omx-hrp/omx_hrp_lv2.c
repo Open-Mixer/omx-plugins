@@ -23,7 +23,7 @@
 #include <lv2/core/lv2.h>
 #include <lv2/worker/worker.h>
 
-#include <omxdsp/analysis/omx_hrp_lv2.h>
+#include <omx-dsp/analysis/hrp_lv2.h>
 
 #define OMX_HRP_LV2_URI "urn:openmixer:hrp"
 #define OMX_HRP_LV2_SLOTS OMX_HRP_LV2_MAX_BANDS

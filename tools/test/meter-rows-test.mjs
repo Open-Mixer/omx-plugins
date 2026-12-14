@@ -3,7 +3,7 @@
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /*
  * meter-rows-test.mjs — the meter words `held` and `clip` of a declaration reach the face rows tools/gen.mjs
- * emits (include/omx_plugin_face.h's struct omx_face_meter): held unless the meter says `held: false`, a clip word
+ * emits (include/omx-plugins/face.h's struct omx_face_meter): held unless the meter says `held: false`, a clip word
  * on a level the face measures unless it says `clip: false`, none on a reading of the kernel's, and a clip word on
  * a gain reduction refused. The generated plugins are held to the same: the comp's gain reduction holds and
  * carries no clip, its input and output levels hold and carry one.

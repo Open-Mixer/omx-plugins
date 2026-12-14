@@ -9,7 +9,7 @@ How a plugin over an omx-dsp effect kernel is born, and what a person writes.
 | Input | Where | Who writes it |
 |---|---|---|
 | The kernel's controls: names, travels, choices | the installed omx-contract, read only through its JSON render (`omx-contract.json` in `pkg-config --variable=datadir omx-contract`) | omx-contract |
-| The kernel's instance face: `init`, `resolve`, `run`, latency | omx-dsp, `<omxdsp/fx/omx_<kernel>_instance.h>` | omx-dsp |
+| The kernel's instance face: `init`, `resolve`, `run`, latency | omx-dsp, `<omx-dsp/fx/<kernel>_instance.h>` | omx-dsp |
 | The plugin: identity, design choices, `panel`, `console` | `plugins/<stem>/<stem>.decl.json`, the folder's ONE hand-written file | a person, from the wizard's draft |
 
 There is no answers file. The declaration is the wizard's input and its output.
@@ -72,7 +72,7 @@ Step 3 refuses while any `REVIEW` mark is left, naming each by its JSON pointer.
 settled it fills the derived fields and runs `tools/gen.mjs`, which writes:
 
 - per plugin: `generated/` (parameter header, LV2 bundle text), the
-  `Makefile`, `omx_<kernel>_clap.c`, `omx_<kernel>_lv2.c`, the binding `omx_<kernel>_core.h` and
+  `Makefile`, `omx_<kernel>_clap.c`, `omx_<kernel>_lv2.c`, the binding `<kernel>_core.h` and
   the kernel-identity test `test/<kernel>-oracle.c`, each with a GENERATED banner;
 - across plugins, from the folders: the README's catalogue and sections, the RPM `%files` lists and
   CI's installed-file lists, each between `BEGIN GENERATED` and `END GENERATED` lines.
@@ -211,7 +211,7 @@ An instrument or probe that only a host's own tests create (the console's job pr
 voice, echo notes and read the transport a block was handed) is declared with `"role": "test"`
 (schema `$defs.testPlugin`): its identity and the `constants` its face runs with and its oracle
 predicts from. There is no wizard and no kernel: the CLAP face, the Makefile and the oracle with its
-sabotage arms are written by hand, and `tools/gen.mjs` writes `generated/omx_<kernel>_decl.h` from
+sabotage arms are written by hand, and `tools/gen.mjs` writes `generated/<kernel>_decl.h` from
 the declaration (`tools/test-plugins.mjs`).
 
 A test plugin is linked into libomxplugins.a in a table of its own, `OMX_CLAP_STATIC_TEST_PLUGINS`:

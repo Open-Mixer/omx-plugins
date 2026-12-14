@@ -33,10 +33,10 @@
 #include <clap/clap.h>
 #include <lilv/lilv.h>
 
-#include "omx_geq_params.h"
+#include "geq_params.h"
 
-#include <omxdsp/fx/omx_geq_instance.h>
-#include <omxdsp/omx_denormal.h>
+#include <omx-dsp/fx/geq_instance.h>
+#include <omx-dsp/denormal.h>
 
 _Static_assert(31 == OMX_GEQ_BANDS, "the declaration names one band parameter per band of the face");
 

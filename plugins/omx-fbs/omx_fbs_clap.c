@@ -3,13 +3,13 @@
 /*
  * omx_fbs_clap.c -- the CLAP face of omx-fbs: lib/omx_live_clap_face.c over omx-dsp's live shell (omx_fbs_lv2.h),
  * the same shell and the same per-block order as the LV2 face (omx_fbs_lv2.c). The parameter table is
- * generated/omx_fbs_face.h (tools/live-faces.mjs); this file only puts the shell behind the face's function pointers.
+ * generated/fbs_face.h (tools/live-faces.mjs); this file only puts the shell behind the face's function pointers.
  */
-#include "omx_live_clap_face.h"
+#include <omx-plugins/live_clap_face.h>
 
-#include <omxdsp/analysis/omx_fbs_lv2.h>
+#include <omx-dsp/analysis/fbs_lv2.h>
 
-#include "omx_fbs_face.h"
+#include "fbs_face.h"
 
 /* the inputs by id, in the table's order: the C names the generated symbols, so a reordered table is a compile error */
 enum { FBS_MODE, FBS_POOL, FBS_HOLD, FBS_BANDS, FBS_MERGE, FBS_COOLDOWN, FBS_INPUTS };

@@ -8,16 +8,16 @@ import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
-/** omx-dsp's include directory (the one holding omxdsp/): OMXDSP_INCLUDE, or pkg-config's includedir. */
+/** omx-dsp's include directory (the one holding omx-dsp/): OMXDSP_INCLUDE, or pkg-config's includedir. */
 export function omxdspInclude() {
   if (process.env.OMXDSP_INCLUDE) return process.env.OMXDSP_INCLUDE;
   let dir;
   try {
-    dir = execFileSync('pkg-config', ['--variable=includedir', 'omxdsp'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    dir = execFileSync('pkg-config', ['--variable=includedir', 'omx-dsp'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
   } catch {
     return undefined;
   }
-  return dir && existsSync(join(dir, 'omxdsp')) ? dir : undefined;
+  return dir && existsSync(join(dir, 'omx-dsp')) ? dir : undefined;
 }
 
 /**

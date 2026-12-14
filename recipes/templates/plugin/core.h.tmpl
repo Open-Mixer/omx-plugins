@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /*
- * omx_{{kernel}}_core.h — {{stem}}'s binding to omx-dsp's {{kernel}} kernel: the ONE place both faces
+ * {{kernel}}_core.h — {{stem}}'s binding to omx-dsp's {{kernel}} kernel: the ONE place both faces
  * (omx_{{kernel}}_clap.c, omx_{{kernel}}_lv2.c) reach the DSP. It holds no DSP of its own: it hands the
- * declared parameter values, by name, to omx-dsp's instance face (<omxdsp/fx/omx_{{face}}_instance.h>)
+ * declared parameter values, by name, to omx-dsp's instance face (<omx-dsp/fx/{{face}}_instance.h>)
  * and runs it. The instance is plain inline state: nothing is allocated, locked or called into the
  * system, in process or at activate.
  *
@@ -13,19 +13,19 @@
 {{/renames}}{{#heldArgs}} * `{{arg}}` is no parameter: the declaration holds it at its kernel's declared default, {{at}}.
 {{/heldArgs}}{{#fixed}} * `{{control}}` is not a parameter of this plugin: it is passed at {{at}}.
 {{/fixed}} */
-#ifndef OMX_{{K}}_CORE_H
-#define OMX_{{K}}_CORE_H
+#ifndef OMX_PLUGINS_{{K}}_CORE_H
+#define OMX_PLUGINS_{{K}}_CORE_H
 
 #include <math.h>
 #include <stdint.h>
 #include <string.h>
 
 /* The generated table FIRST: its guard is omx-dsp's own, so the instance header reads this table. */
-#include "omx_{{kernel}}_params.h"
-#include "omx_plugin_face.h"
+#include "{{kernel}}_params.h"
+#include <omx-plugins/face.h>
 
-#include <omxdsp/fx/omx_{{face}}_instance.h>
-{{#meterLinear}}#include <omxdsp/omx_dyn.h>
+#include <omx-dsp/fx/{{face}}_instance.h>
+{{#meterLinear}}#include <omx-dsp/dyn.h>
 {{/meterLinear}}{{#arrays}}
 _Static_assert({{count}} == {{extent}}, "the declaration names one {{arg}} parameter per band of the face");
 {{/arrays}}
@@ -84,4 +84,4 @@ static inline void omx_{{kernel}}_core_run(Omx{{Kernel}}Core *c, const float *ke
   omx_{{face}}_instance_{{runFn}}(&c->inst, key{{keyTail}}, in_l, in_r, out_l, out_r, frames);
 }
 {{/keyed}}
-{{vtable}}#endif /* OMX_{{K}}_CORE_H */
+{{vtable}}#endif /* OMX_PLUGINS_{{K}}_CORE_H */

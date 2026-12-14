@@ -33,4 +33,4 @@ bit-exact, the no-callback sabotage red.
 - The report carries four words per slot, so a surface draws every mark as `fbs-live`; telling a fixed-pool notch from a
   live bell needs the shell's `origin` and `shape` words on the wire (the host's `curve_points` reply, a
   plugin-hostd-protocol minor).
-- Not gated by `omx-rt-gate` (omx-plugins#334), and not qualified per class, rate and quantum.
+- Not gated by `omx-dsp-rt-gate` (omx-plugins#334), and not qualified per class, rate and quantum.
