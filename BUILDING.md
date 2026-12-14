@@ -220,7 +220,7 @@ shipped files are made from:
 - every file its faces compile: each face's source and every header the compiler reads for it (each face's compile
   line as `make -n -C plugins/<stem>` prints it, run again with `-M`: the compiler's own dependency list), the tree's
   files (its own and the shared `lib/` and `include/`) and the installed headers of omx-dsp, omx-contract and omx-clap
-  (those under `omx-dsp/`, `` and `omx-clap-host/` of the include directory); these carry its sources,
+  (those under `omx-dsp/` and `omx-clap/` of the include directory, and omx-contract's `omx_*.h` at its root); these carry its sources,
   its contract (the generated header, from the descriptor and the kernel's linked values) and its DSP inputs;
 - every file of its LV2 bundle's text (`generated/<stem>.lv2/`);
 
