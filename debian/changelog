@@ -1,3 +1,11 @@
+omx-plugins (0.24.0) unstable; urgency=medium
+
+  * The naming standard, an incompatible change: the headers install under
+    <omx-plugins/...>, named without omx_ and guarded by their path, and the
+    pkg-config file is omx-plugins.pc (#275)
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Mon, 14 Dec 2026 08:34:09 +0100
+
 omx-plugins (0.23.0) unstable; urgency=medium
 
   * Wave devel-wave-2026-12-07-n36, one train: Open-Mixer/omx-plugins #273
