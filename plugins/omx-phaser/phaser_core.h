@@ -10,8 +10,8 @@
  * GENERATED — DO NOT EDIT BY HAND. Produced by tools/gen.mjs from plugins/omx-phaser/omx-phaser.decl.json and
  * the face's resolve() prototype: each argument takes the parameter whose contract control it names.
  */
-#ifndef OMX_PHASER_CORE_H
-#define OMX_PHASER_CORE_H
+#ifndef OMX_PLUGINS_PHASER_CORE_H
+#define OMX_PLUGINS_PHASER_CORE_H
 
 #include <math.h>
 #include <stdint.h>
@@ -76,4 +76,4 @@ static const struct omx_face_core OMX_PHASER_CORE = {sizeof(OmxPhaserCore), omx_
                                                    omx_phaser_core_latency_v, omx_phaser_core_run_v,
                                                    NULL};
 
-#endif /* OMX_PHASER_CORE_H */
+#endif /* OMX_PLUGINS_PHASER_CORE_H */

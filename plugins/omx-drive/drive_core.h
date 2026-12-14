@@ -10,8 +10,8 @@
  * GENERATED — DO NOT EDIT BY HAND. Produced by tools/gen.mjs from plugins/omx-drive/omx-drive.decl.json and
  * the face's resolve() prototype: each argument takes the parameter whose contract control it names.
  */
-#ifndef OMX_DRIVE_CORE_H
-#define OMX_DRIVE_CORE_H
+#ifndef OMX_PLUGINS_DRIVE_CORE_H
+#define OMX_PLUGINS_DRIVE_CORE_H
 
 #include <math.h>
 #include <stdint.h>
@@ -81,4 +81,4 @@ static const struct omx_face_core OMX_DRIVE_CORE = {sizeof(OmxDriveCore), omx_dr
                                                    omx_drive_core_latency_v, omx_drive_core_run_v,
                                                    NULL};
 
-#endif /* OMX_DRIVE_CORE_H */
+#endif /* OMX_PLUGINS_DRIVE_CORE_H */

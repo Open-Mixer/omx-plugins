@@ -17,7 +17,7 @@ export function omxdspInclude() {
   } catch {
     return undefined;
   }
-  return dir && existsSync(join(dir, 'omxdsp')) ? dir : undefined;
+  return dir && existsSync(join(dir, 'omx-dsp')) ? dir : undefined;
 }
 
 /**

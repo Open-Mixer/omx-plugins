@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
  *
- * test_transport_probe.h — the extension of omx test-transport-probe, a TEST plugin (role test:
+ * omx_test_transport_probe.h — the extension of omx test-transport-probe, a TEST plugin (role test:
  * linked into libomxplugins.a, created by id, never listed or installed): the transport its last
  * block was handed, whole, for a host's own tests.
  *
@@ -13,8 +13,8 @@
  * (odd while it writes); last() copies it from any thread, retrying while a write is in progress, and
  * answers false when no block has run yet or no consistent copy was had in a bounded number of tries.
  */
-#ifndef OMX_TEST_TRANSPORT_PROBE_H
-#define OMX_TEST_TRANSPORT_PROBE_H
+#ifndef OMX_PLUGINS_TEST_TRANSPORT_PROBE_H
+#define OMX_PLUGINS_TEST_TRANSPORT_PROBE_H
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -48,4 +48,4 @@ typedef struct omx_test_transport_probe {
 }
 #endif
 
-#endif /* OMX_TEST_TRANSPORT_PROBE_H */
+#endif /* OMX_PLUGINS_TEST_TRANSPORT_PROBE_H */

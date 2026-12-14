@@ -10,8 +10,8 @@
  * GENERATED — DO NOT EDIT BY HAND. Produced by tools/gen.mjs from plugins/omx-balancer/omx-balancer.decl.json and
  * the face's resolve() prototype: each argument takes the parameter whose contract control it names.
  */
-#ifndef OMX_BALANCER_CORE_H
-#define OMX_BALANCER_CORE_H
+#ifndef OMX_PLUGINS_BALANCER_CORE_H
+#define OMX_PLUGINS_BALANCER_CORE_H
 
 #include <math.h>
 #include <stdint.h>
@@ -74,4 +74,4 @@ static const struct omx_face_core OMX_BALANCER_CORE = {sizeof(OmxBalancerCore), 
                                                    omx_balancer_core_latency_v, omx_balancer_core_run_v,
                                                    NULL};
 
-#endif /* OMX_BALANCER_CORE_H */
+#endif /* OMX_PLUGINS_BALANCER_CORE_H */

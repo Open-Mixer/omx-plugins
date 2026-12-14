@@ -5,7 +5,7 @@
  * gen.mjs — every file a plugin's faces read, generated from its ONE declaration
  * (plugins/<stem>/<stem>.decl.json):
  *
- *   plugins/<stem>/generated/omx_<kernel>_params.h   the parameter table the CLAP and LV2 faces read
+ *   plugins/<stem>/generated/<kernel>_params.h   the parameter table the CLAP and LV2 faces read
  *   plugins/<stem>/generated/<stem>.lv2/manifest.ttl  the LV2 bundle's manifest
  *   plugins/<stem>/generated/<stem>.lv2/<stem>.ttl    the LV2 plugin description
  *
@@ -13,7 +13,7 @@
  * `chain` runs several kernels' faces in order), the rest of its folder (the declaration
  * is then the folder's one hand-written file), from recipes/templates/plugin/:
  *
- *   plugins/<stem>/omx_<kernel>_core.h               the binding: each parameter to the resolve()
+ *   plugins/<stem>/<kernel>_core.h               the binding: each parameter to the resolve()
  *                                                    argument of omx-dsp's instance face it names
  *   plugins/<stem>/test/<kernel>-oracle.c            the kernel-identity test against that face
  *   plugins/<stem>/omx_<kernel>_clap.c, _lv2.c       the CLAP and LV2 faces
@@ -402,7 +402,10 @@ function chainKernels(file, d) {
  * undefined where the tree has no git or no such tag (a tarball build). */
 function shippedSymbols(d, tag) {
   try {
-    const text = execFileSync('git', ['-C', d.tree, 'show', `${tag}:plugins/${d.stem}/generated/omx_${d.kernel}_params.h`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    // the header's name at that tag: <kernel>_params.h since the naming standard, omx_<kernel>_params.h in a release before it
+    const show = (name) => execFileSync('git', ['-C', d.tree, 'show', `${tag}:plugins/${d.stem}/generated/${name}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    let text;
+    try { text = show(`${d.kernel}_params.h`); } catch { text = show(`omx_${d.kernel}_params.h`); }
     // the rows of the parameter table alone: the header holds other tables of strings after it
     const table = text.slice(text.indexOf(`OMX_${d.kernel.toUpperCase()}_PARAMS[`)).split('\n};')[0];
     return [...table.matchAll(/^\s*\{ "([A-Za-z0-9_]+)", "/gm)].map((m) => m[1]);
@@ -755,13 +758,13 @@ export function emitParamsHeader(d) {
   const labelsName = (p) => `${P}_${macro(p.symbol)}_LABELS`;
   const ports = lv2Ports(d);
   const firstParam = ports.find((p) => p.param).index;
-  return `${BANNER}#ifndef OMX_${K}_PARAMS_H
-#define OMX_${K}_PARAMS_H
+  return `${BANNER}#ifndef OMX_PLUGINS_${K}_PARAMS_H
+#define OMX_PLUGINS_${K}_PARAMS_H
 /*
  * GENERATED — DO NOT EDIT BY HAND.
  * Produced by tools/gen.mjs from plugins/${d.stem}/${d.stem}.decl.json.
  * Regenerate: \`make -C plugins/${d.stem} gen\`, then commit the result. Order is append-only.
- * The include guard is omx-dsp's own <omx-dsp/params/omx_${d.kernel}_params.h>: included first, this
+ * The include guard is its installed path, <omx-plugins/${d.kernel}_params.h> (omx-contract docs/naming.md); this
  * table is the one the kernel's instance header reads.
  */
 #include <stddef.h>
@@ -845,7 +848,7 @@ ${ports.filter((p) => !p.param && !p.meter).map((p) => `#define OMX_${K}_LV2_POR
 #define OMX_${K}_LV2_PORT_FIRST_METER ${ports.find((p) => p.meter)?.index ?? ports.length}u
 #define OMX_${K}_LV2_PORT_COUNT ${ports.length}u
 
-#endif /* OMX_${K}_PARAMS_H */
+#endif /* OMX_PLUGINS_${K}_PARAMS_H */
 `;
 }
 
@@ -1234,7 +1237,7 @@ export function meterRows(d, face) {
         const r = m.read.match(/^([a-z][a-z0-9_]*)(?:\(([0-9]+)\))?$/);
         if (!r) throw new Error(`${where}: read '${m.read}' is not <reading> or <reading>(<band>)`);
         const reading = face?.readings?.[r[1]];
-        if (face && !reading) throw new Error(`${where}: omx-dsp's <omx-dsp/fx/omx_${K}_instance.h> has no float omx_${K}_instance_${r[1]}(const ${face.type} *${r[2] === undefined ? '' : ', uint32_t'})`);
+        if (face && !reading) throw new Error(`${where}: omx-dsp's <omx-dsp/fx/${K}_instance.h> has no float omx_${K}_instance_${r[1]}(const ${face.type} *${r[2] === undefined ? '' : ', uint32_t'})`);
         if (reading && reading.banded !== (r[2] !== undefined)) throw new Error(`${where}: omx_${K}_instance_${r[1]} ${reading.banded ? 'takes' : 'takes no'} band index`);
         const call = (self) => `omx_${K}_instance_${r[1]}(${self}${r[2] === undefined ? '' : `, ${r[2]}u`})`;
         core = call('&c->inst');
@@ -1405,14 +1408,14 @@ export function generateInstance(d) {
     [`omx_${d.kernel}_lv2.c`]: withBanner(render(template('lv2.c.tmpl'), view), d, '//'),
     ...(d.variantOf
       ? familyCoreFiles(d, view, binding, one, lat)
-      : { [`omx_${d.kernel}_core.h`]: render(template('core.h.tmpl'), { ...view, vtable: render(partial('core-vtable.h.tmpl'), view) }) }),
+      : { [`${d.kernel}_core.h`]: render(template('core.h.tmpl'), { ...view, vtable: render(partial('core-vtable.h.tmpl'), view) }) }),
     [`test/${d.kernel}-oracle.c`]: render(template('oracle.c.tmpl'), view),
   };
 }
 
 /**
- * The core of a variant of a band-count family (tools/variants.mjs): ONE family header, include/omx_<face>_family_core.h,
- * written over the face's compile-time band count, and the variant's own omx_<kernel>_core.h, which names its
+ * The core of a variant of a band-count family (tools/variants.mjs): ONE family header, include/omx-plugins/<face>_family_core.h,
+ * written over the face's compile-time band count, and the variant's own <kernel>_core.h, which names its
  * parameters, includes the family header and keeps the variant's names as the family's. Every variant renders the
  * family header to the same text (nothing in it is the variant's), so `gen --check` of any variant holds it.
  * A per-band argument's parameters are found by band and symbol (`b<n>_<symbol>`, band by band), which the family
@@ -1453,8 +1456,8 @@ function familyCoreFiles(d, view, binding, one, lat) {
   if (fview.perBand !== per.length) throw new Error(`${where}: band 2's parameters do not follow band 1's (${fview.perBand} apart, ${per.length} per band)`);
   const vview = { ...view, base: d.variantOf.stem, FACE, family: fam, Family: fview.Kernel, FAMILY: fview.K, bands: d.variantOf.bands, arrays: fview.arrays };
   return {
-    [`../../include/omx_${fam}_core.h`]: render(template('family-core.h.tmpl'), { ...fview, vtable: render(partial('core-vtable.h.tmpl'), fview) }),
-    [`omx_${d.kernel}_core.h`]: render(template('variant-core.h.tmpl'), vview),
+    [`../../include/omx-plugins/${fam}_core.h`]: render(template('family-core.h.tmpl'), { ...fview, vtable: render(partial('core-vtable.h.tmpl'), fview) }),
+    [`${d.kernel}_core.h`]: render(template('variant-core.h.tmpl'), vview),
   };
 }
 
@@ -1635,7 +1638,7 @@ export function generateChain(d) {
     Makefile: withBanner(render(template('Makefile.tmpl'), view), d, '#'),
     [`omx_${d.kernel}_clap.c`]: withBanner(render(template('clap.c.tmpl'), view), d, '//'),
     [`omx_${d.kernel}_lv2.c`]: withBanner(render(template('lv2.c.tmpl'), view), d, '//'),
-    [`omx_${d.kernel}_core.h`]: render(template('chain-core.h.tmpl'), { ...view, vtable: render(partial('core-vtable.h.tmpl'), view) }),
+    [`${d.kernel}_core.h`]: render(template('chain-core.h.tmpl'), { ...view, vtable: render(partial('core-vtable.h.tmpl'), view) }),
     [`test/${d.kernel}-oracle.c`]: render(template('oracle.c.tmpl'), view),
   };
 }
@@ -1644,7 +1647,7 @@ export function generateChain(d) {
 export function generate(d) {
   const lv2 = `generated/${d.stem}.lv2`;
   return {
-    [`generated/omx_${d.kernel}_params.h`]: emitParamsHeader(d),
+    [`generated/${d.kernel}_params.h`]: emitParamsHeader(d),
     [`${lv2}/manifest.ttl`]: emitManifest(d),
     [`${lv2}/${d.stem}.ttl`]: emitPluginTtl(d),
     ...(d.binding === 'instance' ? generateInstance(d) : {}),

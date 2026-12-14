@@ -5,8 +5,8 @@
  * omx test-note-echo: a test plugin (role test). Its identity and the constants its face runs with and its
  * oracle predicts from, declared once in the declaration.
  */
-#ifndef OMX_TEST_NOTE_ECHO_DECL_H
-#define OMX_TEST_NOTE_ECHO_DECL_H
+#ifndef OMX_PLUGINS_TEST_NOTE_ECHO_DECL_H
+#define OMX_PLUGINS_TEST_NOTE_ECHO_DECL_H
 
 #define OMX_TEST_NOTE_ECHO_ROLE "test"
 #define OMX_TEST_NOTE_ECHO_NAME "omx test-note-echo"
@@ -20,4 +20,4 @@
 /* The declared constants. */
 #define OMX_TEST_NOTE_ECHO_OUTPUT_CHANNELS 2
 
-#endif /* OMX_TEST_NOTE_ECHO_DECL_H */
+#endif /* OMX_PLUGINS_TEST_NOTE_ECHO_DECL_H */

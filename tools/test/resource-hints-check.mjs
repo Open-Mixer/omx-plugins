@@ -118,7 +118,7 @@ export function headerErrors(v, d, header) {
   return errors;
 }
 
-/** The stdio calls of omx_preset_file.h, which a face with factory presets imports to read a preset file when the
+/** The stdio calls of omx-plugins/preset_file.h, which a face with factory presets imports to read a preset file when the
  * host asks for it (never while it processes, which is what streams-from-disk states). */
 export const PRESET_READER = ['fopen', 'fopen64', 'fread'];
 
@@ -148,7 +148,7 @@ function contractCarriers() {
   return {
     dir: where.dir,
     v: hintVocabulary(where.dir),
-    header: readFileSync(join(includedir, 'omxcontract', 'omx_resource_hints.h'), 'utf8'),
+    header: readFileSync(join(includedir, 'omx_resource_hints.h'), 'utf8'),
     ttl: readFileSync(join(installedDataDir(), 'omx-resource-hints.ttl'), 'utf8'),
   };
 }
@@ -159,7 +159,7 @@ export function load(root = ROOT) {
     return {
       d,
       ttl: readFileSync(join(dir, 'generated', `${d.stem}.lv2`, `${d.stem}.ttl`), 'utf8'),
-      header: readFileSync(join(dir, 'generated', `omx_${d.kernel}_params.h`), 'utf8'),
+      header: readFileSync(join(dir, 'generated', `${d.kernel}_params.h`), 'utf8'),
     };
   });
 }

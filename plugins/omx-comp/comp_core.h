@@ -10,8 +10,8 @@
  * GENERATED — DO NOT EDIT BY HAND. Produced by tools/gen.mjs from plugins/omx-comp/omx-comp.decl.json and
  * the face's resolve() prototype: each argument takes the parameter whose contract control it names.
  */
-#ifndef OMX_COMP_CORE_H
-#define OMX_COMP_CORE_H
+#ifndef OMX_PLUGINS_COMP_CORE_H
+#define OMX_PLUGINS_COMP_CORE_H
 
 #include <math.h>
 #include <stdint.h>
@@ -104,4 +104,4 @@ static const struct omx_face_core OMX_COMP_CORE = {sizeof(OmxCompCore), omx_comp
                                                    omx_comp_core_latency_v, omx_comp_core_run_v,
                                                    omx_comp_core_meter_v};
 
-#endif /* OMX_COMP_CORE_H */
+#endif /* OMX_PLUGINS_COMP_CORE_H */

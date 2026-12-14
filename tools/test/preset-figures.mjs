@@ -35,8 +35,8 @@ const KERNELS = {
 function build() {
   mkdirSync(OUT, { recursive: true });
   for (const [name, [flag, stem]] of Object.entries(KERNELS)) {
-    execFileSync(CC, ['-std=gnu11', '-Wall', '-Wextra', '-Werror', '-O2', ...pkg('--cflags', 'omxdsp'), '-I' + join(ROOT, 'include'),
-      flag, '-I' + join(ROOT, 'plugins', stem, 'generated'), join(ROOT, 'tools/test/preset-figures.c'), '-o', join(OUT, name), ...pkg('--libs', 'omxdsp'), '-lm'], { stdio: 'inherit' });
+    execFileSync(CC, ['-std=gnu11', '-Wall', '-Wextra', '-Werror', '-O2', ...pkg('--cflags', 'omx-dsp'), '-I' + join(ROOT, 'include'),
+      flag, '-I' + join(ROOT, 'plugins', stem, 'generated'), join(ROOT, 'tools/test/preset-figures.c'), '-o', join(OUT, name), ...pkg('--libs', 'omx-dsp'), '-lm'], { stdio: 'inherit' });
   }
 }
 

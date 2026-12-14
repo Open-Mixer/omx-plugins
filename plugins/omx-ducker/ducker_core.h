@@ -20,8 +20,8 @@
  * `detectLink` is not a parameter of this plugin: it is passed at "default".
  * `releaseMode` is not a parameter of this plugin: it is passed at "fixed".
  */
-#ifndef OMX_DUCKER_CORE_H
-#define OMX_DUCKER_CORE_H
+#ifndef OMX_PLUGINS_DUCKER_CORE_H
+#define OMX_PLUGINS_DUCKER_CORE_H
 
 #include <math.h>
 #include <stdint.h>
@@ -100,4 +100,4 @@ static const struct omx_face_core OMX_DUCKER_CORE = {sizeof(OmxDuckerCore), omx_
                                                    omx_ducker_core_latency_v, omx_ducker_core_run_v,
                                                    NULL};
 
-#endif /* OMX_DUCKER_CORE_H */
+#endif /* OMX_PLUGINS_DUCKER_CORE_H */

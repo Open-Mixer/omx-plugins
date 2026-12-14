@@ -551,7 +551,7 @@ let dspCache;
 function dspFunctions(inc) {
   if (dspCache) return dspCache;
   dspCache = new Map();
-  const base = existsSync(join(inc, 'omxdsp')) ? join(inc, 'omxdsp') : inc;
+  const base = existsSync(join(inc, 'omx-dsp')) ? join(inc, 'omx-dsp') : inc;
   const files = [];
   const rec = (d) => {
     for (const n of readdirSync(d)) {

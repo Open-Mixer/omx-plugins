@@ -10,8 +10,8 @@
  * GENERATED — DO NOT EDIT BY HAND. Produced by tools/gen.mjs from plugins/omx-reverb/omx-reverb.decl.json and
  * the face's resolve() prototype: each argument takes the parameter whose contract control it names.
  */
-#ifndef OMX_REVERB_CORE_H
-#define OMX_REVERB_CORE_H
+#ifndef OMX_PLUGINS_REVERB_CORE_H
+#define OMX_PLUGINS_REVERB_CORE_H
 
 #include <math.h>
 #include <stdint.h>
@@ -92,4 +92,4 @@ static const struct omx_face_core OMX_REVERB_CORE = {sizeof(OmxReverbCore), omx_
                                                    omx_reverb_core_latency_v, omx_reverb_core_run_v,
                                                    NULL};
 
-#endif /* OMX_REVERB_CORE_H */
+#endif /* OMX_PLUGINS_REVERB_CORE_H */

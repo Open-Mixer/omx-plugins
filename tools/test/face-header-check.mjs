@@ -15,14 +15,14 @@
  * Exit: 0 pass, 1 refused.
  */
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { FACE_IDS_FILE, FACE_IDS_ITEM } from '../param-contract.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const HEADER = 'omx_plugin_face_ids.h';
+const HEADER = 'omx-plugins/face_ids.h';
 const PREFIX = 'OMX_PLUGIN_FACE_';
 const snake = (k) => k.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toUpperCase();
 
@@ -65,6 +65,7 @@ if (process.argv[2] === '--self-test') {
   if (c) {
     const scratch = mkdtempSync(join(tmpdir(), 'face-header-'));
     try {
+      mkdirSync(join(scratch, 'omx-plugins'), { recursive: true });
       cpSync(join(ROOT, 'include', HEADER), join(scratch, HEADER));
       writeFileSync(join(scratch, HEADER), arms.changed);
       try {

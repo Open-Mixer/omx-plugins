@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /*
- * omx_leveler_core.h — omx-leveler's binding to omx-dsp's leveler kernel: the ONE place both faces
+ * leveler_core.h — omx-leveler's binding to omx-dsp's leveler kernel: the ONE place both faces
  * (omx_leveler_clap.c, omx_leveler_lv2.c) reach the DSP. It holds no DSP of its own: it hands the
  * declared parameter values, by name, to omx-dsp's instance face (<omx-dsp/fx/leveler_instance.h>)
  * and runs it. The instance is plain inline state: nothing is allocated, locked or called into the
@@ -10,15 +10,15 @@
  * GENERATED — DO NOT EDIT BY HAND. Produced by tools/gen.mjs from plugins/omx-leveler/omx-leveler.decl.json and
  * the face's resolve() prototype: each argument takes the parameter whose contract control it names.
  */
-#ifndef OMX_LEVELER_CORE_H
-#define OMX_LEVELER_CORE_H
+#ifndef OMX_PLUGINS_LEVELER_CORE_H
+#define OMX_PLUGINS_LEVELER_CORE_H
 
 #include <math.h>
 #include <stdint.h>
 #include <string.h>
 
 /* The generated table FIRST: its guard is omx-dsp's own, so the instance header reads this table. */
-#include "omx_leveler_params.h"
+#include "leveler_params.h"
 #include <omx-plugins/face.h>
 
 #include <omx-dsp/fx/leveler_instance.h>
@@ -73,4 +73,4 @@ static const struct omx_face_core OMX_LEVELER_CORE = {sizeof(OmxLevelerCore), om
                                                    omx_leveler_core_latency_v, omx_leveler_core_run_v,
                                                    NULL};
 
-#endif /* OMX_LEVELER_CORE_H */
+#endif /* OMX_PLUGINS_LEVELER_CORE_H */

@@ -10,8 +10,8 @@
  * GENERATED — DO NOT EDIT BY HAND. Produced by tools/gen.mjs from plugins/omx-clipper/omx-clipper.decl.json and
  * the face's resolve() prototype: each argument takes the parameter whose contract control it names.
  */
-#ifndef OMX_CLIPPER_CORE_H
-#define OMX_CLIPPER_CORE_H
+#ifndef OMX_PLUGINS_CLIPPER_CORE_H
+#define OMX_PLUGINS_CLIPPER_CORE_H
 
 #include <math.h>
 #include <stdint.h>
@@ -73,4 +73,4 @@ static const struct omx_face_core OMX_CLIPPER_CORE = {sizeof(OmxClipperCore), om
                                                    omx_clipper_core_latency_v, omx_clipper_core_run_v,
                                                    NULL};
 
-#endif /* OMX_CLIPPER_CORE_H */
+#endif /* OMX_PLUGINS_CLIPPER_CORE_H */

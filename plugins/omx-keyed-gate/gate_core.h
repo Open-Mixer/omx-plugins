@@ -12,8 +12,8 @@
  * `key_listen` is no parameter: the declaration holds it at its kernel's declared default, OMX_GATE_KEY_LISTENS_DEFAULT.
  * `key_tilt_db` is no parameter: the declaration holds it at its kernel's declared default, OMX_GATE_KEY_TILT_DB_RANGE_DEFAULT.
  */
-#ifndef OMX_GATE_CORE_H
-#define OMX_GATE_CORE_H
+#ifndef OMX_PLUGINS_GATE_CORE_H
+#define OMX_PLUGINS_GATE_CORE_H
 
 #include <math.h>
 #include <stdint.h>
@@ -98,4 +98,4 @@ static const struct omx_face_core OMX_GATE_CORE = {sizeof(OmxGateCore), omx_gate
                                                    omx_gate_core_latency_v, omx_gate_core_run_v,
                                                    omx_gate_core_meter_v};
 
-#endif /* OMX_GATE_CORE_H */
+#endif /* OMX_PLUGINS_GATE_CORE_H */

@@ -79,7 +79,7 @@ if [ "${1:-}" = --self-test ]; then
       spec-floor) sed -i 's/^BuildRequires: omx-dsp-devel$/BuildRequires: omx-dsp-devel >= 0.34.0/' "$t/packaging/omx-plugins.spec" ;;
       spec-ceiling) sed -i 's/^BuildRequires: make$/BuildRequires: (make with make < 9)/' "$t/packaging/omx-plugins.spec" ;;
       control-floor) sed -i 's/libomxdsp-dev,/libomxdsp-dev (>= 0.34.0~),/' "$t/debian/control" ;;
-      pc-floor) sed -i 's/^Requires: omxdsp,/Requires: omxdsp >= 0.34.0,/' "$t/lib/omx-plugins.pc.in" ;;
+      pc-floor) sed -i 's/^Requires: omx-dsp,/Requires: omx-dsp >= 0.34.0,/' "$t/lib/omx-plugins.pc.in" ;;
       makefile-check) sed -i 's/--exists omx-dsp/--atleast-version=0.34.0 omx-dsp/' "$t/plugins/omx-eq8/Makefile" ;;
       map-requires) sed -i '1a "requires": {' "$t/contract/plugin-face.json" ;;
       breaks) sed -i 's/^Package: omx-plugins-lv2$/&\nBreaks: omx-panel/' "$t/debian/control" ;;

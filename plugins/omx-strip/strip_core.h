@@ -45,8 +45,8 @@
  * comp: `range_db` is no parameter: the declaration holds it at its kernel's declared default, OMX_COMP_RANGE_DB_RANGE_DEFAULT.
  * comp: `release_mode` is no parameter: the declaration holds it at its kernel's declared default, OMX_COMP_RELEASE_MODES_DEFAULT.
  */
-#ifndef OMX_STRIP_CORE_H
-#define OMX_STRIP_CORE_H
+#ifndef OMX_PLUGINS_STRIP_CORE_H
+#define OMX_PLUGINS_STRIP_CORE_H
 
 #include <math.h>
 #include <stdint.h>
@@ -253,4 +253,4 @@ static const struct omx_face_core OMX_STRIP_CORE = {sizeof(OmxStripCore), omx_st
                                                    omx_strip_core_latency_v, omx_strip_core_run_v,
                                                    NULL};
 
-#endif /* OMX_STRIP_CORE_H */
+#endif /* OMX_PLUGINS_STRIP_CORE_H */

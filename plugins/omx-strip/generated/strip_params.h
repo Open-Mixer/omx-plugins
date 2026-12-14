@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
-#ifndef OMX_STRIP_PARAMS_H
-#define OMX_STRIP_PARAMS_H
+#ifndef OMX_PLUGINS_STRIP_PARAMS_H
+#define OMX_PLUGINS_STRIP_PARAMS_H
 /*
  * GENERATED — DO NOT EDIT BY HAND.
  * Produced by tools/gen.mjs from plugins/omx-strip/omx-strip.decl.json.
  * Regenerate: `make -C plugins/omx-strip gen`, then commit the result. Order is append-only.
- * The include guard is omx-dsp's own <omx-dsp/params/strip_params.h>: included first, this
+ * The include guard is its installed path, <omx-plugins/strip_params.h> (omx-contract docs/naming.md); this
  * table is the one the kernel's instance header reads.
  */
 #include <stddef.h>
@@ -1964,4 +1964,4 @@ static const struct omx_panel_rows OMX_STRIP_PANEL = {
 #define OMX_STRIP_LV2_PORT_FIRST_METER 203u
 #define OMX_STRIP_LV2_PORT_COUNT 203u
 
-#endif /* OMX_STRIP_PARAMS_H */
+#endif /* OMX_PLUGINS_STRIP_PARAMS_H */

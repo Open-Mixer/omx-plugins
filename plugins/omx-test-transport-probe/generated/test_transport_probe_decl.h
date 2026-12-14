@@ -5,8 +5,8 @@
  * omx test-transport-probe: a test plugin (role test). Its identity and the constants its face runs with and its
  * oracle predicts from, declared once in the declaration.
  */
-#ifndef OMX_TEST_TRANSPORT_PROBE_DECL_H
-#define OMX_TEST_TRANSPORT_PROBE_DECL_H
+#ifndef OMX_PLUGINS_TEST_TRANSPORT_PROBE_DECL_H
+#define OMX_PLUGINS_TEST_TRANSPORT_PROBE_DECL_H
 
 #define OMX_TEST_TRANSPORT_PROBE_ROLE "test"
 #define OMX_TEST_TRANSPORT_PROBE_NAME "omx test-transport-probe"
@@ -20,4 +20,4 @@
 /* The declared constants. */
 #define OMX_TEST_TRANSPORT_PROBE_READ_RETRIES 64
 
-#endif /* OMX_TEST_TRANSPORT_PROBE_DECL_H */
+#endif /* OMX_PLUGINS_TEST_TRANSPORT_PROBE_DECL_H */

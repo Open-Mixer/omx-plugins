@@ -166,7 +166,7 @@ function fakeOmxdsp(dst, args = 'float rate_hz, float depth, float mix, int mode
   const real = omxdspInclude();
   if (!real) throw new Error('no omx-dsp headers (pkg-config omx-dsp, or OMXDSP_INCLUDE)');
   if (!existsSync(dst)) cpSync(real, dst, { recursive: true });
-  const fx = join(dst, existsSync(join(dst, 'omxdsp')) ? 'omxdsp' : '', 'fx', 'omx_wobble_instance.h');
+  const fx = join(dst, existsSync(join(dst, 'omx-dsp')) ? 'omx-dsp' : '', 'fx', 'wobble_instance.h');
   writeFileSync(fx, `#ifndef OMX_WOBBLE_INSTANCE_H
 #define OMX_WOBBLE_INSTANCE_H
 #include <stdint.h>
@@ -381,7 +381,7 @@ async function main() {
   };
   const dspName = (() => {
     const inc = realInc;
-    const h = readFileSync(join(inc, 'omxdsp', 'omx_lfo.h'), 'utf8');
+    const h = readFileSync(join(inc, 'omx-dsp', 'lfo.h'), 'utf8');
     return h.match(/static inline \w+ (omx_lfo_[a-z_]+)\s*\(/)[1];
   })();
   const SABOTAGE = [
@@ -395,7 +395,7 @@ async function main() {
     ['kernelBinding', 'kernel-binding', () => edit(`${P}/drive_core.h`, (s) => `#define OMX_WIZARD_STUB 1\n${s}`)],
     ['kernelBinding', 'kernel-binding', () => {
       // only omx_denormal.h left: an omx-dsp header, but not the plugin's own kernel
-      const undo = ['drive_core.h'].map((f) => edit(`${P}/${f}`, (s) => s.replace(/#include <omxdsp\/fx\/omx_drive_instance\.h>\n/, '')));
+      const undo = ['drive_core.h'].map((f) => edit(`${P}/${f}`, (s) => s.replace(/#include <omx-dsp\/fx\/drive_instance\.h>\n/, '')));
       return () => undo.forEach((u) => u());
     }],
     ['kernelBinding', 'kernel-binding', () => edit(`${P}/omx-drive.decl.json`, (s) => s.replace(/"kernels": \[[^\]]*\]/, '"kernels": ["drive", "delay"]'))],

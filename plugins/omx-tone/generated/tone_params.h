@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
-#ifndef OMX_TONE_PARAMS_H
-#define OMX_TONE_PARAMS_H
+#ifndef OMX_PLUGINS_TONE_PARAMS_H
+#define OMX_PLUGINS_TONE_PARAMS_H
 /*
  * GENERATED — DO NOT EDIT BY HAND.
  * Produced by tools/gen.mjs from plugins/omx-tone/omx-tone.decl.json.
  * Regenerate: `make -C plugins/omx-tone gen`, then commit the result. Order is append-only.
- * The include guard is omx-dsp's own <omx-dsp/params/tone_params.h>: included first, this
+ * The include guard is its installed path, <omx-plugins/tone_params.h> (omx-contract docs/naming.md); this
  * table is the one the kernel's instance header reads.
  */
 #include <stddef.h>
@@ -144,4 +144,4 @@ static const struct omx_panel_rows OMX_TONE_PANEL = {
 #define OMX_TONE_LV2_PORT_FIRST_METER 10u
 #define OMX_TONE_LV2_PORT_COUNT 10u
 
-#endif /* OMX_TONE_PARAMS_H */
+#endif /* OMX_PLUGINS_TONE_PARAMS_H */

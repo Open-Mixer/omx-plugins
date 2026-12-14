@@ -10,8 +10,8 @@
  * GENERATED — DO NOT EDIT BY HAND. Produced by tools/gen.mjs from plugins/omx-delay/omx-delay.decl.json and
  * the face's resolve() prototype: each argument takes the parameter whose contract control it names.
  */
-#ifndef OMX_DELAY_CORE_H
-#define OMX_DELAY_CORE_H
+#ifndef OMX_PLUGINS_DELAY_CORE_H
+#define OMX_PLUGINS_DELAY_CORE_H
 
 #include <math.h>
 #include <stdint.h>
@@ -100,4 +100,4 @@ static const struct omx_face_core OMX_DELAY_CORE = {sizeof(OmxDelayCore), omx_de
                                                    omx_delay_core_latency_v, omx_delay_core_run_v,
                                                    NULL};
 
-#endif /* OMX_DELAY_CORE_H */
+#endif /* OMX_PLUGINS_DELAY_CORE_H */

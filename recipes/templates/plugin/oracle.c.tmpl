@@ -67,8 +67,8 @@
 {{/tempo}}
 #include "{{kernel}}_params.h"
 
-{{^chain}}#include <omx-dsp/fx/omx_{{face}}_instance.h>
-{{/chain}}{{#chain}}{{#faces}}#include <omx-dsp/fx/omx_{{face}}_instance.h>
+{{^chain}}#include <omx-dsp/fx/{{face}}_instance.h>
+{{/chain}}{{#chain}}{{#faces}}#include <omx-dsp/fx/{{face}}_instance.h>
 {{/faces}}{{/chain}}#include <omx-dsp/denormal.h>
 {{#metered}}#include <omx-clap/host.h>  /* OMX_CLAP_METER_IS_HELD, OMX_CLAP_METER_HAS_CLIP */
 #include <omx-clap/meters.h>

@@ -10,8 +10,8 @@
  * GENERATED — DO NOT EDIT BY HAND. Produced by tools/gen.mjs from plugins/omx-flanger/omx-flanger.decl.json and
  * the face's resolve() prototype: each argument takes the parameter whose contract control it names.
  */
-#ifndef OMX_FLANGER_CORE_H
-#define OMX_FLANGER_CORE_H
+#ifndef OMX_PLUGINS_FLANGER_CORE_H
+#define OMX_PLUGINS_FLANGER_CORE_H
 
 #include <math.h>
 #include <stdint.h>
@@ -74,4 +74,4 @@ static const struct omx_face_core OMX_FLANGER_CORE = {sizeof(OmxFlangerCore), om
                                                    omx_flanger_core_latency_v, omx_flanger_core_run_v,
                                                    NULL};
 
-#endif /* OMX_FLANGER_CORE_H */
+#endif /* OMX_PLUGINS_FLANGER_CORE_H */

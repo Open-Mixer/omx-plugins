@@ -17,7 +17,7 @@
 /* The generated table FIRST: its guard is omx-dsp's own, so the instance header reads this table. */
 #include "{{kernel}}_params.h"
 #include "{{kernel}}_core.h"
-{{#metered}}#include "omx_meter_ring.h"
+{{#metered}}#include <omx-plugins/meter_ring.h>
 
 /* The declaration's meters, in order, as the CLAP face lists them: each one's channels sit at `at` among the
  * {{meterValues}} values the face writes after a block, the output control ports from OMX_{{K}}_LV2_PORT_FIRST_METER on. */

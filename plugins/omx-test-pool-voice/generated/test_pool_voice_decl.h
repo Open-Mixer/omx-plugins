@@ -5,8 +5,8 @@
  * omx test-pool-voice: a test plugin (role test). Its identity and the constants its face runs with and its
  * oracle predicts from, declared once in the declaration.
  */
-#ifndef OMX_TEST_POOL_VOICE_DECL_H
-#define OMX_TEST_POOL_VOICE_DECL_H
+#ifndef OMX_PLUGINS_TEST_POOL_VOICE_DECL_H
+#define OMX_PLUGINS_TEST_POOL_VOICE_DECL_H
 
 #define OMX_TEST_POOL_VOICE_ROLE "test"
 #define OMX_TEST_POOL_VOICE_NAME "omx test-pool-voice"
@@ -25,4 +25,4 @@
 #define OMX_TEST_POOL_VOICE_A4_HZ 440
 #define OMX_TEST_POOL_VOICE_LOAD_ITERS 400
 
-#endif /* OMX_TEST_POOL_VOICE_DECL_H */
+#endif /* OMX_PLUGINS_TEST_POOL_VOICE_DECL_H */

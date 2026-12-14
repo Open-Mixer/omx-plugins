@@ -10,8 +10,8 @@
  * GENERATED — DO NOT EDIT BY HAND. Produced by tools/gen.mjs from plugins/omx-transient/omx-transient.decl.json and
  * the face's resolve() prototype: each argument takes the parameter whose contract control it names.
  */
-#ifndef OMX_TRANSIENT_CORE_H
-#define OMX_TRANSIENT_CORE_H
+#ifndef OMX_PLUGINS_TRANSIENT_CORE_H
+#define OMX_PLUGINS_TRANSIENT_CORE_H
 
 #include <math.h>
 #include <stdint.h>
@@ -75,4 +75,4 @@ static const struct omx_face_core OMX_TRANSIENT_CORE = {sizeof(OmxTransientCore)
                                                    omx_transient_core_latency_v, omx_transient_core_run_v,
                                                    NULL};
 
-#endif /* OMX_TRANSIENT_CORE_H */
+#endif /* OMX_PLUGINS_TRANSIENT_CORE_H */

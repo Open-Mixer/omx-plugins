@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /*
  * eq8_core.h — omx-eq8's binding to omx-dsp's eq instance face: plugins/omx-eq's ONE family core
- * (include/omx_eq_family_core.h) at this variant's band count, OMX_EQ_INSTANCE_BANDS, which its generated
+ * (include/omx-plugins/eq_family_core.h) at this variant's band count, OMX_EQ_INSTANCE_BANDS, which its generated
  * parameter header takes from omx-contract. The names below are this variant's API (its faces', and the installed
  * header's): each is the family's.
  *
@@ -11,10 +11,10 @@
  *
  * GENERATED — DO NOT EDIT BY HAND. Produced by tools/gen.mjs from plugins/omx-eq/omx-eq.decl.json.
  */
-#ifndef OMX_EQ8_CORE_H
-#define OMX_EQ8_CORE_H
+#ifndef OMX_PLUGINS_EQ8_CORE_H
+#define OMX_PLUGINS_EQ8_CORE_H
 
-#ifdef OMX_EQ_FAMILY_CORE_H
+#ifdef OMX_PLUGINS_EQ_FAMILY_CORE_H
 #error "eq8_core.h: one variant of plugins/omx-eq per translation unit (the band count is the face's compile-time constant)"
 #endif
 
@@ -22,7 +22,7 @@
 #include "eq8_params.h"
 
 #define OMX_EQ_FAMILY_PARAM(sym) OMX_EQ8_PARAM_##sym
-#include "omx_eq_family_core.h"
+#include <omx-plugins/eq_family_core.h>
 
 _Static_assert(8 == OMX_EQ_INSTANCE_BANDS, "the declaration names one parameter of each per-band control per band of the face");
 _Static_assert(OMX_EQ8_PARAM_B8_TYPE == OMX_EQ_FAMILY_BAND(OMX_EQ_INSTANCE_BANDS - 1, TYPE), "the last band's band_type parameter is where the family's layout puts it");
@@ -42,4 +42,4 @@ typedef OmxEqFamilyCore OmxEq8Core;
 #define omx_eq8_core_run_v omx_eq_family_core_run_v
 #define OMX_EQ8_CORE OMX_EQ_FAMILY_CORE
 
-#endif /* OMX_EQ8_CORE_H */
+#endif /* OMX_PLUGINS_EQ8_CORE_H */

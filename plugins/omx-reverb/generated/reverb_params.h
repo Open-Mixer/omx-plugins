@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
-#ifndef OMX_REVERB_PARAMS_H
-#define OMX_REVERB_PARAMS_H
+#ifndef OMX_PLUGINS_REVERB_PARAMS_H
+#define OMX_PLUGINS_REVERB_PARAMS_H
 /*
  * GENERATED — DO NOT EDIT BY HAND.
  * Produced by tools/gen.mjs from plugins/omx-reverb/omx-reverb.decl.json.
  * Regenerate: `make -C plugins/omx-reverb gen`, then commit the result. Order is append-only.
- * The include guard is omx-dsp's own <omx-dsp/params/reverb_params.h>: included first, this
+ * The include guard is its installed path, <omx-plugins/reverb_params.h> (omx-contract docs/naming.md); this
  * table is the one the kernel's instance header reads.
  */
 #include <stddef.h>
@@ -329,4 +329,4 @@ static const struct omx_panel_rows OMX_REVERB_PANEL = {
 #define OMX_REVERB_LV2_PORT_FIRST_METER 28u
 #define OMX_REVERB_LV2_PORT_COUNT 28u
 
-#endif /* OMX_REVERB_PARAMS_H */
+#endif /* OMX_PLUGINS_REVERB_PARAMS_H */

@@ -10,8 +10,8 @@
  * GENERATED — DO NOT EDIT BY HAND. Produced by tools/gen.mjs from plugins/omx-deesser/omx-deesser.decl.json and
  * the face's resolve() prototype: each argument takes the parameter whose contract control it names.
  */
-#ifndef OMX_DEESSER_CORE_H
-#define OMX_DEESSER_CORE_H
+#ifndef OMX_PLUGINS_DEESSER_CORE_H
+#define OMX_PLUGINS_DEESSER_CORE_H
 
 #include <math.h>
 #include <stdint.h>
@@ -90,4 +90,4 @@ static const struct omx_face_core OMX_DEESSER_CORE = {sizeof(OmxDeesserCore), om
                                                    omx_deesser_core_latency_v, omx_deesser_core_run_v,
                                                    omx_deesser_core_meter_v};
 
-#endif /* OMX_DEESSER_CORE_H */
+#endif /* OMX_PLUGINS_DEESSER_CORE_H */

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
-#ifndef OMX_MBCOMP_PARAMS_H
-#define OMX_MBCOMP_PARAMS_H
+#ifndef OMX_PLUGINS_MBCOMP_PARAMS_H
+#define OMX_PLUGINS_MBCOMP_PARAMS_H
 /*
  * GENERATED — DO NOT EDIT BY HAND.
  * Produced by tools/gen.mjs from plugins/omx-multiband/omx-multiband.decl.json.
  * Regenerate: `make -C plugins/omx-multiband gen`, then commit the result. Order is append-only.
- * The include guard is omx-dsp's own <omx-dsp/params/mbcomp_params.h>: included first, this
+ * The include guard is its installed path, <omx-plugins/mbcomp_params.h> (omx-contract docs/naming.md); this
  * table is the one the kernel's instance header reads.
  */
 #include <stddef.h>
@@ -505,4 +505,4 @@ static const struct omx_panel_rows OMX_MBCOMP_PANEL = {
 #define OMX_MBCOMP_LV2_PORT_FIRST_METER 2u
 #define OMX_MBCOMP_LV2_PORT_COUNT 53u
 
-#endif /* OMX_MBCOMP_PARAMS_H */
+#endif /* OMX_PLUGINS_MBCOMP_PARAMS_H */

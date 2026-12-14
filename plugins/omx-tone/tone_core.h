@@ -10,8 +10,8 @@
  * GENERATED — DO NOT EDIT BY HAND. Produced by tools/gen.mjs from plugins/omx-tone/omx-tone.decl.json and
  * the face's resolve() prototype: each argument takes the parameter whose contract control it names.
  */
-#ifndef OMX_TONE_CORE_H
-#define OMX_TONE_CORE_H
+#ifndef OMX_PLUGINS_TONE_CORE_H
+#define OMX_PLUGINS_TONE_CORE_H
 
 #include <math.h>
 #include <stdint.h>
@@ -74,4 +74,4 @@ static const struct omx_face_core OMX_TONE_CORE = {sizeof(OmxToneCore), omx_tone
                                                    omx_tone_core_latency_v, omx_tone_core_run_v,
                                                    NULL};
 
-#endif /* OMX_TONE_CORE_H */
+#endif /* OMX_PLUGINS_TONE_CORE_H */
