@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /*
- * omx_lv2_face.h — the LV2 face every plugin shares (lib/omx_lv2_face.c), over one plugin's struct
+ * lv2_face.h — the LV2 face every plugin shares (lib/omx_lv2_face.c), over one plugin's struct
  * omx_face. A plugin's omx_<kernel>_lv2.c holds its `struct omx_lv2_face` (OMX_LV2_FACE) and its
  * lv2_descriptor(), which answers &<it>.lv2.
  */
@@ -36,7 +36,7 @@ const void *omx_lv2_face_extension_data(const char *uri);
         face_                                                                                                   \
   }
 
-/* The port indices generated/omx_<kernel>_params.h names for every plugin (a keyed plugin's key its own). */
+/* The port indices generated/<kernel>_params.h names for every plugin (a keyed plugin's key its own). */
 #define OMX_FACE_LV2_PORTS(K, key_)                                                                              \
   .lv2 = {OMX_##K##_LV2_PORT_IN_L, OMX_##K##_LV2_PORT_IN_R, key_, OMX_##K##_LV2_PORT_OUT_L, OMX_##K##_LV2_PORT_OUT_R, \
           OMX_##K##_LV2_PORT_ENABLED, OMX_##K##_LV2_PORT_LATENCY, OMX_##K##_LV2_PORT_FIRST_PARAM,                 \

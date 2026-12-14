@@ -7,7 +7,7 @@
  * the render the build reads, where that package owns the item; from the ONE place a plugin states it: its declaration's
  * `resourceHints`, keyed by the hint's word. tools/gen.mjs renders both carriers from it:
  *
- *   - the CLAP face: OMX_<K>_RESOURCE_HINTS in generated/omx_<kernel>_params.h, the omx_resource_hints_t the
+ *   - the CLAP face: OMX_<K>_RESOURCE_HINTS in generated/<kernel>_params.h, the omx_resource_hints_t the
  *     face's org.openmixer.resource-hints.draft/0 `get` fills;
  *   - the LV2 face: one triple per stated hint on the plugin in generated/<stem>.lv2/<stem>.ttl, in the
  *     namespace the contract names (prefix omxres).

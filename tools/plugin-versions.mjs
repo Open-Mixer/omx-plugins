@@ -26,16 +26,17 @@ import { declaredVersions, releaseVersion } from './release-version.mjs';
 
 const HERE = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const RECORD = join('tools', 'plugin-versions.json');
-// the packages whose installed headers are a plugin's content, by pkg-config name, and the directory of the include
-// directory their headers are in: its DSP, its contract and the CLAP ABI's openmixer extensions (BUILDING.md)
-const PACKAGES = { omxdsp: 'omxdsp', 'omx-contract': 'omxcontract', 'omx-clap': 'omx-clap-host' };
+// the packages whose installed headers are a plugin's content, by pkg-config name, and the start of their headers'
+// path in the include directory: its DSP, its contract (the include root's omx_*.h) and the CLAP ABI's openmixer
+// extensions (BUILDING.md)
+const PACKAGES = { 'omx-dsp': 'omx-dsp/', 'omx-contract': 'omx_', 'omx-clap': 'omx-clap/' };
 
 class Unmeasurable extends Error {}
 
 const sha = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
 /** The include directories of the content packages: [{ dir, under }], a header being content when it lies in
- * <dir>/<under>/, and named by its path below <dir> (omx-dsp/fx/comp_instance.h). */
+ * <dir>/<under>, and named by its path below <dir> (omx-dsp/fx/comp_instance.h). */
 function packageDirs() {
   const dirs = [];
   for (const [p, under] of Object.entries(PACKAGES)) {
@@ -83,7 +84,7 @@ export function contentOf(root, stem, dirs = packageDirs()) {
     const inTree = relative(root, f);
     if (!inTree.startsWith('..')) { add(inTree, f); continue; }
     // a system header (libc, CLAP's, LV2's) is no content: only the three packages' headers are
-    const pkg = dirs.find(({ dir: d, under }) => f.startsWith(`${d}/${under}/`));
+    const pkg = dirs.find(({ dir: d, under }) => f.startsWith(`${d}/${under}`));
     if (pkg) add(relative(pkg.dir, f), f);
   }
   const ttl = join(dir, 'generated', `${stem}.lv2`);

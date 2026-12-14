@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /*
- * omx_clap_face.h — the CLAP face every plugin shares (lib/omx_clap_face.c), over one plugin's
+ * clap_face.h — the CLAP face every plugin shares (lib/omx_clap_face.c), over one plugin's
  * struct omx_face. A plugin's omx_<kernel>_clap.c holds its `struct omx_clap_face` (OMX_CLAP_FACE) and
  * its entry, whose factory getter is omx_clap_face_factory over it:
  *

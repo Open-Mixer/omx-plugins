@@ -33,7 +33,7 @@
 #include <clap/clap.h>
 #include <lilv/lilv.h>
 
-#include "omx_leveler_params.h"
+#include "leveler_params.h"
 
 #include <omx-dsp/fx/leveler_instance.h>
 #include <omx-dsp/denormal.h>

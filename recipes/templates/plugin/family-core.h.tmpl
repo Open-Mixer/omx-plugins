@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /*
- * omx_{{face}}_family_core.h — the binding of every variant of plugins/{{base}} to omx-dsp's {{face}}
+ * {{face}}_family_core.h — the binding of every variant of plugins/{{base}} to omx-dsp's {{face}}
  * instance face, ONE header for every band count: the ONE place both faces of each variant reach the DSP. It
  * holds no DSP of its own: it hands the declared parameter values, by name, to omx-dsp's instance face
- * (<omx-dsp/fx/omx_{{face}}_instance.h>) and runs it. The instance is plain inline state: nothing is allocated,
+ * (<omx-dsp/fx/{{face}}_instance.h>) and runs it. The instance is plain inline state: nothing is allocated,
  * locked or called into the system, in process or at activate.
  *
  * The variants differ in their band count only (tools/variants.mjs), so this header is written once over
  * OMX_{{FACE}}_INSTANCE_BANDS, the count each variant's generated parameter header defines from omx-contract.
- * A variant's own core header (plugins/<variant>/omx_<variant>_core.h) includes it, never a face directly.
+ * A variant's own core header (plugins/<variant>/<variant>_core.h) includes it, never a face directly.
  *
  * Contract:
  *   PRE  the including variant header has included its generated parameter header (which defines
@@ -33,14 +33,14 @@
 {{/renames}}{{#heldArgs}} * `{{arg}}` is no parameter: the declaration holds it at its kernel's declared default, {{at}}.
 {{/heldArgs}}{{#fixed}} * `{{control}}` is not a parameter of this plugin: it is passed at {{at}}.
 {{/fixed}} */
-#ifndef OMX_{{K}}_CORE_H
-#define OMX_{{K}}_CORE_H
+#ifndef OMX_PLUGINS_{{K}}_CORE_H
+#define OMX_PLUGINS_{{K}}_CORE_H
 
 #ifndef OMX_{{FACE}}_FAMILY_PARAM
-#error "omx_{{face}}_family_core.h: include a variant's core header (omx_<variant>_core.h), which names its parameters"
+#error "{{face}}_family_core.h: include a variant's core header (<variant>_core.h), which names its parameters"
 #endif
 #ifndef OMX_{{FACE}}_INSTANCE_BANDS
-#error "omx_{{face}}_family_core.h: the variant's generated parameter header comes first (it defines OMX_{{FACE}}_INSTANCE_BANDS)"
+#error "{{face}}_family_core.h: the variant's generated parameter header comes first (it defines OMX_{{FACE}}_INSTANCE_BANDS)"
 #endif
 
 #include <math.h>
@@ -49,7 +49,7 @@
 
 #include <omx-plugins/face.h>
 
-#include <omx-dsp/fx/omx_{{face}}_instance.h>
+#include <omx-dsp/fx/{{face}}_instance.h>
 
 /** The distance between two bands' parameters, and band `b`'s (from 0) parameter id of the per-band `sym`. */
 #define OMX_{{FACE}}_FAMILY_BAND_STRIDE (OMX_{{FACE}}_FAMILY_PARAM(B2_{{firstBand}}) - OMX_{{FACE}}_FAMILY_PARAM(B1_{{firstBand}}))
@@ -95,4 +95,4 @@ static inline void omx_{{kernel}}_core_run(Omx{{Kernel}}Core *c, const float *in
   omx_{{face}}_instance_run(&c->inst, in_l, in_r, out_l, out_r, frames);
 }
 
-{{vtable}}#endif /* OMX_{{K}}_CORE_H */
+{{vtable}}#endif /* OMX_PLUGINS_{{K}}_CORE_H */

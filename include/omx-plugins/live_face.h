@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /*
- * omx_live_face.h -- what a live-shell plugin (omx-hrp, omx-fbs: an analysis that plants bands, spec 7.7, 7.13)
- * hands the CLAP face the two share (lib/omx_live_clap_face.c): its parameter table (generated/omx_<k>_face.h,
+ * live_face.h -- what a live-shell plugin (omx-hrp, omx-fbs: an analysis that plants bands, spec 7.7, 7.13)
+ * hands the CLAP face the two share (lib/omx_live_clap_face.c): its parameter table (generated/<k>_face.h,
  * written by tools/live-faces.mjs) and its shell behind function pointers (omx-dsp's omx_<k>_lv2.h, which knows
  * nothing about a host).
  *
@@ -16,8 +16,8 @@
  * host's main thread is the worker, reached by the thread-safe request_callback. A host that never calls back gets
  * the audio passed through the bands in force and nothing analysed: the LV2 face's honest absence with no worker.
  */
-#ifndef OMX_LIVE_FACE_H
-#define OMX_LIVE_FACE_H
+#ifndef OMX_PLUGINS_LIVE_FACE_H
+#define OMX_PLUGINS_LIVE_FACE_H
 
 #include <stddef.h>
 #include <stdint.h>
@@ -79,7 +79,7 @@ struct omx_live_face {
   const char *const *features; /* NULL-terminated */
   uint32_t param_count, inputs, slots, mode_param;
   const struct omx_live_param *params;
-  /* org.openmixer.panel-description/1 and control-layout.draft/1 (include/omx_clap_rows.h) */
+  /* org.openmixer.panel-description/1 and control-layout.draft/1 (include/omx-plugins/clap_rows.h) */
   const struct omx_panel_rows *panel;
   /* org.openmixer.param-contract/1: one row per parameter, in id order */
   uint32_t contract_version;
@@ -88,7 +88,7 @@ struct omx_live_face {
   const struct omx_live_shell *shell;
 };
 
-/** The face's identity and table from generated/omx_<k>_face.h, by its OMX_<K>_FACE_ prefix. */
+/** The face's identity and table from generated/<k>_face.h, by its OMX_<K>_FACE_ prefix. */
 #define OMX_LIVE_FACE_TABLES(K)                                                                                      \
   .clap_id = OMX_##K##_FACE_CLAP_ID, .name = OMX_##K##_FACE_NAME, .vendor = OMX_##K##_FACE_VENDOR,                  \
   .url = OMX_##K##_FACE_URL, .version = OMX_##K##_FACE_VERSION, .description = OMX_##K##_FACE_DESCRIPTION,         \
@@ -97,4 +97,4 @@ struct omx_live_face {
   .contract_version = OMX_##K##_FACE_CONTRACT_VERSION, .contract_fingerprint = OMX_##K##_FACE_CONTRACT_FINGERPRINT,   \
   .contract = OMX_##K##_FACE_CONTRACT
 
-#endif /* OMX_LIVE_FACE_H */
+#endif /* OMX_PLUGINS_LIVE_FACE_H */

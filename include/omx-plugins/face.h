@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /*
- * omx_plugin_face.h — what a plugin hands the faces every plugin shares (lib/omx_clap_face.c,
- * lib/omx_lv2_face.c): its generated tables (generated/omx_<kernel>_params.h), its meters, its key
- * port and its core's vtable (omx_<kernel>_core.h). The faces add no arithmetic on the audio path:
+ * face.h — what a plugin hands the faces every plugin shares (lib/omx_clap_face.c,
+ * lib/omx_lv2_face.c): its generated tables (generated/<kernel>_params.h), its meters, its key
+ * port and its core's vtable (<kernel>_core.h). The faces add no arithmetic on the audio path:
  * they drain the host's values, resolve and run through the vtable.
  *
  * tools/gen.mjs writes one `struct omx_face` per plugin, in omx_<kernel>_clap.c and omx_<kernel>_lv2.c.
@@ -19,7 +19,7 @@
 #include <omx-plugins/param.h>
 #include <omx_resource_hints.h>
 
-/** A plugin's core (omx_<kernel>_core.h) behind function pointers: the kernel's state is `size` bytes the
+/** A plugin's core (<kernel>_core.h) behind function pointers: the kernel's state is `size` bytes the
  * face allocates, and every call takes it untyped. A face without a key gets `run` with a NULL key. */
 struct omx_face_core {
   size_t size;
@@ -58,7 +58,7 @@ struct omx_face_meter {
   uint32_t clip;
 };
 
-/** The LV2 face's port indices (generated/omx_<kernel>_params.h's OMX_<K>_LV2_PORT_*): `first_meter` is
+/** The LV2 face's port indices (generated/<kernel>_params.h's OMX_<K>_LV2_PORT_*): `first_meter` is
  * the first of the meters' output control ports, one per channel in the order the values are published. */
 struct omx_face_lv2_ports {
   uint32_t in_l, in_r, key, out_l, out_r, enabled, latency, first_param, first_meter;
@@ -103,7 +103,7 @@ struct omx_face {
   uint32_t lv2_control;
 };
 
-/* The fields generated/omx_<kernel>_params.h names for every plugin, by its OMX_<K>_ prefix: a plugin's
+/* The fields generated/<kernel>_params.h names for every plugin, by its OMX_<K>_ prefix: a plugin's
  * descriptor is OMX_FACE_TABLES(<K>) and what is its own (features, key, meters, core). */
 #define OMX_FACE_TABLES(K)                                                                                          \
   .clap_id = OMX_##K##_CLAP_ID, .name = OMX_##K##_NAME, .vendor = OMX_##K##_VENDOR, .url = OMX_##K##_URL,          \

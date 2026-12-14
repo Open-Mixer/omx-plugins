@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
  *
- * omx_preset_file.h — what a face reads of a factory preset file (org.openmixer.preset/1,
+ * preset_file.h — what a face reads of a factory preset file (org.openmixer.preset/1,
  * presets/<plugin id>/<preset id>.json, docs/presets.md): the top-level strings `format` and
  * `name`, `plugin.id`, and each `params` entry's `symbol` and `value`. Everything else of the file is
  * skipped. The CLAP faces' clap.preset-discovery provider and clap.preset-load read files through

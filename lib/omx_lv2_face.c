@@ -3,7 +3,7 @@
 /*
  * omx_lv2_face.c — the LV2 face of every plugin, in plain C: one plugin's struct omx_face
  * (include/omx-plugins/face.h), its generated declaration over omx-dsp's kernel, reached through its
- * omx_<kernel>_core.h's vtable. No DSP of its own: flush denormals, read the control ports (an
+ * <kernel>_core.h's vtable. No DSP of its own: flush denormals, read the control ports (an
  * unconnected one is its declared default), resolve, run; the `enabled` port is the host's bypass and
  * `latency` reports the kernel's. A plugin that declares meters writes each channel's value after every
  * block to its output control port (docs/meters.md), the values clap.meters/1 publishes on the CLAP face.

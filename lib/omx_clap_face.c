@@ -3,8 +3,8 @@
 /*
  * omx_clap_face.c — the CLAP face of every plugin, in plain C over our CLAP ABI (the released
  * omx-clap-host's <omx-clap/ext.h> for the openmixer extensions), over one plugin's
- * struct omx_face (include/omx-plugins/face.h): its numbers are its generated/omx_<kernel>_params.h's,
- * its DSP omx-dsp's kernel reached through its omx_<kernel>_core.h's vtable. This file adds no
+ * struct omx_face (include/omx-plugins/face.h): its numbers are its generated/<kernel>_params.h's,
+ * its DSP omx-dsp's kernel reached through its <kernel>_core.h's vtable. This file adds no
  * arithmetic on the audio path: drain the events, resolve, run.
  *
  * Extensions: params, latency, audio-ports, state, preset-load; org.openmixer.declaration/1, panel-description/1
@@ -52,7 +52,7 @@
 #include <omx-plugins/face_ids.h>    /* the host bypass's permanent CLAP id, rendered from contract/plugin-face.json */
 #include <omx-clap/ext.h>
 #include <omx-clap/meters.h>
-#include "omx_clap_rows.h"           /* control-layout and param-contract answered from the rows, the live faces' too */
+#include <omx-plugins/clap_rows.h>           /* control-layout and param-contract answered from the rows, the live faces' too */
 #include <omx-plugins/meter_ring.h>
 
 #include <omx-clap/host.h>  /* OMX_CLAP_METER_IS_HELD and OMX_CLAP_METER_HAS_CLIP, the flags its host reads */
@@ -551,7 +551,7 @@ static bool g_panel_get(const clap_plugin_t *p, uint32_t table, uint32_t index, 
 static const omx_clap_plugin_panel_description_t G_PANEL_EXT = {g_panel_fingerprint, g_panel_family, g_panel_count,
                                                                 g_panel_get};
 
-/* ---- org.openmixer.control-layout.draft/1: the panel cut down (include/omx_clap_rows.h) ----------- */
+/* ---- org.openmixer.control-layout.draft/1: the panel cut down (include/omx-plugins/clap_rows.h) ----------- */
 
 static uint32_t g_layout_section_count(const clap_plugin_t *p) { return G_OF(p)->face->panel->section_count; }
 

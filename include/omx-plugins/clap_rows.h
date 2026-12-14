@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
  *
- * omx_clap_rows.h — the openmixer CLAP extensions a face serves from its generated rows, read once for every face: the
+ * clap_rows.h — the openmixer CLAP extensions a face serves from its generated rows, read once for every face: the
  * declared faces' (lib/omx_clap_face.c, struct omx_face) and the live faces' (lib/omx_live_clap_face.c, omx-fbs and
  * omx-hrp, struct omx_live_face). Each face keeps only the callback that finds its rows from the plugin; what a host is
  * answered is here.
@@ -19,8 +19,8 @@
  * The extensions' structures are omx-clap's (<omx-clap/ext.h>); the rows this tree's
  * (include/omx-plugins/panel_description.h, include/omx-plugins/param_contract.h).
  */
-#ifndef OMX_CLAP_ROWS_H
-#define OMX_CLAP_ROWS_H
+#ifndef OMX_PLUGINS_CLAP_ROWS_H
+#define OMX_PLUGINS_CLAP_ROWS_H
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -95,4 +95,4 @@ static inline void omx_contract_entry(omx_clap_param_contract_entry_t *entry, ui
   entry->step = row->step;
 }
 
-#endif /* OMX_CLAP_ROWS_H */
+#endif /* OMX_PLUGINS_CLAP_ROWS_H */

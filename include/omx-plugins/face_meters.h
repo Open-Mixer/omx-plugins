@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /*
- * omx_face_meters.h — one block's meter values, the same for every face (lib/omx_clap_face.c publishes
+ * face_meters.h — one block's meter values, the same for every face (lib/omx_clap_face.c publishes
  * them through clap.meters/1, lib/omx_lv2_face.c writes them to its output control ports): a level is
  * the block's peak of each leg at the inputs (before the kernel runs) or the outputs (after), a reading
  * the kernel's own after the block (docs/meters.md). Arithmetic on the caller's array: no allocation,

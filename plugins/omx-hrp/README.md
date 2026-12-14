@@ -25,7 +25,7 @@ descriptor, the declared panel (the eq family, the report words as band roles, `
 ## The CLAP face
 
 `omx_hrp_clap.c` puts the same shell behind `lib/omx_live_clap_face.c`, the CLAP face omx-hrp and omx-fbs share
-(`include/omx_live_face.h`); its parameter table is `generated/omx_hrp_face.h`, written by `tools/live-faces.mjs` from the
+(`include/omx-plugins/live_face.h`); its parameter table is `generated/hrp_face.h`, written by `tools/live-faces.mjs` from the
 table the descriptor and the TTL come from. CLAP gives a plugin no worker thread and the shell starts none (spec 7.13):
 `process()` asks through the thread-safe `host->request_callback`, and `on_main_thread()` answers one pass, the host's main
 thread as the worker. The CLAP id is `org.openmixer.hrp`; the face is in `libomxplugins.a` as `omx_clap_entry_hrp`.

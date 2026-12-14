@@ -18,7 +18,7 @@
 
 #include <omx-clap/ext.h>
 
-/* mine: this tree's omx_panel_description.h; owner: omx-clap's omx_clap_ext.h */
+/* mine: this tree's omx-plugins/panel_description.h; owner: omx-clap's omx_clap_ext.h */
 #define SAME(mine, owner) _Static_assert(sizeof(mine) == sizeof(owner), "the size of " #mine " is " #owner "'s")
 #define AT(mine, owner, member) \
     _Static_assert(offsetof(mine, member) == offsetof(owner, member), #mine "." #member " is where " #owner " has it")

@@ -44,8 +44,8 @@ TTL_SRCS := $(wildcard $(GEN)/$(NAME).lv2/*.ttl)
 all: $(B)/$(NAME).clap $(BUNDLE)/$(NAME).so $(BUNDLE)/manifest.ttl
 
 # The CLAP face: this plugin's shell behind the face the live-shell plugins share (lib/omx_live_clap_face.c), its
-# parameter table generated/omx_hrp_face.h (tools/live-faces.mjs).
-LIVE_CLAP := $(ROOT)/lib/omx_live_clap_face.c $(ROOT)/include/omx_live_clap_face.h $(ROOT)/include/omx_live_face.h $(ROOT)/include/omx_clap_rows.h $(GEN)/omx_hrp_face.h
+# parameter table generated/hrp_face.h (tools/live-faces.mjs).
+LIVE_CLAP := $(ROOT)/lib/omx_live_clap_face.c $(ROOT)/include/omx-plugins/live_clap_face.h $(ROOT)/include/omx-plugins/live_face.h $(ROOT)/include/omx-plugins/clap_rows.h $(GEN)/hrp_face.h
 $(B)/$(NAME).clap: omx_hrp_clap.c $(LIVE_CLAP) | $(B)
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(WARN) $(PLUGIN) -I$(GEN) -I$(ROOT)/include $(DSP_CFLAGS) $(ABI_CFLAGS) -o $@ $(filter %.c,$^) $(LDFLAGS) $(DSP_LIBS) -lm
 

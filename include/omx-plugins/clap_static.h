@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
  *
- * omx_clap_static.h — every shipped plugin's CLAP face, linked in-process from libomxplugins.a
+ * clap_static.h — every shipped plugin's CLAP face, linked in-process from libomxplugins.a
  * (pkg-config omx-plugins), opened by CLAP id with no .clap file and no dlopen.
  *
  * Each face (plugins/<stem>/omx_<kernel>_clap.c) is built into the archive with -DOMX_CLAP_STATIC:

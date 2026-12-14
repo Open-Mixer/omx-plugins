@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /*
- * omx_eq_family_core.h — the binding of every variant of plugins/omx-eq to omx-dsp's eq
+ * eq_family_core.h — the binding of every variant of plugins/omx-eq to omx-dsp's eq
  * instance face, ONE header for every band count: the ONE place both faces of each variant reach the DSP. It
  * holds no DSP of its own: it hands the declared parameter values, by name, to omx-dsp's instance face
  * (<omx-dsp/fx/eq_instance.h>) and runs it. The instance is plain inline state: nothing is allocated,
@@ -9,7 +9,7 @@
  *
  * The variants differ in their band count only (tools/variants.mjs), so this header is written once over
  * OMX_EQ_INSTANCE_BANDS, the count each variant's generated parameter header defines from omx-contract.
- * A variant's own core header (plugins/<variant>/omx_<variant>_core.h) includes it, never a face directly.
+ * A variant's own core header (plugins/<variant>/<variant>_core.h) includes it, never a face directly.
  *
  * Contract:
  *   PRE  the including variant header has included its generated parameter header (which defines
@@ -30,14 +30,14 @@
  * GENERATED — DO NOT EDIT BY HAND. Produced by tools/gen.mjs from plugins/omx-eq/omx-eq.decl.json and
  * the face's resolve() prototype: each argument takes the parameter whose contract control it names.
  */
-#ifndef OMX_EQ_FAMILY_CORE_H
-#define OMX_EQ_FAMILY_CORE_H
+#ifndef OMX_PLUGINS_EQ_FAMILY_CORE_H
+#define OMX_PLUGINS_EQ_FAMILY_CORE_H
 
 #ifndef OMX_EQ_FAMILY_PARAM
-#error "omx_eq_family_core.h: include a variant's core header (omx_<variant>_core.h), which names its parameters"
+#error "eq_family_core.h: include a variant's core header (<variant>_core.h), which names its parameters"
 #endif
 #ifndef OMX_EQ_INSTANCE_BANDS
-#error "omx_eq_family_core.h: the variant's generated parameter header comes first (it defines OMX_EQ_INSTANCE_BANDS)"
+#error "eq_family_core.h: the variant's generated parameter header comes first (it defines OMX_EQ_INSTANCE_BANDS)"
 #endif
 
 #include <math.h>
@@ -129,4 +129,4 @@ static const struct omx_face_core OMX_EQ_FAMILY_CORE = {sizeof(OmxEqFamilyCore),
                                                    omx_eq_family_core_latency_v, omx_eq_family_core_run_v,
                                                    NULL};
 
-#endif /* OMX_EQ_FAMILY_CORE_H */
+#endif /* OMX_PLUGINS_EQ_FAMILY_CORE_H */

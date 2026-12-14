@@ -120,7 +120,7 @@
 #                   whatever the count it is not (the sabotage); and that strip's factory presets, as presets and as the
 #                   sessions it saves, load into this one with the same values and output (tools/test/strip-bands-check.sh,
 #                   tools/test/clap-session-crosscheck.c; needs the git history; part of `make test`)
-#   make eq-family  the channel EQ's ONE family core header (include/omx_eq_family_core.h, #298) against the per-variant
+#   make eq-family  the channel EQ's ONE family core header (include/omx-plugins/eq_family_core.h, #298) against the per-variant
 #                   core headers it replaced, bit for bit for omx-eq8, omx-eq16 and omx-eq32 at every declared rate over an
 #                   impulse, a sweep and noise; with one coefficient sabotaged it is not (tools/test/eq-family-identity.sh,
 #                   tools/test/eq-family-identity.c; needs the git history; part of `make test`)
@@ -192,10 +192,10 @@ CLAPDIR    ?= $(PREFIX)/lib/clap
 # parameter header and its instance header (the DSP shell around the omx-dsp kernel). A plugin's
 # headers are the .h files beside its Makefile and in its generated/ directory.
 # A test plugin's own hand-written header (an extension a host's test reads, test_transport_probe.h)
-# is installed with them, and so is its generated generated/omx_<kernel>_decl.h: the constants a
+# is installed with them, and so is its generated generated/<kernel>_decl.h: the constants a
 # proof predicts from (and the CLAP id) have one home, the declaration, not a hardcoded second copy
 # in the host that reads it. Neither declares anything a picker lists: macros only.
-HEADERS := include/omx-plugins/param.h include/omx-plugins/panel_description.h include/omx-plugins/param_contract.h include/omx-plugins/preset_file.h include/omx-plugins/clap_static.h include/omx-plugins/face.h include/omx-plugins/face_ids.h $(wildcard include/omx_*_family_core.h) $(foreach p,$(SHIP_PLUGINS),$(wildcard $(p)*.h) $(wildcard $(p)generated/*.h)) $(foreach p,$(TEST_PLUGINS),$(wildcard $(p)*.h) $(wildcard $(p)generated/*.h))
+HEADERS := include/omx-plugins/param.h include/omx-plugins/panel_description.h include/omx-plugins/param_contract.h include/omx-plugins/preset_file.h include/omx-plugins/clap_static.h include/omx-plugins/face.h include/omx-plugins/face_ids.h $(wildcard include/omx-plugins/*_family_core.h) $(foreach p,$(SHIP_PLUGINS),$(wildcard $(p)*.h) $(wildcard $(p)generated/*.h)) $(foreach p,$(TEST_PLUGINS),$(wildcard $(p)*.h) $(wildcard $(p)generated/*.h))
 
 # libomxplugins.a: each shipped plugin's CLAP face built with -DOMX_CLAP_STATIC (no `clap_entry`;
 # its `omx_clap_entry_<kernel>` stays) and lib/omx_clap_static.c, the table of those entries by CLAP
@@ -751,11 +751,11 @@ $(LIB_B)/omx_clap_static.o: lib/omx_clap_static.c include/omx-plugins/clap_stati
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LIB_WARN) $(LIB_FLAGS) $(lib_cflags) -c -o $@ $<
 
 # The CLAP face every plugin's descriptor file names, once in the archive.
-$(LIB_B)/omx_clap_face.o: lib/omx_clap_face.c include/omx-plugins/clap_face.h include/omx_clap_rows.h include/omx-plugins/face.h include/omx-plugins/meter_ring.h include/omx-plugins/preset_file.h | $(LIB_B)
+$(LIB_B)/omx_clap_face.o: lib/omx_clap_face.c include/omx-plugins/clap_face.h include/omx-plugins/clap_rows.h include/omx-plugins/face.h include/omx-plugins/meter_ring.h include/omx-plugins/preset_file.h | $(LIB_B)
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LIB_WARN) $(LIB_FLAGS) $(lib_cflags) -c -o $@ $<
 
-# The CLAP face the live-shell plugins share (omx-fbs, omx-hrp: include/omx_live_face.h), once in the archive.
-$(LIB_B)/omx_live_clap_face.o: lib/omx_live_clap_face.c include/omx_live_clap_face.h include/omx_live_face.h include/omx_clap_rows.h | $(LIB_B)
+# The CLAP face the live-shell plugins share (omx-fbs, omx-hrp: include/omx-plugins/live_face.h), once in the archive.
+$(LIB_B)/omx_live_clap_face.o: lib/omx_live_clap_face.c include/omx-plugins/live_clap_face.h include/omx-plugins/live_face.h include/omx-plugins/clap_rows.h | $(LIB_B)
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LIB_WARN) $(LIB_FLAGS) $(lib_cflags) -c -o $@ $<
 
 # One rule per face: its generated headers sit in its own folder.

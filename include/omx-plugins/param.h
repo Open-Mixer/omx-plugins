@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
  *
- * omx_plugin_param.h — the SHAPE of one generated plugin parameter, and nothing else: no number
- * lives here. The rows are emitted by tools/gen.mjs into generated/omx_<kernel>_params.h from the
+ * param.h — the SHAPE of one generated plugin parameter, and nothing else: no number
+ * lives here. The rows are emitted by tools/gen.mjs into generated/<kernel>_params.h from the
  * plugin's declaration (plugins/<name>/<name>.decl.json); the CLAP and LV2 faces read them and type
  * no range of their own.
  */

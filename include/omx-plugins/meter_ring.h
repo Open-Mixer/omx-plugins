@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
  *
- * omx_meter_ring.h — the values of a plugin's meters, handed from the audio thread to any number of
+ * meter_ring.h — the values of a plugin's meters, handed from the audio thread to any number of
  * readers so that one read never mixes two blocks: what clap.meters/1's CLAP_METER_IS_COHERENT
  * promises (free-audio/clap#521). Plain C11, header only, no allocation, no lock; the audio thread
  * and every reader finish in a bounded number of steps.

@@ -144,20 +144,20 @@ carries no MOD GUI (none is shipped; a host generates it).
 ```
 plugins/<name>/
   <name>.decl.json        THE declaration: parameters, identity, panel
-  omx_<kernel>_core.h     the binding: each parameter to the kernel's resolve(), and the core's vtable
+  <kernel>_core.h     the binding: each parameter to the kernel's resolve(), and the core's vtable
                           (struct omx_face_core) the shared faces call; for a variant of a band-count family
                           (tools/variants.mjs: omx-eq8, omx-eq16, omx-eq32) only its names and its band count over
-                          the family's ONE generated core, include/omx_<face>_family_core.h (#298)
+                          the family's ONE generated core, include/omx-plugins/<face>_family_core.h (#298)
   omx_<kernel>_clap.c     the CLAP face's descriptor: the plugin's struct omx_face (its tables, its
                           meters, its key, its core vtable) and its entry, omx_clap_entry_<kernel>
                           (clap_entry in a standalone .clap); the face itself is lib/omx_clap_face.c
   omx_<kernel>_lv2.c      the LV2 face's descriptor and lv2_descriptor(); the face is lib/omx_lv2_face.c
   generated/              written by `make gen`, committed: the parameter header and the LV2 bundle
   test/                   the probe and the oracle
-include/                  shared C shapes (no DSP): omx_panel_description.h and omx_param_contract.h,
-                          the openmixer extensions and their rows; omx_clap_static.h, libomxplugins' table;
-                          omx_plugin_face.h, what a plugin hands the shared faces (struct omx_face), and
-                          omx_clap_face.h and omx_lv2_face.h, the faces' entry points
+include/omx-plugins/      shared C shapes (no DSP): panel_description.h and param_contract.h,
+                          the openmixer extensions and their rows; clap_static.h, libomxplugins' table;
+                          face.h, what a plugin hands the shared faces (struct omx_face), and
+                          clap_face.h and lv2_face.h, the faces' entry points
 contract/                 the definitions installed beside the descriptors in omx-contract's contract
                           directory
 lib/                      omx_clap_static.c (the table's rows are generated), omx-plugins.pc.in, and the
@@ -275,7 +275,7 @@ declaration. The release read is the installed one, through its JSON render (`om
 proofs point it at a moved copy); `$OMX_CONTRACT_KIND_VECTORS` names a checkout's `clap-kind-vectors.json` (the rule a
 describing host reads a CLAP parameter's kind by, shipped from omx-contract 3.19.0) for `tools/clap-params-check.mjs`
 when the installed one lacks it. The kernel must
-have its instance face in omx-dsp (`<omx-dsp/fx/omx_<kernel>_instance.h>`): each parameter binds to
+have its instance face in omx-dsp (`<omx-dsp/fx/<kernel>_instance.h>`): each parameter binds to
 the `resolve()` argument named after its contract control, and `"binding": "instance"` makes
 `tools/gen.mjs` write the binding, the kernel-identity test, both faces and the Makefile. A kernel
 missing from omx-contract, or without a face of that shape, is refused with the work named.

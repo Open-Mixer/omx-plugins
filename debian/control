@@ -92,7 +92,7 @@ Description: Headers and static library of the OpenMixer plugins
  instance code, such as delay_core.h and each plugin's generated parameter
  header, installed in /usr/include/omx-plugins, and libomxplugins.a (pkg-config
  omxplugins): every plugin's CLAP face in one static library, with the table of
- their entries in omx_clap_static.h, for a host that runs the plugins in its own
+ their entries in omx-plugins/clap_static.h, for a host that runs the plugins in its own
  process without loading .clap files.
  .
  Its documentation is on openmixer.org.

@@ -55,7 +55,7 @@
           "type": "string",
           "pattern": "^[a-z][a-z0-9_]*$",
           "title": "Kernel",
-          "description": "The plugin's C name, which names its generated header and its faces (omx_<kernel>_params.h, omx_<kernel>_clap.c). For a plugin over one omx-dsp kernel it is that kernel's omx-contract name."
+          "description": "The plugin's C name, which names its generated header and its faces (<kernel>_params.h, omx_<kernel>_clap.c). For a plugin over one omx-dsp kernel it is that kernel's omx-contract name."
         },
         "kernels": {
           "type": "array",
@@ -166,7 +166,7 @@
             "chain"
           ],
           "title": "Binding",
-          "description": "`instance`: the plugin runs omx-dsp's instance face of its kernel (<omx-dsp/fx/omx_<kernel>_instance.h>), and tools/gen.mjs generates the kernel binding, the kernel-identity test, both faces and the Makefile from this declaration; each parameter binds to the `resolve` argument named after its contract control. `chain`: a composite, its parameters generated from `chain`: each element binds to its own kernel's instance face exactly as `instance` does, and the binding runs them in order. Left out, those files are the plugin's own (a composite, a face omx-dsp does not have)."
+          "description": "`instance`: the plugin runs omx-dsp's instance face of its kernel (<omx-dsp/fx/<kernel>_instance.h>), and tools/gen.mjs generates the kernel binding, the kernel-identity test, both faces and the Makefile from this declaration; each parameter binds to the `resolve` argument named after its contract control. `chain`: a composite, its parameters generated from `chain`: each element binds to its own kernel's instance face exactly as `instance` does, and the binding runs them in order. Left out, those files are the plugin's own (a composite, a face omx-dsp does not have)."
         },
         "held": {
           "$ref": "#/$defs/held"
@@ -1428,7 +1428,7 @@
           "type": "string",
           "pattern": "^[a-z][a-z0-9_]*$",
           "title": "Kernel",
-          "description": "The omx-contract kernel, whose omx-dsp instance face <omx-dsp/fx/omx_<kernel>_instance.h> the element runs."
+          "description": "The omx-contract kernel, whose omx-dsp instance face <omx-dsp/fx/<kernel>_instance.h> the element runs."
         },
         "name": {
           "type": "string",
@@ -1537,7 +1537,7 @@
     "testPlugin": {
       "type": "object",
       "title": "A test plugin",
-      "description": "An instrument or probe a host's own tests create by CLAP id (tools/test-plugins.mjs). It is linked into libomxplugins.a and found by omx_clap_static_find(), but no picker lists it, no package installs it and the release gate never sees it. Its face, Makefile and oracles are written by hand; tools/gen.mjs writes generated/omx_<kernel>_decl.h from this declaration and lists the face in the archive's test table.",
+      "description": "An instrument or probe a host's own tests create by CLAP id (tools/test-plugins.mjs). It is linked into libomxplugins.a and found by omx_clap_static_find(), but no picker lists it, no package installs it and the release gate never sees it. Its face, Makefile and oracles are written by hand; tools/gen.mjs writes generated/<kernel>_decl.h from this declaration and lists the face in the archive's test table.",
       "required": [
         "stem",
         "kernel",
@@ -1590,7 +1590,7 @@
         "constants": {
           "type": "object",
           "title": "Constants",
-          "description": "The numbers the face runs with and its oracle predicts from, by name in camel case (`attackMs`); each becomes OMX_<KERNEL>_<NAME> in generated/omx_<kernel>_decl.h.",
+          "description": "The numbers the face runs with and its oracle predicts from, by name in camel case (`attackMs`); each becomes OMX_<KERNEL>_<NAME> in generated/<kernel>_decl.h.",
           "additionalProperties": {
             "type": "number"
           }

@@ -54,7 +54,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const PARAM_UNITS_ITEM = 'OMX_PARAM_CONTRACT_UNITS';
 export const PARAM_UNITS_DOMAIN = 'omx-param-contract';
 /** The header the extension's C structures are in; it includes omx-clap's unit codes. */
-export const PARAM_CONTRACT_H = join(ROOT, 'include', 'omx_param_contract.h');
+export const PARAM_CONTRACT_H = join(ROOT, 'include', 'omx-plugins', 'param_contract.h');
 
 /** The declared units, `{ <token>: <code> }` in code order, of the domain in the contract directory `contractdir`
  * (default: the installed one, tools/omx-contract.mjs installedContractDir). */
