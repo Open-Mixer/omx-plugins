@@ -5,6 +5,7 @@
   "kernels": [
     "rotary"
   ],
+  "noun": "rotary speaker",
   "category": "modulation",
   "url": "https://github.com/Open-Mixer/omx-plugins",
   "binding": "instance",

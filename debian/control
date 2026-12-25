@@ -5,8 +5,9 @@ Section: sound
 Priority: optional
 Maintainer: Pau Aliagas <linuxnow@gmail.com>
 Build-Depends: debhelper-compat (= 13),
-               clap-headers (>= 1.2.10~),
+               clap-headers,
                libomxdsp-dev,
+               omx-dsp-rt-gate <!nocheck>,
                libomx-contract-dev,
                omx-contract,
                libomx-clap-dev,
@@ -27,8 +28,7 @@ Build-Depends: debhelper-compat (= 13),
                omx-contract-data,
                plugin-db-contract,
                serdi <!nocheck>,
-               omx-clap-host <!nocheck>,
-               plugin-hostd-contract
+               omx-clap-host <!nocheck>
 Standards-Version: 4.6.2
 Homepage: https://github.com/Open-Mixer/omx-plugins
 Rules-Requires-Root: no
@@ -38,18 +38,19 @@ Section: metapackages
 Architecture: any
 Depends: omx-plugins-clap (= ${binary:Version}), omx-plugins-lv2 (= ${binary:Version}), omx-plugins-contract (= ${source:Version}), ${misc:Depends}
 Description: OpenMixer delay, drive, EQ, strip, gate and effects (CLAP, LV2)
- Take the sound of the OpenMixer console into your DAW or onto your own rig:
- delay, drive, the channel EQ as an 8-band EQ, a 16-band EQ or a 32-band EQ, a
- 31-band graphic EQ, the full channel strip and the keyed gate with its
- sidechain input, and the console's effects: chorus, flanger, phaser, tremolo,
- rotary speaker, reverb, pitch shifter, transient shaper, de-esser, sub-octaver,
- plosive tamer, clipper, upward compressor, bus compressor, loudness leveler,
- spectral balancer, spring reverb, doubler, tone control, stereo width, ducker,
- input trim, limiter, compressor with its sidechain key, multiband compressor
- and dynamic EQ. They come as CLAP plugins for Bitwig, REAPER and Carla, and as
- LV2 plugins for Ardour, Carla, MOD and Zynthian. Each one runs the same DSP as
- the console, so a track sounds the same in a session as it does on the desk,
- sample for sample.
+ Take the sound of the OpenMixer console into your DAW or onto your own rig.
+# BEGIN GENERATED effects
+ The plugins: amp, spectral balancer, chorus, clipper, compressor, de-esser,
+ delay, delay-chorus, delay-flanger, doubler, drive, ducker, dynamic EQ, 8-band
+ EQ, 16-band EQ, 32-band EQ, flanger, 31-band graphic EQ, bus compressor, keyed
+ gate, level rider, limiter, loudness leveler, multiband compressor, phaser,
+ pitch shifter, plosive tamer, reverb, rotary speaker, spring reverb, channel
+ strip, sub-octaver, tone control, transient shaper, tremolo, input trim, upward
+ compressor and stereo width.
+# END GENERATED effects
+ They come as CLAP plugins for Bitwig, REAPER and Carla, and as LV2 plugins for
+ Ardour, Carla, MOD and Zynthian. Each one runs the same DSP as the console, so
+ a track sounds the same in a session as it does on the desk, sample for sample.
  .
  This package installs both formats; omx-plugins-clap and omx-plugins-lv2
  install one each. It also carries the factory presets of every plugin, as files
@@ -61,14 +62,18 @@ Package: omx-plugins-clap
 Architecture: any
 Depends: ${shlibs:Depends}, ${misc:Depends}
 Description: OpenMixer delay, drive, EQ, strip, gate and effects as CLAP plugins
- The OpenMixer console's delay, drive, 8-, 16- and 32-band EQ, 31-band graphic
- EQ, channel strip, keyed gate and effects (chorus, flanger, phaser, tremolo,
- rotary speaker, reverb, pitch shifter, transient shaper, de-esser, sub-octaver,
- plosive tamer, clipper, upward compressor, bus compressor, loudness leveler,
- spectral balancer, spring reverb, input trim, limiter, compressor) as CLAP
- plugins, installed in /usr/lib/clap where Bitwig, REAPER, Carla and other CLAP
- hosts find them. They run the console's own DSP, so they sound like the desk,
- sample for sample.
+ The OpenMixer console's effects as CLAP plugins, installed in /usr/lib/clap
+ where Bitwig, REAPER, Carla and other CLAP hosts find them. They run the
+ console's own DSP, so they sound like the desk, sample for sample.
+# BEGIN GENERATED effects
+ The plugins: amp, spectral balancer, chorus, clipper, compressor, de-esser,
+ delay, delay-chorus, delay-flanger, doubler, drive, ducker, dynamic EQ, 8-band
+ EQ, 16-band EQ, 32-band EQ, flanger, 31-band graphic EQ, bus compressor, keyed
+ gate, level rider, limiter, loudness leveler, multiband compressor, phaser,
+ pitch shifter, plosive tamer, reverb, rotary speaker, spring reverb, channel
+ strip, sub-octaver, tone control, transient shaper, tremolo, input trim, upward
+ compressor and stereo width.
+# END GENERATED effects
  .
  Its documentation is on openmixer.org.
 
@@ -86,12 +91,12 @@ Description: OpenMixer test instruments, for host tests and plugin measurement
 Package: omx-plugins-dev
 Section: libdevel
 Architecture: any
-Depends: libomxdsp-dev, libomx-contract-dev, libomx-clap-dev, omx-plugins-contract (= ${source:Version}), clap-headers (>= 1.2.10~), ${misc:Depends}
+Depends: libomxdsp-dev, libomx-contract-dev, libomx-clap-dev, omx-plugins-contract (= ${source:Version}), clap-headers, ${misc:Depends}
 Description: Headers and static library of the OpenMixer plugins
  The headers other projects include to use the OpenMixer plugins' parameters and
- instance code, such as omx_delay_core.h and each plugin's generated parameter
+ instance code, such as delay_core.h and each plugin's generated parameter
  header, installed in /usr/include/omx-plugins, and libomxplugins.a (pkg-config
- omxplugins): every plugin's CLAP face in one static library, with the table of
+ omx-plugins): every plugin's CLAP face in one static library, with the table of
  their entries in omx_clap_static.h, for a host that runs the plugins in its own
  process without loading .clap files.
  .
@@ -119,14 +124,18 @@ Replaces: openmixer-lv2-hrp (<< 0.2.13~)
 Breaks: openmixer-lv2-hrp (<< 0.2.13~)
 Provides: openmixer-lv2-hrp (= 0.2.13)
 Description: OpenMixer delay, drive, EQ, strip, gate and effects as LV2 plugins
- The OpenMixer console's delay, drive, 8-, 16- and 32-band EQ, 31-band graphic
- EQ, channel strip, keyed gate and effects (chorus, flanger, phaser, tremolo,
- rotary speaker, reverb, pitch shifter, transient shaper, de-esser, sub-octaver,
- plosive tamer, clipper, upward compressor, bus compressor, loudness leveler,
- spectral balancer, spring reverb, input trim, limiter, compressor) as LV2
- plugins, installed in /usr/lib/lv2 where Ardour, Carla, MOD and Zynthian find
- them. They run the console's own DSP,
- so they sound like the desk, sample for sample.
+ The OpenMixer console's effects as LV2 plugins, installed in /usr/lib/lv2
+ where Ardour, Carla, MOD and Zynthian find them. They run the console's own
+ DSP, so they sound like the desk, sample for sample.
+# BEGIN GENERATED effects
+ The plugins: amp, spectral balancer, chorus, clipper, compressor, de-esser,
+ delay, delay-chorus, delay-flanger, doubler, drive, ducker, dynamic EQ, 8-band
+ EQ, 16-band EQ, 32-band EQ, flanger, 31-band graphic EQ, bus compressor, keyed
+ gate, level rider, limiter, loudness leveler, multiband compressor, phaser,
+ pitch shifter, plosive tamer, reverb, rotary speaker, spring reverb, channel
+ strip, sub-octaver, tone control, transient shaper, tremolo, input trim, upward
+ compressor and stereo width.
+# END GENERATED effects
  .
  Its documentation is on openmixer.org.
 

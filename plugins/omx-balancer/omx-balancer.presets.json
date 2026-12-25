@@ -1,0 +1,8 @@
+{
+  "$comment": "omx-balancer's factory presets, a hand-written file of its folder: tools/gen-presets.mjs writes presets/<plugin id>/<preset id>.json and the bundle's presets.ttl from it (docs/presets.md). Each preset names the values it changes, the rest come up at the declared defaults; a choice is written by its label.",
+  "presets": [
+    {"id": "gentle", "name": "Gentle", "values": {"amountPct": 40, "rangeDb": 3, "speedDbPerS": 0.5, "slopeDbOct": -3}},
+    {"id": "full-mix", "name": "Full Mix", "values": {"amountPct": 70, "rangeDb": 6, "speedDbPerS": 1, "slopeDbOct": -3}},
+    {"id": "brighter", "name": "Brighter Target", "values": {"amountPct": 50, "rangeDb": 4, "slopeDbOct": -2}}
+  ]
+}

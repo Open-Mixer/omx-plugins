@@ -10,7 +10,7 @@
 #   make test       the report/live-set oracle
 #   make install    DESTDIR/PREFIX/LIBDIR/CLAPDIR: $(CLAPDIR)/omx-hrp.clap, $(LIBDIR)/lv2/omx-hrp.lv2/
 #
-# Build deps: omx-dsp (pkg-config omxdsp), omx-clap and clap (the CLAP face), lv2.
+# Build deps: omx-dsp (pkg-config omx-dsp), omx-clap and clap (the CLAP face), lv2.
 
 NAME       := omx-hrp
 URI        := urn:openmixer:hrp
@@ -21,19 +21,21 @@ B          := build
 BUNDLE     := $(B)/$(NAME).lv2
 
 PKG_CONFIG ?= pkg-config
-ifeq ($(shell $(PKG_CONFIG) --exists omxdsp && echo y),)
+ifeq ($(shell $(PKG_CONFIG) --exists omx-dsp && echo y),)
 $(error omx-dsp is not installed: install omx-dsp-devel or libomxdsp-dev from the channel (BUILDING.md))
 endif
 
 CC         ?= cc
 CFLAGS     ?= -O2 -g
 WARN       := -std=gnu11 -Wall -Wextra -Werror
-DSP_CFLAGS := $(shell $(PKG_CONFIG) --cflags omxdsp)
-DSP_LIBS   := $(shell $(PKG_CONFIG) --libs omxdsp)
+DSP_CFLAGS := $(shell $(PKG_CONFIG) --cflags omx-dsp)
+DSP_LIBS   := $(shell $(PKG_CONFIG) --libs omx-dsp)
 LV2_CFLAGS := $(shell $(PKG_CONFIG) --cflags lv2 2>/dev/null)
 ABI_CFLAGS := $(shell $(PKG_CONFIG) --cflags omx-clap clap 2>/dev/null)
 # the tree's own path never reaches the binary, as in every generated plugin (tools/test/reproducible-check.sh)
-PLUGIN     := -fPIC -shared -Wl,-z,defs -fvisibility=hidden -ffile-prefix-map=$(ROOT)=.
+# NDEBUG: the audio thread's own conditions (OMXC_RT_PRE, OMXC_RT_POST) are checked where a test compiles a face itself,
+# without NDEBUG, and never in what ships: a false one would print and abort the host from the audio thread
+PLUGIN     := -DNDEBUG -fPIC -shared -Wl,-z,defs -fvisibility=hidden -ffile-prefix-map=$(ROOT)=.
 
 PREFIX  ?= /usr
 LIBDIR  ?= $(PREFIX)/lib
@@ -44,8 +46,8 @@ TTL_SRCS := $(wildcard $(GEN)/$(NAME).lv2/*.ttl)
 all: $(B)/$(NAME).clap $(BUNDLE)/$(NAME).so $(BUNDLE)/manifest.ttl
 
 # The CLAP face: this plugin's shell behind the face the live-shell plugins share (lib/omx_live_clap_face.c), its
-# parameter table generated/omx_hrp_face.h (tools/live-faces.mjs).
-LIVE_CLAP := $(ROOT)/lib/omx_live_clap_face.c $(ROOT)/include/omx_live_clap_face.h $(ROOT)/include/omx_live_face.h $(ROOT)/include/omx_clap_rows.h $(GEN)/omx_hrp_face.h
+# parameter table generated/hrp_face.h (tools/live-faces.mjs).
+LIVE_CLAP := $(ROOT)/lib/omx_live_clap_face.c $(ROOT)/include/omx-plugins/live_clap_face.h $(ROOT)/include/omx-plugins/live_face.h $(ROOT)/include/omx-plugins/clap_rows.h $(ROOT)/include/omx-plugins/number_text.h $(GEN)/hrp_face.h
 $(B)/$(NAME).clap: omx_hrp_clap.c $(LIVE_CLAP) | $(B)
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(WARN) $(PLUGIN) -I$(GEN) -I$(ROOT)/include $(DSP_CFLAGS) $(ABI_CFLAGS) -o $@ $(filter %.c,$^) $(LDFLAGS) $(DSP_LIBS) -lm
 

@@ -34,6 +34,33 @@ function contractDomainSchema() {
   return (domainSchema = doc);
 }
 
+/** The name omx-contract's descriptor schema is installed under, the one a declaration schema's `$ref` names (a meter's
+ * kind is its METER_KINDS render, `#/$defs/descriptorMeter/properties/kind`). */
+export const CONTRACT_DOCUMENT = 'omx-contract.schema.json';
+/** omx-contract's schema, by its `$id`, from the installed data directory. */
+export const CONTRACT_SCHEMA_ID = /^https:\/\/openmixer\.org\/schema\/omx-contract\/v\d+\/omx-contract\.schema\.json$/;
+let contractSchema;
+function contractDescriptorSchema() {
+  if (contractSchema) return contractSchema;
+  const file = [process.env.OMX_CONTRACT_DIR, installedDataDir()].filter(Boolean).map((d) => join(d, CONTRACT_DOCUMENT)).find((f) => existsSync(f));
+  if (!file) throw new Error(`${CONTRACT_DOCUMENT}: not in the installed omx-contract's data directory; a meter's kind is a word of omx-contract's METER_KINDS (omx-contract-data, BUILDING.md)`);
+  const doc = JSON.parse(readFileSync(file, 'utf8'));
+  if (!CONTRACT_SCHEMA_ID.test(doc.$id ?? '')) throw new Error(`${file}: its $id is ${doc.$id}, not omx-contract's schema (https://openmixer.org/schema/omx-contract/v<major>/omx-contract.schema.json)`);
+  return (contractSchema = doc);
+}
+
+/**
+ * omx-contract's meter kinds, the words of its METER_KINDS as the installed descriptor schema renders them
+ * (`$defs.descriptorMeter.properties.kind.enum`): what a declaration's meter `kind` may say. omx-plugins spells none.
+ * PRE: the installed omx-contract's schema is found (contractDescriptorSchema throws, naming it, when it is not).
+ * POST: returns the words in the schema's order; a schema with no such enum throws.
+ */
+export function meterKindWords() {
+  const words = contractDescriptorSchema().$defs?.descriptorMeter?.properties?.kind?.enum;
+  if (!Array.isArray(words) || !words.length) throw new Error(`${CONTRACT_DOCUMENT}: no $defs.descriptorMeter kind enum (omx-contract's METER_KINDS render)`);
+  return words;
+}
+
 /** Errors of `value` against `schema` (draft 2020-12: $ref into $defs, type, const, enum, pattern,
  * minLength, required, properties, additionalProperties, items, minItems, uniqueItems, anyOf, allOf, oneOf,
  * not, if/then/else, boolean schemas, minimum, maximum, minProperties, propertyNames). */
@@ -44,7 +71,7 @@ export function validate(root, schema, value, path = '') {
   const err = (msg) => errs.push(`${path || '/'}: ${msg}`);
   if (schema.$ref) {
     const [base, pointer = ''] = schema.$ref.split('#');
-    const from = base === '' ? root : base === PANEL_DOCUMENT ? PANEL_SCHEMA : base === DOMAIN_DOCUMENT ? contractDomainSchema() : undefined;
+    const from = base === '' ? root : base === PANEL_DOCUMENT ? PANEL_SCHEMA : base === DOMAIN_DOCUMENT ? contractDomainSchema() : base === CONTRACT_DOCUMENT ? contractDescriptorSchema() : undefined;
     const target = from && pointer.replace(/^\//, '').split('/').filter(Boolean).reduce((n, k) => n?.[k], from);
     if (!target) return [`${path || '/'}: unresolved ${schema.$ref}`];
     errs.push(...validate(from, target, value, path));

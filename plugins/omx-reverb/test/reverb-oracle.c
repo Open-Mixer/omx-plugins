@@ -34,10 +34,10 @@
 #include <clap/clap.h>
 #include <lilv/lilv.h>
 
-#include "omx_reverb_params.h"
+#include "reverb_params.h"
 
-#include <omxdsp/fx/omx_reverb_instance.h>
-#include <omxdsp/omx_denormal.h>
+#include <omx-dsp/fx/reverb_instance.h>
+#include <omx-dsp/denormal.h>
 
 #define NP OMX_REVERB_PARAM_COUNT
 /* 1 when the face takes a sidechain key. */

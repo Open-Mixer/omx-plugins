@@ -22,7 +22,7 @@ plugin carries. A meter is never also a read-only parameter: CLAP has a word for
 refuses a meter symbol a parameter answers to.
 
 No released CLAP SDK ships `clap/ext/draft/meters.h` yet. omx-clap installs its declaration as
-`<omx-clap-host/clap_meters.h>` (it includes the SDK's header instead once the SDK has it), and the
+`<omx-clap/meters.h>` (it includes the SDK's header instead once the SDK has it), and the
 plugins include that one. `tools/test/meters-abi-test.c`, run by `make test`, holds its id, enums,
 sizes and offsets.
 
@@ -33,9 +33,9 @@ A plugin declares its meters in its declaration, `meters`, one entry each:
 - `id`: the meter's symbol, also its stable `clap_meter_info.name` (the host derives the output
   symbol from the name, so the two agree). Its CLAP id is its index in the list: append-only, as
   the parameters are.
-- `kind`: `gain_reduction` or `level`.
+- `kind`: a word of omx-contract's METER_KINDS, `gain-reduction` or `level` (the decl schema takes it by reference from the installed descriptor schema; no list is kept here).
 
-A `gain_reduction` (one channel: one detector drives both legs) names:
+A `gain-reduction` (one channel: one detector drives both legs) names:
 
 - `field`: where the kernel's own reading is, in its instance face's state
   (`state.band.gr_min_db` for the de-esser). The face reads it and nothing else: no meter is
@@ -93,12 +93,12 @@ does not expose yet (FX-14, #148), so today it would read 0 for ever.
   publication, the longest run of consecutive samples over full scale since the last read, per
   channel, unless its declaration says `clip: false`. It says digital over-full-scale, nothing of
   the analog stage. The meter flags `OMX_CLAP_METER_HAS_CLIP` (bit 9, omx-clap's
-  `<omx-clap-host/clap_host.h>`) and, written as the host reads them, `get_values()` gives one more value after
+  `<omx-clap/host.h>`) and, written as the host reads them, `get_values()` gives one more value after
   the channels when the host leaves room for it: 1 if a run of any channel ran since the last read,
   0 otherwise. A held meter also carries `OMX_CLAP_METER_IS_HELD` (bit 8). The LV2 face writes the
   block's values to its ports on each run and has no reader to hold for.
 - **Per block, and coherent.** After each `process()` the audio thread publishes the values of
-  every meter at once, through `include/omx_meter_ring.h`, and every meter carries
+  every meter at once, through `include/omx-plugins/meter_ring.h`, and every meter carries
   `CLAP_METER_IS_COHERENT`: one `get_values()` never mixes two blocks, so a host may derive a
   balance from a level's two legs. (Two calls, for two meters, may still read two blocks.)
 - **The ring.** The recipe the draft's header documents: three copies of the values and one
@@ -120,7 +120,7 @@ does not expose yet (FX-14, #148), so today it would read 0 for ever.
 
 ## The tests
 
-Both faces compute one block's values in one place, `include/omx_face_meters.h`: the CLAP face publishes them,
+Both faces compute one block's values in one place, `include/omx-plugins/face_meters.h`: the CLAP face publishes them,
 the LV2 face writes them to its ports as floats.
 
 The identity test (`test/<kernel>-oracle.c`) reads every meter after every block of its plan
@@ -134,7 +134,15 @@ the two legs' levels must differ somewhere, so must the input and output levels,
 write nothing before its first block. A wrong sign, swapped legs, an output level read at the
 input, or a value one block stale is red.
 
-A panel display reads a meter by its `clap.meters/1` id (omx-clap-core's `omx_clap_ext.h`: a display's
+`make meter-law` (`tools/test/meter-law.c`, part of `make test`) holds the same law on every plugin of the shipped list
+that has a meter: no plugin is named in it and no reading is recorded. It plays drawn blocks of 1 to 300 frames at every
+declared rate, with values that move, bypass on and off, a key there or not, and now and then a sample that is no sound
+(NaN, infinite, beyond 2^20). The plugin hears that sample, its core beside it 0 in its place, and after every block the
+levels are the block's peaks, the readings the core's and the sound the core's, bit for bit: a bad sample is over when it
+is over, for the sound and for every meter. A meter that never has anything to show is red too. Its arms (a level without
+the last frame of its block, a reading left as it was while bypassed, a compressor that lets a NaN in) each go red.
+
+A panel display reads a meter by its `clap.meters/1` id (omx-clap's `include/omx-clap/ext.h`: a display's
 `meter_ids` are the ids it reads; the LV2 face serves the same meter as the output port of its symbol). `tools/panel-check.mjs`, on each built face, holds the forward
 direction: every meter id a served display reads names a meter the face serves, `tools/panel-probe.c` printing
 the CLAP face's `clap.meters/1` list beside the panel tables. A display indexing past what the face serves is

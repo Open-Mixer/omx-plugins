@@ -1,0 +1,13 @@
+{
+  "$comment": "omx-eq's factory presets, a hand-written file of its folder: tools/gen-presets.mjs writes presets/<plugin id>/<preset id>.json and the bundle's presets.ttl from it (docs/presets.md). Each preset names the values it changes, the rest come up at the declared defaults; a choice is written by its label. One set for every band count of omx-eq (omx-eq8, omx-eq16, omx-eq32).",
+  "presets": [
+    {"id": "pultec-low", "name": "Low Shelf Boost and Dip", "values": {"b1_type": "Low Shelf", "b1_freq": 60, "b1_gain": 5, "b1_q": 0.7, "b1_on": 1, "b2_type": "Peaking", "b2_freq": 180, "b2_gain": -3, "b2_q": 1.2, "b2_on": 1}},
+    {"id": "pultec-mid", "name": "Mid Presence", "values": {"b1_type": "Peaking", "b1_freq": 500, "b1_gain": 3, "b1_q": 1, "b1_on": 1, "b2_type": "Peaking", "b2_freq": 1500, "b2_gain": -2, "b2_q": 1.4, "b2_on": 1, "b3_type": "Peaking", "b3_freq": 3000, "b3_gain": 2, "b3_q": 1, "b3_on": 1}},
+    {"id": "portico-5033", "name": "Five Band Polish", "values": {"b1_type": "Low Shelf", "b1_freq": 100, "b1_gain": 2, "b1_q": 0.7, "b1_on": 1, "b2_type": "Peaking", "b2_freq": 300, "b2_gain": -2, "b2_q": 1.4, "b2_on": 1, "b3_type": "Peaking", "b3_freq": 1500, "b3_gain": 1.5, "b3_q": 1, "b3_on": 1, "b4_type": "Peaking", "b4_freq": 4000, "b4_gain": 2, "b4_q": 1, "b4_on": 1, "b5_type": "High Shelf", "b5_freq": 12000, "b5_gain": 2, "b5_q": 0.7, "b5_on": 1}},
+    {"id": "eq-601", "name": "Gentle Tilt", "values": {"b1_type": "Low Shelf", "b1_freq": 80, "b1_gain": 1.5, "b1_q": 0.7, "b1_on": 1, "b2_type": "Peaking", "b2_freq": 400, "b2_gain": -1.5, "b2_q": 1, "b2_on": 1, "b3_type": "Peaking", "b3_freq": 2500, "b3_gain": 2, "b3_q": 0.8, "b3_on": 1, "b4_type": "High Shelf", "b4_freq": 10000, "b4_gain": 2.5, "b4_q": 0.7, "b4_on": 1}},
+    {"id": "mustard-eq", "name": "Warm Presence", "values": {"b1_type": "Low Shelf", "b1_freq": 120, "b1_gain": 2, "b1_q": 0.7, "b1_on": 1, "b2_type": "Peaking", "b2_freq": 500, "b2_gain": -2, "b2_q": 1.2, "b2_on": 1, "b3_type": "Peaking", "b3_freq": 3000, "b3_gain": 2, "b3_q": 1, "b3_on": 1, "b4_type": "High Shelf", "b4_freq": 10000, "b4_gain": 1.5, "b4_q": 0.7, "b4_on": 1}},
+    {"id": "maxer-low", "name": "Low Shelf", "values": {"b1_type": "Low Shelf", "b1_freq": 90, "b1_gain": 3, "b1_q": 0.7, "b1_on": 1}},
+    {"id": "amp-input", "name": "Amp Input", "values": {"b1_type": "Peaking", "b1_freq": 2500, "b1_gain": 4, "b1_q": 1, "b1_on": 1}},
+    {"id": "vocal-cleanup", "name": "Vocal Cleanup", "values": {"hpf_on": 1, "hpf_freq": 90, "b1_type": "Peaking", "b1_freq": 300, "b1_gain": -2.5, "b1_q": 1.2, "b1_on": 1, "b2_type": "Peaking", "b2_freq": 3500, "b2_gain": 2, "b2_q": 1, "b2_on": 1, "b3_type": "High Shelf", "b3_freq": 10000, "b3_gain": 2, "b3_q": 0.7, "b3_on": 1}}
+  ]
+}

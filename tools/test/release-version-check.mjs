@@ -52,7 +52,7 @@ if (isMain(import.meta.url)) {
     const tmp = mkdtempSync(join(tmpdir(), 'relver-'));
     try {
       cpSync(join(ROOT, 'plugins'), join(tmp, 'plugins'), { recursive: true, filter: (s) => !/\/build(\/|$)/.test(s) });
-      cpSync(join(ROOT, 'Makefile'), join(tmp, 'Makefile'));
+      cpSync(join(ROOT, 'packaging'), join(tmp, 'packaging'), { recursive: true });
       const arms = {
         'a header': (f) => /\/generated\/[^/]*\.h$/.test(f) && /^#define OMX_\w+_VERSION "/m.test(readFileSync(f, 'utf8')),
         'a generated descriptor': (f) => /omx-strip\.descriptor\.json$/.test(f),
@@ -67,8 +67,8 @@ if (isMain(import.meta.url)) {
         if (!check(tmp).bad.length) { console.error(`FAIL self-test: ${name} went unnoticed`); process.exit(1); }
         writeFileSync(f, t);
       }
-      const mk = join(tmp, 'Makefile');
-      writeFileSync(mk, readFileSync(mk, 'utf8').replace(/^VERSION := .*/m, 'VERSION := 9.9.9'));
+      const spec = join(tmp, 'packaging', 'omx-plugins.spec');
+      writeFileSync(spec, readFileSync(spec, 'utf8').replace(/^Version:.*/m, 'Version: 9.9.9'));
       if (check(tmp).bad.length) { console.error('FAIL self-test: a moved package VERSION reached a plugin\'s version'); process.exit(1); }
       console.log('ok   self-test: a header, a generated descriptor, a .ttl and a declared version moved alone each go red; a moved package VERSION does not');
     } finally { rmSync(tmp, { recursive: true, force: true }); }

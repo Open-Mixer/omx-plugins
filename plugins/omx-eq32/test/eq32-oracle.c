@@ -33,10 +33,10 @@
 #include <clap/clap.h>
 #include <lilv/lilv.h>
 
-#include "omx_eq32_params.h"
+#include "eq32_params.h"
 
-#include <omxdsp/fx/omx_eq_instance.h>
-#include <omxdsp/omx_denormal.h>
+#include <omx-dsp/fx/eq_instance.h>
+#include <omx-dsp/denormal.h>
 
 _Static_assert(32 == OMX_EQ_INSTANCE_BANDS, "the declaration names one band_type parameter per band of the face");
 

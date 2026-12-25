@@ -7,8 +7,8 @@
 # old one, and the oracle that reads the declaration goes red, naming it.
 #
 #   OMX_CONTRACT_INC=<dir> tools/test/perturb-contract.sh [plugins/<stem>...]
-#     <dir> is ONE include directory compiled before the installed headers: <dir>/omxcontract/ (every omx-contract
-#     header) and <dir>/omxdsp/omxdsp_definitions.h. The values are moved by whoever wrote it, never here: a rule table
+#     <dir> is ONE include directory compiled before the installed headers: <dir>/omx-contract/ (every omx-contract
+#     header) and <dir>/omx-dsp/definitions.h. The values are moved by whoever wrote it, never here: a rule table
 #     writes the moved one, and a nightly job runs `make perturb-contract` on the unmoved directory (the control)
 #     and on the moved one. A red only counts where the control is green.
 #     Exit 0: every plugin's test-heavy passed; 1: the plugins it names did not, or the directory did not reach the
@@ -26,8 +26,8 @@
 set -uo pipefail
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)
 J=${J:-${OMX_JOBS:-$(nproc)}}
-LIMITS=omxcontract/omx_contract.h
-DEFS=omxdsp/omxdsp_definitions.h
+LIMITS=omx-contract/numbers.h
+DEFS=omx-dsp/definitions.h
 
 # usable <dir>: nothing, or the one-line refusal (exit 2)
 usable() {
@@ -41,8 +41,8 @@ reaches() {
   local dir hs h
   dir=$(cd "$1" && pwd -P)
   # shellcheck disable=SC2046
-  hs=$(printf '#include <omxdsp/omx_contract.h>\n#include <%s>\n' "$LIMITS" | CPATH=${2:-$dir} ${CC:-cc} -std=gnu11 -H -fsyntax-only \
-       $(${PKG_CONFIG:-pkg-config} --cflags omxdsp omx-contract) -x c - 2>&1 >/dev/null | sed -n 's/^\.* //p') || true
+  hs=$(printf '#include <omx-dsp/laws.h>\n#include <%s>\n' "$LIMITS" | CPATH=${2:-$dir} ${CC:-cc} -std=gnu11 -H -fsyntax-only \
+       $(${PKG_CONFIG:-pkg-config} --cflags omx-dsp omx-contract) -x c - 2>&1 >/dev/null | sed -n 's/^\.* //p') || true
   for h in "$LIMITS" "$DEFS"; do
     [ -f "$dir/$h" ] || continue
     printf '%s\n' "$hs" | grep -qx "$dir/$h" || { echo "perturb-contract: the compiler did not take $h from $dir (it read: $(printf '%s\n' "$hs" | grep -F "$h" | head -1))" >&2; return 1; }
@@ -55,14 +55,14 @@ self_test() {
   usable "" 2>/dev/null; rc=$?; [ $rc = 2 ] || { echo "perturb-contract: self-test: an unset directory answered $rc, not 2" >&2; fail=1; }
   usable "$s" 2>/dev/null; rc=$?; [ $rc = 2 ] || { echo "perturb-contract: self-test: a directory without $LIMITS answered $rc, not 2" >&2; fail=1; }
   # the installed headers copied: the compiler must take them from the copy
-  mkdir -p "$s/ok/omxcontract" "$s/ok/omxdsp"
+  mkdir -p "$s/ok/omx-contract" "$s/ok/omx-dsp"
   local inc
   # shellcheck disable=SC2046
   inc=$(printf '#include <%s>\n' "$LIMITS" | ${CC:-cc} -H -fsyntax-only $(${PKG_CONFIG:-pkg-config} --cflags omx-contract) -x c - 2>&1 >/dev/null | sed -n "s|^\.* \(.*\)/$LIMITS\$|\1|p" | head -1)
   cp "$inc/$LIMITS" "$s/ok/$LIMITS"
   reaches "$s/ok" || { echo "perturb-contract: self-test: a copy of the installed header was not taken" >&2; fail=1; }
   # the sabotage: the same copy left off the compiler's path, so it reads the installed one and the proof must say so
-  mkdir -p "$s/miss/omxcontract"; cp "$inc/$LIMITS" "$s/miss/$LIMITS"
+  mkdir -p "$s/miss/omx-contract"; cp "$inc/$LIMITS" "$s/miss/$LIMITS"
   reaches "$s/miss" /nonexistent 2>/dev/null && { echo "perturb-contract: self-test: a directory the compiler never read passed the reach proof" >&2; fail=1; }
   rm -rf "$s"
   [ $fail = 0 ] && echo "perturb-contract: self-test ok (refusals 2, reach proof taken and refused)"

@@ -56,7 +56,7 @@
   "meters": [
     {
       "id": "limiterGr",
-      "kind": "gain_reduction",
+      "kind": "gain-reduction",
       "field": "state.blk_gain",
       "linear": true,
       "readout": "GAIN_REDUCTION_DB"

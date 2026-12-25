@@ -1,0 +1,39 @@
+{
+  "format": "org.openmixer.preset/1",
+  "plugin": {
+    "id": "org.openmixer.chorus"
+  },
+  "id": "wide",
+  "name": "Wide",
+  "carries": "params",
+  "params": [
+    {
+      "symbol": "spread",
+      "unit": "none",
+      "value": 0.5
+    },
+    {
+      "symbol": "rate",
+      "unit": "Hz",
+      "value": 0.6
+    },
+    {
+      "symbol": "depth",
+      "unit": "ms",
+      "value": 5
+    },
+    {
+      "symbol": "voices",
+      "unit": "none",
+      "value": 3
+    },
+    {
+      "symbol": "mix",
+      "unit": "percent",
+      "value": 40
+    }
+  ],
+  "createdAt": "2026-10-17T00:00:00Z",
+  "modifiedAt": "2026-10-17T00:00:00Z",
+  "copyOf": null
+}

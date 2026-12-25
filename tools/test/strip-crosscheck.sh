@@ -53,7 +53,7 @@ ABI_CFLAGS=$($PKG_CONFIG --cflags omx-clap clap)
 PKG_CONFIG_PATH=$OLD/share/pkgconfig:$OLD/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH} \
   make -s -C "$W/plugins/omx-strip" build/omx-strip.clap ABI_CFLAGS="$ABI_CFLAGS" >/dev/null || exit 2
 make -s -C "$ROOT/plugins/omx-strip" build/omx-strip.clap >/dev/null || exit 2
-${CC:-cc} -O2 -std=gnu11 -Wall -Wextra -Werror $($PKG_CONFIG --cflags clap omx-contract) -o "$W/clap-crosscheck" \
+${CC:-cc} -O2 -std=gnu11 -Wall -Wextra -Werror $($PKG_CONFIG --cflags clap omx-contract omx-dsp) -o "$W/clap-crosscheck" \
   "$ROOT/tools/test/clap-crosscheck.c" -ldl -lm || exit 2
 echo "strip-crosscheck: the hand-ported omx-strip at $(git -C "$ROOT" rev-parse --short "$REF") against this tree's"
 "$W/clap-crosscheck" "$W/plugins/omx-strip/build/omx-strip.clap" "$ROOT/plugins/omx-strip/build/omx-strip.clap" \

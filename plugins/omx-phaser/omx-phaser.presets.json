@@ -1,0 +1,9 @@
+{
+  "$comment": "omx-phaser's factory presets, a hand-written file of its folder: tools/gen-presets.mjs writes presets/<plugin id>/<preset id>.json and the bundle's presets.ttl from it (docs/presets.md). Each preset names the values it changes, the rest come up at the declared defaults; a choice is written by its label.",
+  "presets": [
+    {"id": "slow-sweep", "name": "Slow Sweep", "values": {"rateHz": 0.15, "depthOct": 4, "stages": 6, "feedback": 0.4}},
+    {"id": "four-stage", "name": "Four Stage", "values": {"rateHz": 0.5, "stages": 4, "feedback": 0.2}},
+    {"id": "deep-jet", "name": "Deep Jet", "values": {"rateHz": 0.3, "depthOct": 5, "stages": 10, "feedback": 0.8}},
+    {"id": "gentle-shimmer", "name": "Gentle Shimmer", "values": {"rateHz": 1.2, "baseHz": 400, "depthOct": 2, "stages": 4, "feedback": 0, "mix": 35}}
+  ]
+}

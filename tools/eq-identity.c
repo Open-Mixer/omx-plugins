@@ -16,7 +16,7 @@
  * one, bands switched off so the bank closes up, bands at 0 dB that the console parks, the host's
  * bypass and the EQ's own switch. Two references run each segment as ONE block:
  *
- *   - the instance core, <omxdsp/fx/omx_eq_instance.h>, one per leg, called directly through its
+ *   - the instance core, <omx-dsp/fx/eq_instance.h>, one per leg, called directly through its
  *     setters: the face's binding must hand every control to it unchanged;
  *   - the console's EQ as the desk runs it: the strip's coefficient bank built from the band
  *     settings (omx_eq_design_f per band in EqBand order, a band that is off dropped and the slots
@@ -34,6 +34,7 @@
  * hertz, every gain in decibels, every band type an enumeration of the console's six labels and
  * every slope an enumeration of 12 and 24 dB/oct.
  */
+#include <assert.h>
 #include <dlfcn.h>
 #include <math.h>
 #include <stdbool.h>
@@ -49,11 +50,11 @@
 #ifndef OMX_EQ_LV2_BANDS
 #error "build with -DOMX_EQ_LV2_BANDS=8, 16 or 32"
 #endif
-#include <omxdsp/fx/omx_eq_instance.h>
-#include <omxdsp/omx_biquad.h>
-#include <omxdsp/omx_denormal.h>
-#include <omxdsp/omxdsp_definitions.h>       /* the EQ's travels and band count and the oracle rates, omx-dsp's */
-#include <omxdsp/omx_eq_design.h>
+#include <omx-dsp/fx/eq_instance.h>
+#include <omx-dsp/biquad.h>
+#include <omx-dsp/denormal.h>
+#include <omx-dsp/definitions.h>       /* the EQ's travels and band count and the oracle rates, omx-dsp's */
+#include <omx-dsp/eq_design.h>
 
 #define BANDS ((uint32_t)OMX_EQ_LV2_BANDS)
 static const float RATES[] = OMX_ORACLE_FULL_RATES_INIT; /* the nine rates an audio interface clocks at */
@@ -84,8 +85,11 @@ typedef struct {
 } Ctl;
 static Ctl PROGRAMME[SEGMENTS];
 
-/* The bands spread log across 30 Hz .. 12 kHz (inside Nyquist at 32 kHz), every type in turn. */
+/** The bands spread log across 30 Hz .. 12 kHz (inside Nyquist at 32 kHz), every type in turn.
+ * PRE: BANDS is 8, 16 or 32, the three sizes the kernel is built in.
+ * POST: every segment of PROGRAMME has its name, and every band a type the kernel knows and a frequency above 0. */
 static void make_programme(void) {
+  assert(BANDS == 8u || BANDS == 16u || BANDS == 32u);
   static const char *const NAMES[SEGMENTS] = {
       "every band on, every type, HPF 12 dB/oct",
       "every band moved, HPF and LPF at 24 dB/oct",
@@ -117,7 +121,7 @@ static void make_programme(void) {
         break;
       case 2:
         x->on = b % 2u ? 0.0f : 1.0f;
-        if (b % 2u == 0u) x->type = OMX_EQ_LV2_BELL, x->gain = 0.0f;
+        if (b % 2u == 0u) x->type = OMX_EQ_LV2_PEAKING, x->gain = 0.0f;
         if (b % 4u == 0u) x->gain = 6.0f; /* every fourth band still cuts, so the bank is not empty */
         break;
       case 5:
@@ -137,6 +141,9 @@ static void make_programme(void) {
     if (s == 4u) c->on = 0.0f, c->hpf_on = 1.0f;
     if (s == 5u) c->lpf_on = 1.0f, c->lpf_freq = 9000.0f;
     if (s == 6u) c->hpf_on = 1.0f, c->hpf_freq = 400.0f, c->hpf_slope = 24.0f;
+    assert(c->name);
+    for (uint32_t b = 0; b < BANDS; b++)
+      assert(c->band[b].type >= 0.0f && c->band[b].type < (float)OMX_EQ_LV2_TYPE_COUNT && c->band[b].freq > 0.0f);
   }
 }
 
@@ -187,8 +194,11 @@ static void reference_instance(float rate) {
 
 static float clampf(float v, float lo, float hi) { return v < lo ? lo : v > hi ? hi : v; }
 
-/** The console's EQ: the strip's bank, built here from the settings, through the desk's applier. */
+/** The console's EQ: the strip's bank, built here from the settings, through the desk's applier.
+ * PRE: `rate` is a finite rate in hertz above 0, and make_programme and make_input have run.
+ * POST: con_l and con_r hold the programme's FRAMES samples, every one finite. */
 static void reference_console(float rate) {
+  assert(isfinite(rate) && rate > 0.0f && PROGRAMME[SEGMENTS - 1u].name);
   enum { CAP = OMX_EQ_LV2_BANDS + 4 };
   static float st_l[CAP][4], st_r[CAP][4];
   memset(st_l, 0, sizeof st_l), memset(st_r, 0, sizeof st_r);
@@ -211,7 +221,7 @@ static void reference_console(float rate) {
         const float q = type == OMX_EQ_LV2_NOTCH ? clampf(x->q, OMX_EQ_NOTCH_Q_RANGE_MIN, OMX_EQ_NOTCH_Q_RANGE_MAX)
                                                  : clampf(x->q, OMX_EQ_Q_RANGE_MIN, OMX_EQ_Q_RANGE_MAX);
         omx_eq_design_f(KIND[type], freq, q, gain, rate, coeffs[n]);
-        const int has_gain = type == OMX_EQ_LV2_BELL || type == OMX_EQ_LV2_LOWSHELF || type == OMX_EQ_LV2_HIGHSHELF;
+        const int has_gain = type == OMX_EQ_LV2_PEAKING || type == OMX_EQ_LV2_LOWSHELF || type == OMX_EQ_LV2_HIGHSHELF;
         enabled[n++] = has_gain && gain == 0.0f ? 0u : 1u; /* eqBandIsIdentity: in the bank, parked */
       }
       const struct {
@@ -236,6 +246,7 @@ static void reference_console(float rate) {
                                 &st_l[b0], &st_r[b0]);
     }
   }
+  for (uint32_t i = 0; i < FRAMES; i++) assert(isfinite(con_l[i]) && isfinite(con_r[i]));
 }
 
 /* ---- the controls, by name and by symbol ------------------------------------------------- */
@@ -406,10 +417,14 @@ static bool lv2_run(void *face, float rate) {
   return ok;
 }
 
-/* The console bundle's hints: what a host draws from them, and what a session saved against the
- * console's omx-eqN.lv2 found there. */
+/** The console bundle's hints: what a host draws from them, and what a session saved against the
+ * console's omx-eqN.lv2 found there.
+ * PRE: `l` holds a loaded world and the plugin found in it.
+ * POST: four checks are recorded: the frequencies, the gains, the band types and the slopes. */
 static void lv2_hints(Lv2Face *l) {
-  static const char *const TYPES[OMX_EQ_LV2_TYPE_COUNT] = {"Bell", "Low Shelf", "High Shelf", "Notch", "All-pass 1st", "All-pass 2nd"};
+  assert(l && l->world && l->plugin);
+  const int before = checks;
+  static const char *const TYPES[OMX_EQ_LV2_TYPE_COUNT] = {"Peaking", "Low Shelf", "High Shelf", "Notch", "All-pass 1st", "All-pass 2nd"};
   LilvNode *log = lilv_new_uri(l->world, "http://lv2plug.in/ns/ext/port-props#logarithmic");
   LilvNode *enumeration = lilv_new_uri(l->world, LV2_CORE__enumeration);
   LilvNode *unit = lilv_new_uri(l->world, "http://lv2plug.in/ns/extensions/units#unit");
@@ -457,6 +472,7 @@ static void lv2_hints(Lv2Face *l) {
   snprintf(what, sizeof what, "both slopes list 12 and 24 dB/oct (%u of 2 not)", bad_slope);
   check(bad_slope == 0, "lv2", what);
   lilv_node_free(log), lilv_node_free(enumeration), lilv_node_free(unit), lilv_node_free(hz), lilv_node_free(db);
+  assert(checks == before + 4);
 }
 
 /* ---- the oracle --------------------------------------------------------------------------- */

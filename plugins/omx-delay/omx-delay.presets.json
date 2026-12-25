@@ -1,0 +1,14 @@
+{
+  "$comment": "omx-delay's factory presets, a hand-written file of its folder: tools/gen-presets.mjs writes presets/<plugin id>/<preset id>.json and the bundle's presets.ttl from it (docs/presets.md). Each preset names the values it changes, the rest come up at the declared defaults; a choice is written by its label.",
+  "leftOut": ["mix"],
+  "leftOutWhy": "parameters a preset leaves to the host: they depend on where the plugin sits",
+  "presets": [
+    {"id": "stereo-delay", "name": "Stereo Delay", "values": {"fxDelayTime": 375, "fxDelayFeedback": 0.35, "tone": 0.5}},
+    {"id": "ping-pong", "name": "Ping-pong", "values": {"fxDelayTime": 375, "fxDelayFeedback": 0.35, "tone": 0.5, "pingpong": 1}},
+    {"id": "slapback", "name": "Slapback", "values": {"fxDelayTime": 90, "fxDelayFeedback": 0.1, "tone": 0.6}},
+    {"id": "dub-echo", "name": "Dub Echo", "values": {"fxDelayTime": 500, "fxDelayFeedback": 0.7, "tone": 0.15, "pingpong": 1}},
+    {"id": "quarter", "name": "Quarter Note", "values": {"sync": "Tempo", "division": "1/4", "fxDelayFeedback": 0.35, "tone": 0.5}, "why": "a throw in time with the song, by the host's tempo; with none handed the delay keeps its Time control"},
+    {"id": "dotted-eighth", "name": "Dotted Eighth", "values": {"sync": "Tempo", "division": "1/8 dotted", "fxDelayFeedback": 0.4, "tone": 0.5}, "why": "a throw in time with the song, by the host's tempo; with none handed the delay keeps its Time control"},
+    {"id": "tape", "name": "Tape Echo", "values": {"fxDelayTime": 350, "fxDelayFeedback": 0.45, "tone": 0.4, "mode": "Tape"}, "why": "the tape colour's echo: each repeat darker than the last"}
+  ]
+}

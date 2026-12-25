@@ -7,7 +7,7 @@
  *
  *   1. omx-pitch serves family pitch with its shift, fine and mix roles, none of them unpublished;
  *   2. each effect below serves its family (never none), and every role its declaration binds is published;
- *   3. the effects no family fits (balancer, transient, suboct) stay family none and each declaration's $comment names
+ *   3. the effects no family fits (balancer, suboct) stay family none and each declaration's $comment names
  *      the TODO: the utility family, or the control meaning its family would stand on.
  *
  * `make families`, part of `make test`.
@@ -39,6 +39,8 @@ const FAMILY = {
   'omx-eq8': 'eq', 'omx-eq16': 'eq', 'omx-eq32': 'eq',
   'omx-glue': 'dynamics', 'omx-upward': 'dynamics', 'omx-loudlevel': 'dynamics',
   'omx-plosive': 'deesser', 'omx-clipper': 'limiter', 'omx-spring': 'reverb',
+  // the transient designer (FX-16): no threshold or ratio, so not dynamics; its output gain backs the utility family
+  'omx-transient': 'utility',
 };
 for (const [stem, family] of Object.entries(FAMILY)) {
   const p = served(stem);
@@ -47,7 +49,7 @@ for (const [stem, family] of Object.entries(FAMILY)) {
 }
 
 // 3. no family fits: still none, and the declaration says what it waits for
-for (const stem of ['omx-balancer', 'omx-transient', 'omx-suboct']) {
+for (const stem of ['omx-balancer', 'omx-suboct']) {
   const d = loadDecl(at(stem));
   // the TODO is the declaration's own $comment: the schema's panel has no $comment (schema/plugin.decl.schema.json)
   const todo = /TODO:[^]*$/.exec(d.$comment ?? '')?.[0] ?? '';

@@ -33,10 +33,10 @@
 #include <clap/clap.h>
 #include <lilv/lilv.h>
 
-#include "omx_clipper_params.h"
+#include "clipper_params.h"
 
-#include <omxdsp/fx/omx_clipper_instance.h>
-#include <omxdsp/omx_denormal.h>
+#include <omx-dsp/fx/clipper_instance.h>
+#include <omx-dsp/denormal.h>
 
 #define NP OMX_CLIPPER_PARAM_COUNT
 /* 1 when the face takes a sidechain key. */

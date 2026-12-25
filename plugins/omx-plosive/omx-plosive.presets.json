@@ -1,0 +1,8 @@
+{
+  "$comment": "omx-plosive's factory presets, a hand-written file of its folder: tools/gen-presets.mjs writes presets/<plugin id>/<preset id>.json and the bundle's presets.ttl from it (docs/presets.md). Each preset names the values it changes, the rest come up at the declared defaults; a choice is written by its label.",
+  "presets": [
+    {"id": "spoken-voice", "name": "Spoken Voice", "values": {"consonantDb": 6, "popDb": 12}},
+    {"id": "close-mic", "name": "Close Mic", "values": {"popDb": 18, "popHz": 180, "consonantDb": 8}},
+    {"id": "gentle", "name": "Gentle", "values": {"popDb": 6, "consonantDb": 3, "popSensitivityDb": 14}}
+  ]
+}

@@ -41,21 +41,23 @@ jobs:
   public-sources:
     uses: Open-Mixer/.github/.github/workflows/public-sources-check.yml@openmixer-v1
 
-  # the contract ratchet: every exported function this pull request touches states its PRE and POST and checks its PRE
-  # (make contract-ratchet; omx-contract's omx-contract-ratchet, from the channel, never a copy here), judged against the
-  # pull request's base
+  # the contract ratchet: every function this pull request touches states its PRE and POST and checks both (make
+  # contract-ratchet; omx-contract's omx-contract-ratchet, from the channel, never a copy here), judged against the pull
+  # request's base. Then the real-time gate: no function a host calls on its audio thread, or its LV2 worker, can
+  # allocate, lock, block, do I/O or log (make rt-gate, tools/rt-gate.sh; omx-dsp's omx-dsp-rt-gate, from the channel),
+  # its planted malloc proved red with it. One job, because both read the sources in one container with one channel.
   contract-ratchet:
-    name: every touched function carries its contract (make contract-ratchet)
+    name: every touched function carries its contract, no audio-thread code allocates, locks or blocks (make contract-ratchet rt-gate)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     container:
-      image: fedora:45  # tool image: one run of omx-contract's ratchet over the diff; not a release cell
+      image: fedora:45  # tool image: the ratchet over the diff and the static gate over the sources; not a release cell
     defaults:
       run:
         shell: bash
     steps:
       - name: Install the tools
-        run: dnf install -y --setopt=tsflags=nodocs --setopt=install_weak_deps=False make git nodejs26 python3 dnf5-plugins
+        run: dnf install -y --setopt=tsflags=nodocs --setopt=install_weak_deps=False gcc make git nodejs26 python3 dnf5-plugins diffutils
 
       - uses: actions/checkout@v4
         with:
@@ -74,9 +76,15 @@ jobs:
       - name: make contract-ratchet
         run: |
           set -euo pipefail
-          dnf install -y --setopt=tsflags=nodocs --setopt=install_weak_deps=False omx-contract omx-contract-devel pkgconf-pkg-config
+          dnf install -y --setopt=tsflags=nodocs --setopt=install_weak_deps=False omx-contract
           git fetch --no-tags origin "${{ github.base_ref }}"
           make contract-ratchet CONTRACT_BASE="origin/${{ github.base_ref }}"
+
+      - name: make rt-gate
+        run: |
+          set -euo pipefail
+          dnf install -y --setopt=tsflags=nodocs --setopt=install_weak_deps=False omx-dsp-rt-gate omx-dsp-devel omx-contract-devel omx-clap-devel clap-devel lv2-devel lilv-devel pkgconf-pkg-config
+          make rt-gate
 
   pr-fixes-issue:
     if: github.event_name == 'pull_request'

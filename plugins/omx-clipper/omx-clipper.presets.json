@@ -1,0 +1,8 @@
+{
+  "$comment": "omx-clipper's factory presets, a hand-written file of its folder: tools/gen-presets.mjs writes presets/<plugin id>/<preset id>.json and the bundle's presets.ttl from it (docs/presets.md). Each preset names the values it changes, the rest come up at the declared defaults; a choice is written by its label.",
+  "presets": [
+    {"id": "soft-clip", "name": "Soft Clip", "values": {"driveDb": 6, "ceilingDb": -1, "softnessPct": 60}},
+    {"id": "hard-ceiling", "name": "Hard Ceiling", "values": {"driveDb": 3, "ceilingDb": -0.3, "softnessPct": 0}},
+    {"id": "loud-bus", "name": "Loud Bus", "values": {"driveDb": 9, "ceilingDb": -2, "softnessPct": 30}}
+  ]
+}

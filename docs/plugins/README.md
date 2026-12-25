@@ -8,12 +8,15 @@ One page for each plugin: its ids, its panel as its declaration draws it, its au
 
 | Plugin | CLAP id | LV2 URI | Parameters | Pages |
 |---|---|---|---|---|
+| [omx amp](omx-amp.md) | `org.openmixer.amp` | `urn:openmixer:amp` | 10 | 4 |
 | [omx balancer](omx-balancer.md) | `org.openmixer.balancer` | `urn:openmixer:balancer` | 4 | 1 |
 | [omx chorus](omx-chorus.md) | `org.openmixer.chorus` | `urn:openmixer:chorus` | 5 | 1 |
 | [omx clipper](omx-clipper.md) | `org.openmixer.clipper` | `urn:openmixer:clipper` | 3 | 1 |
 | [omx comp](omx-comp.md) | `org.openmixer.comp` | `urn:openmixer:comp` | 20 | 3 |
 | [omx deesser](omx-deesser.md) | `org.openmixer.deesser` | `urn:openmixer:deesser` | 8 | 1 |
 | [omx delay](omx-delay.md) | `org.openmixer.delay` | `urn:openmixer:delay` | 23 | 4 |
+| [omx delay-chorus](omx-delay-chorus.md) | `org.openmixer.delay-chorus` | `urn:openmixer:delay-chorus` | 15 | 3 |
+| [omx delay-flanger](omx-delay-flanger.md) | `org.openmixer.delay-flanger` | `urn:openmixer:delay-flanger` | 14 | 3 |
 | [omx doubler](omx-doubler.md) | `org.openmixer.doubler` | `urn:openmixer:doubler` | 7 | 3 |
 | [omx drive](omx-drive.md) | `org.openmixer.drive` | `urn:openmixer:drive` | 11 | 1 |
 | [omx ducker](omx-ducker.md) | `org.openmixer.ducker` | `urn:openmixer:ducker` | 10 | 3 |
@@ -26,7 +29,7 @@ One page for each plugin: its ids, its panel as its declaration draws it, its au
 | [omx geq](omx-geq.md) | `org.openmixer.geq` | `urn:openmixer:geq` | 31 | 1 |
 | [omx glue](omx-glue.md) | `org.openmixer.glue` | `urn:openmixer:glue` | 8 | 1 |
 | [omx hrp](omx-hrp.md) | `org.openmixer.hrp` | `urn:openmixer:hrp` | 38 | 0 |
-| [omx keyed-gate](omx-keyed-gate.md) | `org.openmixer.keyed-gate` | `urn:openmixer:keyed-gate` | 12 | 2 |
+| [omx keyed-gate](omx-keyed-gate.md) | `org.openmixer.keyed-gate` | `urn:openmixer:keyed-gate` | 14 | 2 |
 | [omx leveler](omx-leveler.md) | `org.openmixer.leveler` | `urn:openmixer:leveler` | 3 | 1 |
 | [omx limiter](omx-limiter.md) | `org.openmixer.limiter` | `urn:openmixer:limiter` | 3 | 1 |
 | [omx loudlevel](omx-loudlevel.md) | `org.openmixer.loudlevel` | `urn:openmixer:loudlevel` | 5 | 1 |

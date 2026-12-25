@@ -84,7 +84,7 @@ Bands**; below it each column is one band, and the rows are the same for every c
 | EQ (a) | on/off | on | Switches the stage. |
 | EQ Bands (a) | bands | 1 to 32 (4) | How many bands run, counting from the first. A band past it is not processed, and keeps its settings for when the count reaches it again. |
 | EQ n, the bottom row (c) | on/off | off | Switches band n. |
-| Type | choice | Bell, Low Shelf, High Shelf, Notch, All-pass 1st, All-pass 2nd | The band's filter shape. At first band 1 is a Low Shelf, bands 2 and 3 are Bells, band 4 is a High Shelf. |
+| Type | choice | Peaking, Low Shelf, High Shelf, Notch, All-pass 1st, All-pass 2nd | The band's filter shape. At first band 1 is a Low Shelf, bands 2 and 3 are Bells, band 4 is a High Shelf. |
 | Freq | Hz | 20 to 20000 | Centre or corner frequency. At first 100, 400, 2000 and 8000 Hz for bands 1 to 4. |
 | Gain | dB | -15 to 15 (0) | Boost or cut. |
 | Q | | 0.3 to 116 (1) | Width of the band: a higher Q is narrower. |

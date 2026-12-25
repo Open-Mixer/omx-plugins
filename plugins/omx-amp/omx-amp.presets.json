@@ -1,0 +1,9 @@
+{
+  "$comment": "omx-amp's factory presets, a hand-written file of its folder: tools/gen-presets.mjs writes presets/<plugin id>/<preset id>.json and the bundle's presets.ttl from it (docs/presets.md). Each preset names the values it changes, the rest come up at the declared defaults; a choice is written by its label.",
+  "presets": [
+    {"id": "clean", "name": "Clean", "values": {"gainDb": 6, "bass": 5, "mid": 5, "treble": 6, "presence": 5, "sagPct": 10, "masterDb": 3, "cabinet": "1x12 open", "micPct": 20, "outputDb": 0}},
+    {"id": "crunch", "name": "Crunch", "values": {"gainDb": 24, "bass": 6, "mid": 6, "treble": 6, "presence": 6, "sagPct": 40, "masterDb": 9, "cabinet": "2x12 closed", "micPct": 30, "outputDb": -6}},
+    {"id": "lead", "name": "Lead", "values": {"gainDb": 40, "bass": 5, "mid": 7, "treble": 6.5, "presence": 7, "sagPct": 50, "masterDb": 12, "cabinet": "4x12 closed", "micPct": 25, "outputDb": -9}},
+    {"id": "bass-amp", "name": "Bass Amp", "values": {"gainDb": 12, "bass": 7, "mid": 4, "treble": 4, "presence": 4, "sagPct": 30, "masterDb": 6, "cabinet": "1x15 bass", "micPct": 40, "outputDb": -3}}
+  ]
+}

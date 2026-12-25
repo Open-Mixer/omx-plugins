@@ -24,9 +24,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <omxdsp/analysis/omx_hrp_lv2.h>
-#include <omxdsp/omx_curve.h>
-#include <omxdsp/omx_magnitude.h>
+#include <omx-dsp/analysis/hrp_lv2.h>
+#include <omx-dsp/curve.h>
+#include <omx-dsp/magnitude.h>
 
 enum {
   HRP_PORT_IN = 0,
@@ -182,7 +182,7 @@ static void run_rate(double rate) {
     r.q = (float)BANDS[k].q;
     r.on = 1.0f;
     r.origin = (float)OMX_CURVE_ORIGINS_HRP;
-    r.shape = (float)OMX_CURVE_SHAPES_BELL;
+    r.shape = (float)OMX_CURVE_SHAPES_PEAKING;
     set.report[k] = r;
     report[k] = r;
   }

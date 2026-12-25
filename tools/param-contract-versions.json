@@ -1,6 +1,9 @@
 {
   "$comment": "Each plugin's org.openmixer.param-contract/1 fingerprints in publication order: its contract version is the 1-based position of its current fingerprint (tools/param-contract.mjs contractVersionOf). A change of symbol, unit, scale, travel or stepping appends the new fingerprint, never rewrites one.",
   "plugins": {
+    "omx-amp": [
+      "c04312205fdcb319b22e4c12774fcc94fda2c1230112c10c45fde107212090c9"
+    ],
     "omx-balancer": [
       "8c1de971be63f6c0df20d1500f885d569497eec815587fe7d31d3a27f45823ee",
       "5e755c2ceeb1ca618602fc5b9d39aef3f7edcbe81ed218d629a954588962a79d",
@@ -35,6 +38,12 @@
       "0fb8078f57eefce8cebfd48112c29e53c7e1648dcd485bad6ee881e645744c74",
       "5d68c368c9182981147b3872a22fa1e47097e14a683897a35f7e806e1be2d4e8",
       "e9a3404df4512d4ff7023b68e15356cc59b0bbd6791283ed5163b5f64e8f9960"
+    ],
+    "omx-delay-chorus": [
+      "4f47ce5932ff7f31232144cb6ca1c92cb9e399b39688696e925cd9bdf0db351c"
+    ],
+    "omx-delay-flanger": [
+      "8e886f7dbf2190be064efa6bdd7e210367e2763b53bfb0c4575b320e0a21602b"
     ],
     "omx-doubler": [
       "2bc2860d318e0c31b59d7c0d7e822fbc0c28a471d0d57e34d357dd8dddd66cfe",
@@ -100,7 +109,8 @@
       "fb378b79e0e68a9b25293e3aeb0b134134cded48e07e07665f6f182c05092b3e",
       "a5ac3b3c1b0204bacc05c4ce21c84265c7ca35a10b359eda6aac985b27cd3542",
       "5b1c1de696eb5a9be6973c2ca62cc1de55f797d360193e760b5f6923b4f64db4",
-      "1f54d249d8d8d1a89220fecb4fd02b031c5b3c58f352b50a4b07c07338597f9f"
+      "1f54d249d8d8d1a89220fecb4fd02b031c5b3c58f352b50a4b07c07338597f9f",
+      "85036b89ee901b0e11ae9dd75a860f27c3ec3d04d9b3503e42a0fc68c8822cd4"
     ],
     "omx-leveler": [
       "907cbeb43a0b34fe5dda34350ce93f62d7d0b2212dea7de78d7dcf93972d1df8"

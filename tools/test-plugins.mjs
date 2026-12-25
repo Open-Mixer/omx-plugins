@@ -8,7 +8,7 @@
  * (schema `$defs.testPlugin`) is the one home of its identity and of the constants its oracle predicts
  * from; its CLAP face, Makefile and oracles are written by hand. From the declaration tools/gen.mjs
  * writes generated/omx_<kernel>_decl.h (the identity and the constants as C macros), and fills the
- * test regions of libomxplugins' table (include/omx_clap_static.h, lib/omx_clap_static.c): the face
+ * test regions of libomxplugins' table (include/omx-plugins/clap_static.h, lib/omx_clap_static.c): the face
  * is linked in, `omx_clap_static_find()` opens it by id, and the table of shipped plugins, the one
  * entry's factory listing, the README, the packages and the release gate never see it.
  */
@@ -82,4 +82,4 @@ ${constants.map(([k, v]) => `#define OMX_${K}_${macro(k)} ${v}`).join('\n')}
 }
 
 /** The files gen writes into a test plugin's folder: path relative to it -> text. */
-export const generateTest = (d) => ({ [`generated/omx_${d.kernel}_decl.h`]: emitTestHeader(d) });
+export const generateTest = (d) => ({ [`generated/${d.kernel}_decl.h`]: emitTestHeader(d) });

@@ -11,17 +11,17 @@
       {
         "stem": "omx-eq8",
         "count": "eq8",
-        "version": "0.22.7"
+        "version": "0.22.8"
       },
       {
         "stem": "omx-eq16",
         "count": "eq16",
-        "version": "0.22.7"
+        "version": "0.22.8"
       },
       {
         "stem": "omx-eq32",
         "count": "eq32",
-        "version": "0.22.7"
+        "version": "0.22.8"
       }
     ]
   },
@@ -30,8 +30,8 @@
   "category": "eq",
   "vendor": "openmixer",
   "url": "https://github.com/Open-Mixer/omx-plugins",
-  "description": "The OpenMixer console's channel EQ, {bands}-band form: {bands} parametric bands (bell, shelves, notch, all-pass) and a high-pass and a low-pass filter at 12 or 24 dB/oct, stereo, zero latency; every band ships off, so a racked instance is a wire.",
-  "summary": "The console's channel EQ in its {bands}-band form: {bands} parametric bands (bell, shelves, notch, all-pass) plus high- and low-pass filters at {min:hpf_slope} or {max:hpf_slope} dB/oct. Stereo, zero latency.",
+  "description": "The OpenMixer console's channel EQ, {bands}-band form: {bands} parametric bands (peaking, shelves, notch, all-pass) and a high-pass and a low-pass filter at 12 or 24 dB/oct, stereo, zero latency; every band ships off, so a racked instance is a wire.",
+  "summary": "The console's channel EQ in its {bands}-band form: {bands} parametric bands (peaking, shelves, notch, all-pass) plus high- and low-pass filters at {min:hpf_slope} or {max:hpf_slope} dB/oct. Stereo, zero latency.",
   "clap": {
     "id": "org.openmixer.eq",
     "features": [
@@ -176,7 +176,7 @@
         "lv2:integer"
       ],
       "points": [
-        "0 Bell",
+        "0 Peaking",
         "1 Low Shelf",
         "2 High Shelf",
         "3 Notch",

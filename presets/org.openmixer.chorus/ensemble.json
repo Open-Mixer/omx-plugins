@@ -1,0 +1,39 @@
+{
+  "format": "org.openmixer.preset/1",
+  "plugin": {
+    "id": "org.openmixer.chorus"
+  },
+  "id": "ensemble",
+  "name": "Ensemble",
+  "carries": "params",
+  "params": [
+    {
+      "symbol": "spread",
+      "unit": "none",
+      "value": 0.25
+    },
+    {
+      "symbol": "rate",
+      "unit": "Hz",
+      "value": 0.5
+    },
+    {
+      "symbol": "depth",
+      "unit": "ms",
+      "value": 6
+    },
+    {
+      "symbol": "voices",
+      "unit": "none",
+      "value": 4
+    },
+    {
+      "symbol": "mix",
+      "unit": "percent",
+      "value": 50
+    }
+  ],
+  "createdAt": "2026-10-17T00:00:00Z",
+  "modifiedAt": "2026-10-17T00:00:00Z",
+  "copyOf": null
+}

@@ -1,0 +1,7 @@
+{
+  "$comment": "omx-deesser's factory presets, a hand-written file of its folder: tools/gen-presets.mjs writes presets/<plugin id>/<preset id>.json and the bundle's presets.ttl from it (docs/presets.md). Each preset names the values it changes, the rest come up at the declared defaults; a choice is written by its label.",
+  "presets": [
+    {"id": "vocal-s", "name": "Vocal S", "values": {"deessFreq": 6000, "deessMode": "Split"}},
+    {"id": "broad-s", "name": "Broadband S", "values": {"deessMode": "Wideband"}}
+  ]
+}

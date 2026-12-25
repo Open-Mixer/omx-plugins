@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /*
  * omx_lv2_face.c — the LV2 face of every plugin, in plain C: one plugin's struct omx_face
- * (include/omx_plugin_face.h), its generated declaration over omx-dsp's kernel, reached through its
+ * (include/omx-plugins/face.h), its generated declaration over omx-dsp's kernel, reached through its
  * omx_<kernel>_core.h's vtable. No DSP of its own: flush denormals, read the control ports (an
  * unconnected one is its declared default), resolve, run; the `enabled` port is the host's bypass and
  * `latency` reports the kernel's. A plugin that declares meters writes each channel's value after every
@@ -24,14 +24,15 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "omx_face_meters.h"
-#include "omx_lv2_face.h"
+#include <omx-plugins/face_meters.h>
+#include <omx-plugins/lv2_face.h>
 #include <lv2/atom/atom.h>
 #include <lv2/atom/util.h>
 #include <lv2/time/time.h>
 #include <lv2/urid/urid.h>
-#include "omx_meter_ring.h"
-#include <omxdsp/omx_denormal.h>
+#include <omx-plugins/meter_ring.h>
+#include <omx-contract/check.h>
+#include <omx-dsp/denormal.h>
 
 /* The URIDs a tempo reader needs, mapped once at instantiate. */
 typedef struct {
@@ -46,6 +47,7 @@ typedef struct {
   uint32_t rate;
   const float *in_l, *in_r;
   const float *key;
+  const float *refs[OMX_FACE_REFS_MAX]; /* a referenced face's reference legs; NULL: not connected, silence */
   float *out_l, *out_r;
   const float *enabled;
   float *latency;
@@ -61,9 +63,13 @@ typedef struct {
   double tempo; /* the tempo the core last resolved with; 0: none */
 } Face;
 
+/** LV2's instantiate: one block holding the instance, its port slots and its core.
+ * PRE: `d` is a face's own descriptor. POST: NULL for a rate outside the 32-bit range, no memory or a core that refuses,
+ * else an instance whose first block resolves. @thread main */
 LV2_Handle omx_lv2_face_instantiate(const LV2_Descriptor *d, double rate, const char *bundle,
                                     const LV2_Feature *const *features) {
   (void)bundle;
+  OMXC_PRE(d);
   if (!(rate > 0.0 && rate < 4294967296.0)) return NULL; /* positive, and inside the 32-bit rate every core holds */
   const struct omx_face *f = ((const struct omx_lv2_face *)d)->face;
   const size_t n = f->param_count;
@@ -79,7 +85,7 @@ LV2_Handle omx_lv2_face_instantiate(const LV2_Descriptor *d, double rate, const 
   s->meter = (float **)(mem + at_meters);
   s->core = mem + at_core;
   s->rate = (uint32_t)rate;
-  if (f->tempo)
+  if (omx_face_reads_tempo(f))
     for (const LV2_Feature *const *x = features; x && *x; ++x)
       if (strcmp((*x)->URI, LV2_URID__map) == 0 && (*x)->data) {
         const LV2_URID_Map *m = (const LV2_URID_Map *)(*x)->data;
@@ -91,20 +97,30 @@ LV2_Handle omx_lv2_face_instantiate(const LV2_Descriptor *d, double rate, const 
       }
   if (!f->core->init(s->core, s->rate)) return free(mem), NULL;
   s->dirty = 1;
+  OMXC_POST(s->face == f && s->dirty);
   return s;
 }
 
+/** LV2's connect_port: a port's buffer to its slot, the main legs, the key, a referenced face's reference legs
+ * (docs/reference-inputs.md), the face's own ports, the parameters and the meters; a port of none is ignored.
+ * PRE: `h` is an instance this face's instantiate made, its reference legs within the array.
+ * POST: none (the port's slot holds `data`; every index is tested before the store). @thread audio */
 void omx_lv2_face_connect_port(LV2_Handle h, uint32_t port, void *data) {
   Face *s = (Face *)h;
+  OMXC_RT_PRE(s && s->face);
+  OMXC_RT_PRE(!s->face->refs_symbol || s->face->refs_channels <= OMX_FACE_REFS_MAX);
   const struct omx_face_lv2_ports *p = &s->face->lv2;
   if (port == p->in_l) s->in_l = (const float *)data;
   else if (port == p->in_r) s->in_r = (const float *)data;
   else if (s->face->key_symbol && port == p->key) s->key = (const float *)data;
+  else if (s->face->refs_symbol && port >= s->face->lv2_first_ref && port < s->face->lv2_first_ref + s->face->refs_channels &&
+           port - s->face->lv2_first_ref < OMX_FACE_REFS_MAX)
+    s->refs[port - s->face->lv2_first_ref] = (const float *)data;
   else if (port == p->out_l) s->out_l = (float *)data;
   else if (port == p->out_r) s->out_r = (float *)data;
   else if (port == p->enabled) s->enabled = (const float *)data;
   else if (port == p->latency) s->latency = (float *)data;
-  else if (s->face->tempo && port == s->face->lv2_control) s->control = (const LV2_Atom_Sequence *)data;
+  else if (omx_face_reads_tempo(s->face) && port == s->face->lv2_control) s->control = (const LV2_Atom_Sequence *)data;
   else if (port >= p->first_param && port < p->first_param + s->face->param_count)
     s->param[port - p->first_param] = (const float *)data;
   else if (port >= p->first_meter && port < p->first_meter + s->face->meter_values)
@@ -146,8 +162,13 @@ static double block_tempo(Face *s) {
   return s->bpm;
 }
 
+/** LV2's run: drain the control ports, resolve when a value moved, publish the latency, run the core (a referenced
+ * face's run_refs over its mono main and its reference legs, every other face the core's stereo run), read the meters.
+ * PRE: `h` is an instance this face's instantiate made, its audio ports connected.
+ * POST: a referenced face ran run_refs on at most OMX_FACE_REFS_MAX legs. */
 void omx_lv2_face_run(LV2_Handle h, uint32_t frames) {
   Face *s = (Face *)h;
+  OMXC_RT_PRE(s && s->face);
   const struct omx_face_core *c = s->face->core;
   omx_denormals_off();
   const int bypass = s->enabled && *s->enabled < 0.5f;
@@ -158,7 +179,7 @@ void omx_lv2_face_run(LV2_Handle h, uint32_t frames) {
     const float v = value(s, i);
     if (v != s->values[i]) s->values[i] = v, dirty = 1;
   }
-  if (s->face->tempo) {
+  if (omx_face_reads_tempo(s->face)) {
     const double bpm = block_tempo(s);
     if (bpm != s->tempo) s->tempo = bpm, dirty = 1;
     s->face->tempo(s->core, bpm);
@@ -168,11 +189,20 @@ void omx_lv2_face_run(LV2_Handle h, uint32_t frames) {
   const struct omx_face *f = s->face;
   double mv[OMX_METER_RING_MAX];
   /* the inputs' peak, before the kernel runs (the outputs may be the inputs) */
-  if (f->meter_count) omx_face_meter_levels(f, OMX_FACE_METER_IN, s->in_l, s->in_r, frames, mv);
-  c->run(s->core, s->key, s->in_l, s->in_r, s->out_l, s->out_r, frames);
+  /* a referenced face's main is mono: in_l and out_l are its one leg */
+  const float *in_r = f->refs_symbol ? s->in_l : s->in_r;
+  float *out_r = f->refs_symbol ? s->out_l : s->out_r;
+  if (f->meter_count) omx_face_meter_levels(f, OMX_FACE_METER_IN, s->in_l, in_r, frames, mv);
+  if (f->refs_symbol) {
+    const uint32_t k = f->refs_channels < OMX_FACE_REFS_MAX ? f->refs_channels : OMX_FACE_REFS_MAX;
+    f->run_refs(s->core, s->in_l, s->refs, k, s->out_l, frames);
+    OMXC_RT_POST(k <= OMX_FACE_REFS_MAX);
+  } else {
+    c->run(s->core, s->key, s->in_l, s->in_r, s->out_l, s->out_r, frames);
+  }
   if (f->meter_count) {
     omx_face_meter_readings(f, s->core, bypass, mv);
-    omx_face_meter_levels(f, OMX_FACE_METER_OUT, s->out_l, s->out_r, frames, mv);
+    omx_face_meter_levels(f, OMX_FACE_METER_OUT, s->out_l, out_r, frames, mv);
     for (uint32_t i = 0; i < f->meter_values; ++i)
       if (s->meter[i]) *s->meter[i] = (float)mv[i];
   }

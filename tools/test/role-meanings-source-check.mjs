@@ -23,23 +23,17 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { installedDataDir } from '../omx-contract.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
-/** The `$schema` an install writes: the major's URL, read off omx-contract's OWN package (the one that installs it), and only
- * when every file of it names the same one: another package's files may still carry an older URL, so none is read. */
-export function installedSchemaOf(dirs) {
-  const urls = new Set();
-  for (const src of dirs) {
-    const pkg = join(src, 'omx-contract');
-    if (!existsSync(pkg)) continue;
-    for (const f of readdirSync(pkg).filter((n) => n.endsWith('.json') && n !== 'MANIFEST.json')) {
-      const u = JSON.parse(readFileSync(join(pkg, f), 'utf8')).$schema;
-      if (typeof u === 'string' && u.startsWith('https://')) urls.add(u);
-    }
-  }
-  if (urls.size !== 1) throw new Error(`role-meanings-source: omx-contract's own files name ${urls.size} different $schema URLs (${[...urls].join(', ') || 'none'}), exactly one is needed`);
-  return [...urls][0];
+/** The `$schema` an install writes: the `$id` of the schema omx-contract installs in its data directory `dir`. Its own
+ * package in the contract directory may hold no file to read it off (a package of domains only). */
+export function installedSchemaOf(dir) {
+  const file = join(dir, 'omx-contract.schema.json');
+  const id = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')).$id : undefined;
+  if (typeof id !== 'string' || !id.startsWith('https://')) throw new Error(`role-meanings-source: ${file} states no https $id, the $schema an install writes`);
+  return id;
 }
 
 /** Mirror installed contract roots into `at`: every package and every domain directory of a root but omx-plugins (each
@@ -55,17 +49,17 @@ export function mirrorContract(contractRoots, at) {
 
 if (process.argv.includes('--self-test')) {
   const t = mkdtempSync(join(tmpdir(), 'rms-self-'));
-  const put = (name, urls) => {
-    const d = join(t, name, 'omx-contract');
+  const put = (name, doc) => {
+    const d = join(t, name);
     mkdirSync(d, { recursive: true });
-    urls.forEach((u, i) => writeFileSync(join(d, `f${i}.json`), JSON.stringify({ $schema: u })));
-    return join(t, name);
+    if (doc) writeFileSync(join(d, 'omx-contract.schema.json'), JSON.stringify(doc));
+    return d;
   };
   const bad = [];
   try {
-    if (installedSchemaOf([put('one', ['https://x/v3.json', 'https://x/v3.json'])]) !== 'https://x/v3.json') bad.push('one URL is not returned');
-    for (const [arm, urls] of [['two URLs', ['https://x/v3.json', 'https://old/raw/v3.json']], ['no URL', []]]) {
-      try { installedSchemaOf([put(arm.replace(' ', '-'), urls)]); bad.push(`${arm}: not refused`); } catch (e) { if (!/exactly one is needed/.test(e.message)) bad.push(`${arm}: ${e.message}`); }
+    if (installedSchemaOf(put('one', { $id: 'https://x/v3.json' })) !== 'https://x/v3.json') bad.push('the $id is not returned');
+    for (const [arm, doc] of [['no-id', {}], ['no-file', undefined]]) {
+      try { installedSchemaOf(put(arm, doc)); bad.push(`${arm}: not refused`); } catch (e) { if (!/states no https \$id/.test(e.message)) bad.push(`${arm}: ${e.message}`); }
     }
     // the mirror carries a domain (param/param.json) beside the packages, and leaves omx-plugins out
     const root = join(t, 'root');
@@ -80,16 +74,15 @@ if (process.argv.includes('--self-test')) {
   } finally { rmSync(t, { recursive: true, force: true }); }
   for (const b of bad) console.error(`FAIL self-test: ${b}`);
   if (bad.length) process.exit(1);
-  console.log('role-meanings-source self-test: one URL read, two URLs and none refused by name; the mirror carries the param domain beside the packages');
+  console.log('role-meanings-source self-test: the $id of the schema read, a schema without one and no schema refused by name; the mirror carries the param domain beside the packages');
   process.exit(0);
 }
 
 const { contractDirs } = await import('../omx-panel.mjs').then(() => import(join(process.env.OMX_PANEL_DIR || '/usr/share/omx-panel', 'tools', 'vocabulary.mjs')));
 const roots = contractDirs().filter((d) => existsSync(join(d, 'omx-contract')));
-const sources = roots;
-if (!sources.length) { console.error('role-meanings-source: no installed contract directory to build from'); process.exit(2); }
+if (!roots.length) { console.error('role-meanings-source: no installed contract directory to build from'); process.exit(2); }
 let installedSchema;
-try { installedSchema = installedSchemaOf(sources); } catch (e) { console.error(e.message); process.exit(2); }
+try { installedSchema = installedSchemaOf(installedDataDir()); } catch (e) { console.error(e.message); process.exit(2); }
 
 const tmp = mkdtempSync(join(tmpdir(), 'role-meanings-source-'));
 /** A contract directory holding every installed package but omx-plugins and every installed domain (param's PARAM_UNITS,

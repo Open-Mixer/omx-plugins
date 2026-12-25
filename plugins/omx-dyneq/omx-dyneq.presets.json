@@ -1,0 +1,8 @@
+{
+  "$comment": "omx-dyneq's factory presets, a hand-written file of its folder: tools/gen-presets.mjs writes presets/<plugin id>/<preset id>.json and the bundle's presets.ttl from it (docs/presets.md). Each preset names the values it changes, the rest come up at the declared defaults; a choice is written by its label. The card's uses (the remaining-FX wave, FX-1): a vocal harsh only when pushed, proximity boom, a monitor ring that appears at level; one band each, cutting while the band is loud.",
+  "presets": [
+    {"id": "harsh-vocal", "name": "Harsh Vocal", "values": {"bandOn4": 1, "bandType4": "Peaking", "freq4": 3500, "q4": 1.4, "dynMode4": "Down", "threshold4": -30, "ratio4": 3, "range4": -6, "attack4": 5, "release4": 120}},
+    {"id": "proximity", "name": "Proximity", "values": {"bandOn1": 1, "bandType1": "Low Shelf", "freq1": 150, "q1": 0.7, "dynMode1": "Down", "threshold1": -24, "ratio1": 2.5, "range1": -6, "attack1": 10, "release1": 200}},
+    {"id": "monitor-ring", "name": "Monitor Ring", "values": {"bandOn3": 1, "bandType3": "Peaking", "freq3": 2500, "q3": 4, "dynMode3": "Down", "threshold3": -24, "ratio3": 4, "range3": -9, "attack3": 2, "release3": 80}}
+  ]
+}

@@ -164,9 +164,9 @@ const wobbleControls = (rearms) => ({
 /** A stand-in omx-dsp: the real headers, plus a wobble instance face of the generated shape. */
 function fakeOmxdsp(dst, args = 'float rate_hz, float depth, float mix, int mode') {
   const real = omxdspInclude();
-  if (!real) throw new Error('no omx-dsp headers (pkg-config omxdsp, or OMXDSP_INCLUDE)');
+  if (!real) throw new Error('no omx-dsp headers (pkg-config omx-dsp, or OMXDSP_INCLUDE)');
   if (!existsSync(dst)) cpSync(real, dst, { recursive: true });
-  const fx = join(dst, existsSync(join(dst, 'omxdsp')) ? 'omxdsp' : '', 'fx', 'omx_wobble_instance.h');
+  const fx = join(dst, existsSync(join(dst, 'omx-dsp')) ? 'omx-dsp' : '', 'fx', 'wobble_instance.h');
   writeFileSync(fx, `#ifndef OMX_WOBBLE_INSTANCE_H
 #define OMX_WOBBLE_INSTANCE_H
 #include <stdint.h>
@@ -251,9 +251,13 @@ async function main() {
   const plan = await planPlugin(settled, src, { root: tree, recipe });
   expect(plan.ok, `the settled draft is accepted${plan.ok ? '' : `: ${plan.refusals.map((r) => `${r.field} ${r.reason}`).join('; ')}`}`);
     if (!plan.ok) return null;
-  const written = writePlugin(plan, { root: tree });
   const P_ = 'plugins/omx-wobble';
-  for (const f of ['omx-wobble.decl.json', 'Makefile', 'omx_wobble_clap.c', 'omx_wobble_lv2.c', 'omx_wobble_core.h', 'test/wobble-oracle.c', 'generated/omx_wobble_params.h'])
+  // the factory presets are a person's, beside the declaration (docs/new-plugin-from-contract.md): the generators the
+  // wizard runs refuse a shipped plugin without them, the arm of part 1b
+  mkdirSync(join(tree, P_), { recursive: true });
+  writeFileSync(join(tree, P_, 'omx-wobble.presets.json'), `${JSON.stringify({ presets: [{ id: 'slow-pan', name: 'Slow Pan', values: { mode: 'Pan' } }] }, null, 2)}\n`);
+  const written = writePlugin(plan, { root: tree });
+  for (const f of ['omx-wobble.decl.json', 'Makefile', 'omx_wobble_clap.c', 'omx_wobble_lv2.c', 'wobble_core.h', 'test/wobble-oracle.c', 'generated/wobble_params.h'])
     expect(written.includes(`${P_}/${f}`), `the wizard wrote ${P_}/${f}`);
   for (const f of ['docs/catalogue.md', 'packaging/omx-plugins.spec', '.github/workflows/ci.yml']) expect(written.includes(f), `the shared file ${f} lists the new plugin`);
   // a new plugin's contract version is 1: the wizard wrote its fingerprint where tools/gen.mjs reads the version
@@ -267,20 +271,22 @@ async function main() {
     const wrote = ['omx-wobble', 'omx-drive'].map((stem) => registerFirstContract(tree, stem, 'f'.repeat(64)));
     expect(!wrote.some(Boolean) && readFileSync(join(tree, VERSIONS), 'utf8') === was, 'sabotage: a plugin the file already lists is never registered again, the file left as it was');
   }
-  const header = readFileSync(join(tree, P_, 'generated/omx_wobble_params.h'), 'utf8');
+  const header = readFileSync(join(tree, P_, 'generated/wobble_params.h'), 'utf8');
   expect(header.includes('#define OMX_WOBBLE_PARAM_CONTRACT_VERSION 1u'), 'the generated header serves contract version 1');
   expect(header.includes('{ "rateHz", "Rate", "Hz", 0.1f, 20.0f, 4.0f, 0u }'), 'the generated table carries the kernel file\'s rate travel');
-  const core = readFileSync(join(tree, P_, 'omx_wobble_core.h'), 'utf8');
+  const core = readFileSync(join(tree, P_, 'wobble_core.h'), 'utf8');
   expect(core.includes('/* rate_hz */ values[OMX_WOBBLE_PARAM_RATE_HZ]') && core.includes('/* mode */ (int)lrintf(values[OMX_WOBBLE_PARAM_MODE])') && !/OMX_WIZARD_STUB/.test(core),
     'the generated binding passes each parameter to the resolve() argument it names, a choice as an int');
-  // The scratch tree's package prose may already name wobble (the real catalogue does); take it out so the arm
-  // proves a new plugin's missing description is caught.
-  for (const f of ['debian/control', 'packaging/omx-plugins.spec']) {
-    const p = join(tree, f);
-    writeFileSync(p, readFileSync(p, 'utf8').replace(/(?<![-_])\bwobble\b,?[ \t]?/gi, ''));
-  }
-  const owed = gapLines(await checkPlugin(tree, recipe, 'omx-wobble'));
-  expect(owed.length === 1 && owed[0].startsWith('omx-wobble: package-description missing'), `a generated plugin owes only the package description, prose a person writes (${owed.map((g) => g.split(' (')[0]).join('; ')})`);
+  // the packages' descriptions are generated from the declarations' nouns, so a generated plugin owes nothing; the
+  // noun taken out of both package files is a description without it, in a spec that is not what gen.mjs writes
+  const owes = async () => gapLines(await checkPlugin(tree, recipe, 'omx-wobble')).map((g) => g.split(' (')[0]);
+  const owed = await owes();
+  expect(owed.length === 0, `a generated plugin owes nothing, the packages' descriptions included (${owed.join('; ') || 'no gap'})`);
+  const packages = ['debian/control', 'packaging/omx-plugins.spec'].map((f) => join(tree, f)).map((p) => [p, readFileSync(p, 'utf8')]);
+  for (const [p, was] of packages) writeFileSync(p, was.replace(/(?<![-_.])\bwobble\b,?[ \t]?/gi, ''));
+  const unnamed = await owes();
+  for (const [p, was] of packages) writeFileSync(p, was);
+  expect(JSON.stringify([...unnamed].sort()) === JSON.stringify(['omx-wobble: package-description missing', 'omx-wobble: spec-files missing']), `sabotage completeness: the noun out of the packages' descriptions is the gaps package-description and spec-files (the spec is stale), no other (${unnamed.join('; ') || 'STAYED GREEN'})`);
     return { tree, plan, written, answers, P_, VERSIONS, first };
   })());
   await part('wizard', wizard);
@@ -304,10 +310,10 @@ async function main() {
     const out = `${red.stdout}${red.stderr}`;
     expect(red.status !== 0 && out.includes(needle) && back.status === 0, `sabotage gen: ${what} goes red naming ${needle}, green restored${red.status ? '' : ' (STAYED GREEN)'}`);
   };
-  sabotageGen('a hand edit to the generated binding', `${P_}/omx_wobble_core.h`, (t) => t.replace('/* depth */', '/* depth (tuned) */'), `STALE ${P_}/omx_wobble_core.h`);
+  sabotageGen('a hand edit to the generated binding', `${P_}/wobble_core.h`, (t) => t.replace('/* depth */', '/* depth (tuned) */'), `STALE ${P_}/wobble_core.h`);
   sabotageGen('a hand edit to the generated identity test', `${P_}/test/wobble-oracle.c`, (t) => t.replace('no tolerance', 'a little tolerance'), `STALE ${P_}/test/wobble-oracle.c`);
   // the wizard writes the plugin described: a control's name is its descriptor's
-  sabotageGen('a descriptor that moved a control\'s name', `${P_}/omx-wobble.descriptor.json`, (t) => t.replace('"name": "Depth"', '"name": "Depth Amount"'), `STALE ${P_}/generated/omx_wobble_params.h`);
+  sabotageGen('a descriptor that moved a control\'s name', `${P_}/omx-wobble.descriptor.json`, (t) => t.replace('"name": "Depth"', '"name": "Depth Amount"'), `STALE ${P_}/generated/wobble_params.h`);
   sabotageGen('a face whose argument no contract control names', face, (t) => t.replace('float depth,', 'float intensity,'), "resolve argument 'intensity'");
   // a listed plugin whose rows are not its listed fingerprint is refused, never registered again
   sabotageGen('a contract fingerprint the file does not list', VERSIONS, (t) => {
@@ -317,10 +323,20 @@ async function main() {
   }, `plugins/omx-wobble: param-contract fingerprint ${first[0]} is not in ${VERSIONS}: append it, the next version (2)`);
   sabotageGen('a hand edit to a shared file', 'docs/catalogue.md', (t) => t.replace('| **omx wobble** |', '| **omx wobble (beta)** |'), 'STALE docs/catalogue.md');
   {
-    const was = readFileSync(join(tree, P_, 'omx_wobble_core.h'), 'utf8');
-    writeFileSync(join(tree, P_, 'omx_wobble_core.h'), `${was}\n`);
+    const at = join(tree, P_, 'omx-wobble.presets.json'), was = readFileSync(at, 'utf8');
+    const gen = () => spawnSync('node', [join(tree, 'tools', 'gen.mjs')], { cwd: tree, encoding: 'utf8' });
+    rmSync(at);
+    const red = gen();
+    writeFileSync(at, was);
+    const back = gen();
+    expect(red.status !== 0 && red.stderr.includes(`no factory presets for org.openmixer.wobble (write ${P_}/omx-wobble.presets.json)`) && back.status === 0,
+      `sabotage gen: a plugin without its factory presets is refused, its file named, green restored${red.status ? '' : ' (STAYED GREEN)'}`);
+  }
+  {
+    const was = readFileSync(join(tree, P_, 'wobble_core.h'), 'utf8');
+    writeFileSync(join(tree, P_, 'wobble_core.h'), `${was}\n`);
     const r = gapLines(await checkPlugin(tree, recipe, 'omx-wobble'));
-    writeFileSync(join(tree, P_, 'omx_wobble_core.h'), was);
+    writeFileSync(join(tree, P_, 'wobble_core.h'), was);
     expect(r.some((l) => l.startsWith('omx-wobble: instance-files missing')), `sabotage completeness: a stale generated binding is the gap instance-files (${r.length} gaps)`);
   }
   });
@@ -381,21 +397,21 @@ async function main() {
   };
   const dspName = (() => {
     const inc = realInc;
-    const h = readFileSync(join(inc, 'omxdsp', 'omx_lfo.h'), 'utf8');
+    const h = readFileSync(join(inc, 'omx-dsp', 'lfo.h'), 'utf8');
     return h.match(/static inline \w+ (omx_lfo_[a-z_]+)\s*\(/)[1];
   })();
   const SABOTAGE = [
     ['declValid', 'declaration', () => edit(`${P}/omx-drive.descriptor.json`, (s) => s.replace('"org.openmixer.drive"', '"org.openmixer.delay"'))],
-    ['generatedFresh', 'params-header', () => edit(`${P}/generated/omx_drive_params.h`, (s) => `${s}\n`)],
+    ['generatedFresh', 'params-header', () => edit(`${P}/generated/drive_params.h`, (s) => `${s}\n`)],
     ['generatedFresh', 'lv2-description', () => edit(`${P}/generated/omx-drive.lv2/omx-drive.ttl`, (s) => s.replace('lv2:default 0 ;', 'lv2:default 1 ;'))],
     ['makefile', 'makefile', () => edit(`${P}/Makefile`, (s) => s.replace('urn:openmixer:drive', 'urn:openmixer:drives'))],
     // the generated faces reach the table directly and through the binding: both includes go
-    ['face', 'clap-face', () => edit(`${P}/omx_drive_clap.c`, (s) => s.replace('#include "omx_drive_params.h"', '').replace('#include "omx_drive_core.h"', ''))],
+    ['face', 'clap-face', () => edit(`${P}/omx_drive_clap.c`, (s) => s.replace('#include "drive_params.h"', '').replace('#include "drive_core.h"', ''))],
     ['face', 'lv2-face', () => edit(`${P}/omx_drive_lv2.c`, (s) => s.replace('lv2_descriptor(uint32_t', 'lv2_descriptor_gone(uint32_t'))],
-    ['kernelBinding', 'kernel-binding', () => edit(`${P}/omx_drive_core.h`, (s) => `#define OMX_WIZARD_STUB 1\n${s}`)],
+    ['kernelBinding', 'kernel-binding', () => edit(`${P}/drive_core.h`, (s) => `#define OMX_WIZARD_STUB 1\n${s}`)],
     ['kernelBinding', 'kernel-binding', () => {
       // only omx_denormal.h left: an omx-dsp header, but not the plugin's own kernel
-      const undo = ['omx_drive_core.h'].map((f) => edit(`${P}/${f}`, (s) => s.replace(/#include <omxdsp\/fx\/omx_drive_instance\.h>\n/, '')));
+      const undo = ['drive_core.h'].map((f) => edit(`${P}/${f}`, (s) => s.replace(/#include <omx-dsp\/fx\/drive_instance\.h>\n/, '')));
       return () => undo.forEach((u) => u());
     }],
     ['kernelBinding', 'kernel-binding', () => edit(`${P}/omx-drive.decl.json`, (s) => s.replace(/"kernels": \[[^\]]*\]/, '"kernels": ["drive", "delay"]'))],
@@ -403,7 +419,7 @@ async function main() {
     ['oracle', 'kernel-identity-test', () => remove(`${P}/test/drive-oracle.c`)],
     ['sharedListed', 'spec-files', () => edit('packaging/omx-plugins.spec', (s) => s.replace('%{_libdir}/lv2/omx-drive.lv2/\n', ''))],
     ['installCovers', 'deb-install', () => edit('debian/omx-plugins-clap.install', () => 'usr/lib/clap/omx-delay.clap\n')],
-    ['namedIn', 'package-description', () => edit('debian/control', (s) => s.replace(/delay, drive,/g, 'delay,'))],
+    ['namedIn', 'package-description', () => edit('debian/control', (s) => s.replace(/\bdrive,\s?/g, ''))],
     ['sharedListed', 'ci-installed-files', () => edit('.github/workflows/ci.yml', (s) => s.replaceAll(' drive ', ' '))],
     ['sharedListed', 'static-table', () => edit('lib/omx_clap_static.c', (s) => s.replace('{"org.openmixer.drive", &omx_clap_entry_drive},\n', ''))],
     ['sharedListed', 'catalogue-row', () => edit('docs/catalogue.md', (s) => s.replace('`org.openmixer.drive`', '`org.openmixer.x`'))],
@@ -436,6 +452,18 @@ async function main() {
   // entry alone at most ~2.4 s): green before the break, so an arm never passes on a red a former arm left; red,
   // naming its step, while broken; green once restored. After every arm, one whole check: the tree is whole again.
   const only = (id) => ({ ...recipe, artifacts: recipe.artifacts.filter((e) => e.id === id), laws: recipe.laws.filter((e) => e.id === id) });
+  // a kernel reached through a family core the face names as <omx-plugins/...> (omx-eq8's, since the standard names) binds
+  // as one reached by a quoted include: green with the include moved there, red with the family core's include gone
+  {
+    const unlinkCore = add('include/omx-plugins/selftest_family_core.h', '#include <omx-dsp/fx/drive_instance.h>\n');
+    const undoMove = edit(`${P}/drive_core.h`, (s) => s.replace('#include <omx-dsp/fx/drive_instance.h>\n', '#include <omx-plugins/selftest_family_core.h>\n'));
+    const through = gapLines(await checkPlugin(t, only('kernel-binding'), 'omx-drive'));
+    unlinkCore();
+    const without = gapLines(await checkPlugin(t, only('kernel-binding'), 'omx-drive'));
+    undoMove();
+    expect(through.length === 0 && without.length === 1,
+      `a kernel reached through an <omx-plugins/> family core binds (${through.length} gaps), and the family core gone is red (${without.length} gap)`);
+  }
   for (const [family, id, breakIt] of SABOTAGE) {
     const before = gapLines(await checkPlugin(t, only(id), 'omx-drive'));
     const restore = breakIt();
@@ -574,7 +602,7 @@ async function main() {
   };
   sourceRefused('a kernel omx-contract lacks', 'nosuch', 'omx-contract', 'has no data/kernels/nosuch.json');
   // balance: a contract kernel omx-dsp gives no instance face (delay, chorus and the rest have one now)
-  sourceRefused('a kernel with no instance face', 'balance', 'omx-dsp', 'has no <omxdsp/fx/omx_balance_instance.h>');
+  sourceRefused('a kernel with no instance face', 'balance', 'omx-dsp', 'has no <omx-dsp/fx/balance_instance.h>');
   {
     // A face whose init is handed the rings, the shape the faces had before the generator's: written
     // here, so the arm does not depend on which of omx-dsp's faces still has it.
@@ -682,13 +710,13 @@ static inline float omx_wobble_instance_level_db(const OmxWobbleInstance *s) { r
         return e.message;
       }
     };
-    const ok = rows([{ id: 'gr2', kind: 'gain_reduction', read: 'band_gr_db(1)', readout: 'BAND2_GR_DB' }, { id: 'lvl', kind: 'level', read: 'level_db', readout: 'LEVEL_DB' }]);
+    const ok = rows([{ id: 'gr2', kind: 'gain-reduction', read: 'band_gr_db(1)', readout: 'BAND2_GR_DB' }, { id: 'lvl', kind: 'level', read: 'level_db', readout: 'LEVEL_DB' }]);
     expect(Array.isArray(ok) && ok[0].meterReadCore === 'omx_wobble_instance_band_gr_db(&c->inst, 1u)' && ok[0].meterReadRef === 'omx_wobble_instance_band_gr_db(&inst, 1u)' &&
       ok[1].meterChannels === 1 && ok[1].isRead && !ok[1].isGr && ok[1].meterBypassRef === 'METERS[1].min' && ok[1].meterMin === '(double)OMX_WOBBLE_READOUT_LEVEL_DB_MIN',
       `meters: a band's reading and a level the kernel reads are called on the instance, the level one channel over its readout (${Array.isArray(ok) ? ok.map((r) => r.meterReadCore).join(', ') : ok})`);
-    const missing = rows([{ id: 'gr', kind: 'gain_reduction', read: 'gr_db', readout: 'GR_DB' }]);
-    const unbanded = rows([{ id: 'gr', kind: 'gain_reduction', read: 'band_gr_db', readout: 'GR_DB' }]);
-    const both = rows([{ id: 'gr', kind: 'gain_reduction', read: 'band_gr_db(0)', field: 'st.gr_min_db', readout: 'GR_DB' }]);
+    const missing = rows([{ id: 'gr', kind: 'gain-reduction', read: 'gr_db', readout: 'GR_DB' }]);
+    const unbanded = rows([{ id: 'gr', kind: 'gain-reduction', read: 'band_gr_db', readout: 'GR_DB' }]);
+    const both = rows([{ id: 'gr', kind: 'gain-reduction', read: 'band_gr_db(0)', field: 'st.gr_min_db', readout: 'GR_DB' }]);
     expect(/has no float omx_wobble_instance_gr_db/.test(missing) && /takes band index/.test(unbanded) && /takes no 'field'/.test(both),
       `meters: a reading the face lacks, a band index left out, and a field beside a read are refused (${[missing, unbanded, both].map((x) => (typeof x === 'string' ? x.split(': ').pop() : 'ACCEPTED')).join('; ')})`);
   }
@@ -771,7 +799,7 @@ static inline float omx_wobble_instance_level_db(const OmxWobbleInstance *s) { r
       writeFileSync(ttl8, emitPluginTtl(loadDecl(dir8)));
     };
     regen((ps) => ps.splice(ps.findIndex((p) => p.symbol === 'type'), 1, { symbol: 'type', name: 'Type', perBand: true, own: 'switch', unit: 'none', min: 0, max: 5, def: 0, kind: 'integer' }));
-    named('a declaration that drops a band type\'s labels', 'omx-eq8: port "b1_type" lost the scale point 0 Bell');
+    named('a declaration that drops a band type\'s labels', 'omx-eq8: port "b1_type" lost the scale point 0 Peaking');
     regen((ps) => (ps.find((p) => p.symbol === 'hpf_freq').scale = 'linear'));
     named('a frequency declared linear', 'omx-eq8: port "hpf_freq" lost pprops:logarithmic');
     regen(() => {});
@@ -866,7 +894,7 @@ static inline float omx_wobble_instance_level_db(const OmxWobbleInstance *s) { r
         const d = loadDecl(join(tree, P_));
         const k = d.params.findIndex((p) => p.symbol === 'mode');
         const files = generateInstance({ ...d, params: d.params.filter((_, i) => i !== k), controls: d.controls.filter((_, i) => i !== k), fixed });
-        return { core: files['omx_wobble_core.h'], oracle: files['test/wobble-oracle.c'] };
+        return { core: files['wobble_core.h'], oracle: files['test/wobble-oracle.c'] };
       } catch (e) {
         return { error: e.message };
       } finally {
@@ -937,7 +965,7 @@ static inline float omx_wobble_instance_level_db(const OmxWobbleInstance *s) { r
     const csrc = chainSources(kernels, { root: ct });
     expect(!csrc.refusals.length, `chain: the wizard finds eq, gate and comp and their faces${csrc.refusals.length ? `: ${csrc.refusals.map((r) => r.reason).join('; ')}` : ''}`);
     const noFace = chainSources(['eq', 'balance'], { root: ct });
-    expect(noFace.refusals.some((r) => r.field === 'balance: omx-dsp' && /omx_balance_instance\.h/.test(r.reason)), `chain: a kernel with no instance face is refused, naming the omx-dsp work (${noFace.refusals.map((r) => r.field).join(', ')})`);
+    expect(noFace.refusals.some((r) => r.field === 'balance: omx-dsp' && /omx-dsp\/fx\/balance_instance\.h/.test(r.reason)), `chain: a kernel with no instance face is refused, naming the omx-dsp work (${noFace.refusals.map((r) => r.field).join(', ')})`);
     if (csrc.refusals.length) return;
     const stem = 'omx-chainproof', CP = `plugins/${stem}`;
     const draft = draftChain(kernels, csrc, { root: ct, recipe, stem });
@@ -984,20 +1012,19 @@ static inline float omx_wobble_instance_level_db(const OmxWobbleInstance *s) { r
       symbols[symbols.indexOf('compOn') + 1] === 'compThresholdDb' && !symbols.includes('order') &&
       symbols.slice(-3).join(',') === 'eqPosition,gatePosition,compPosition' && plan.resolved.at(-1).max === 2 && plan.resolved.at(-1).def === 2,
       `chain: the flattened list is each element's switch then its parameters, then one position per element, 0..2 (${symbols.length} parameters)`);
+    // a shipped plugin carries factory presets (the generators the wizard runs refuse one without, and make test lists
+    // and loads them through both faces): one declared as a person declares it, in its own folder's presets file
+    mkdirSync(join(ct, CP), { recursive: true });
+    writeFileSync(join(ct, CP, `${stem}.presets.json`), `${JSON.stringify({ presets: [{ id: 'gate-first', name: 'Gate First', values: { gateOn: 1 } }] }, null, 2)}\n`);
     const written = writePlugin(plan, { root: ct });
-    for (const f of ['Makefile', 'omx_chainproof_core.h', 'omx_chainproof_clap.c', 'omx_chainproof_lv2.c', 'test/chainproof-oracle.c', 'generated/omx_chainproof_params.h'])
+    for (const f of ['Makefile', 'chainproof_core.h', 'omx_chainproof_clap.c', 'omx_chainproof_lv2.c', 'test/chainproof-oracle.c', 'generated/chainproof_params.h'])
       expect(written.includes(`${CP}/${f}`), `chain: the wizard wrote ${CP}/${f}`);
-    const header = readFileSync(join(ct, CP, 'generated/omx_chainproof_params.h'), 'utf8');
+    const header = readFileSync(join(ct, CP, 'generated/chainproof_params.h'), 'utf8');
     expect(header.includes('#define OMX_EQ_INSTANCE_BANDS OMX_EQ_BAND_COUNTS_EQ8_MAX'), 'chain: the eq element\'s band count is the contract\'s, compiled into its face');
-    const coreFile = join(ct, CP, 'omx_chainproof_core.h'), core = readFileSync(coreFile, 'utf8');
+    const coreFile = join(ct, CP, 'chainproof_core.h'), core = readFileSync(coreFile, 'utf8');
     expect(/omx_gate_instance_resolve\(&c->gate, bypass \|\| values\[OMX_CHAINPROOF_PARAM_GATE_ON\] < 0\.5f,\s*\/\* key_source \*\/ 0,/.test(core) && core.includes('omx_gate_instance_run(&c->gate, NULL,'),
       'chain: the gate, no key of the chain\'s, runs self-keyed, its key source fixed at self');
-    // a shipped plugin carries factory presets (tools/gen-presets.mjs refuses one without, and make test lists and
-    // loads them through both faces): one declared as a person declares it, then the preset file, presets.ttl and
-    // the bundle's manifest generated
-    const presetsJs = join(ct, 'tools/gen-presets.mjs');
-    writeFileSync(presetsJs, readFileSync(presetsJs, 'utf8').replace('const DEFINITIONS = {\n',
-      `const DEFINITIONS = {\n  'org.openmixer.chainproof': [['gate-first', 'Gate First', { gateOn: 1 }]],\n`));
+    // the preset file, presets.ttl and the bundle's manifest are generated from the presets declared above
     const presetGen = spawnSync('node', ['tools/gen-presets.mjs'], { cwd: ct, encoding: 'utf8' });
     const manifestGen = spawnSync('node', ['tools/gen.mjs', CP], { cwd: ct, encoding: 'utf8' });
     expect(presetGen.status === 0 && manifestGen.status === 0 && existsSync(join(ct, 'presets/org.openmixer.chainproof/gate-first.json')) &&

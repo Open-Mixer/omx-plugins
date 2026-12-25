@@ -14,7 +14,7 @@
 #   make gen        regenerate generated/ from the declaration (commit the result)
 #   make install    DESTDIR/PREFIX/LIBDIR/CLAPDIR: $(CLAPDIR)/{{stem}}.clap, $(LIBDIR)/lv2/{{stem}}.lv2/
 #
-# Build deps: omx-dsp (pkg-config omxdsp),
+# Build deps: omx-dsp (pkg-config omx-dsp),
 # omx-contract (its resource-hints header), omx-clap (the CLAP ABI's openmixer extensions), clap, lv2; for the
 # tests lilv and node.
 
@@ -27,13 +27,13 @@ B          := build
 BUNDLE     := $(B)/$(NAME).lv2
 
 PKG_CONFIG ?= pkg-config
-ifeq ($(shell $(PKG_CONFIG) --exists omxdsp && echo y),)
+ifeq ($(shell $(PKG_CONFIG) --exists omx-dsp && echo y),)
 $(error omx-dsp is not installed: install omx-dsp-devel or libomxdsp-dev from the channel (BUILDING.md))
 endif
-# omx-contract's headers: <omxcontract/omx_resource_hints.h>, which the generated parameter header includes
+# omx-contract's headers, which omx-dsp's and omx-clap's include
 CONTRACT_CFLAGS := $(shell $(PKG_CONFIG) --cflags omx-contract)
-DSP_CFLAGS := $(shell $(PKG_CONFIG) --cflags omxdsp) $(CONTRACT_CFLAGS)
-DSP_LIBS   := $(shell $(PKG_CONFIG) --libs omxdsp)
+DSP_CFLAGS := $(shell $(PKG_CONFIG) --cflags omx-dsp) $(CONTRACT_CFLAGS)
+DSP_LIBS   := $(shell $(PKG_CONFIG) --libs omx-dsp)
 ABI_CFLAGS := $(shell $(PKG_CONFIG) --cflags omx-clap clap 2>/dev/null)
 LV2_CFLAGS := $(shell $(PKG_CONFIG) --cflags lv2 2>/dev/null)
 LILV       := $(shell $(PKG_CONFIG) --cflags --libs lilv-0 2>/dev/null)
@@ -45,7 +45,9 @@ WARN    := -std=gnu11 -Wall -Wextra -Werror
 # installed at, with no version, so one plugin built from the same sources is the same bytes wherever and in whichever
 # release it was built, and a debugger finds its sources there (BUILDING.md; tools/test/reproducible-check.sh)
 DEBUG_SRC := /usr/src/debug/omx-plugins
-PLUGIN  := -fPIC -shared -Wl,-z,defs -fvisibility=hidden -ffile-prefix-map=$(ROOT)=$(DEBUG_SRC) -I$(GEN) -I$(ROOT)/include $(DSP_CFLAGS)
+# NDEBUG: the audio thread's own conditions (OMXC_RT_PRE, OMXC_RT_POST) are checked where a test compiles a face itself,
+# without NDEBUG, and never in what ships: a false one would print and abort the host from the audio thread
+PLUGIN  := -DNDEBUG -fPIC -shared -Wl,-z,defs -fvisibility=hidden -ffile-prefix-map=$(ROOT)=$(DEBUG_SRC) -I$(GEN) -I$(ROOT)/include $(DSP_CFLAGS)
 LDLIBS  := $(DSP_LIBS)
 
 PREFIX  ?= /usr
@@ -55,17 +57,17 @@ CLAPDIR ?= $(PREFIX)/lib/clap
 
 TTL      := $(GEN)/$(NAME).lv2
 TTL_SRCS := $(shell find $(TTL) -type f 2>/dev/null)
-CORE     := omx_{{kernel}}_core.h {{#familyCore}}$(ROOT)/include/omx_{{face}}_family_core.h {{/familyCore}}$(GEN)/omx_{{kernel}}_params.h $(ROOT)/include/omx_panel_description.h \
-            $(ROOT)/include/omx_param_contract.h $(ROOT)/include/omx_preset_file.h $(ROOT)/include/omx_plugin_face.h \
-            $(ROOT)/include/omx_face_meters.h
+CORE     := {{kernel}}_core.h {{#familyCore}}$(ROOT)/include/omx-plugins/{{face}}_family_core.h {{/familyCore}}$(GEN)/{{kernel}}_params.h $(ROOT)/include/omx-plugins/panel_description.h \
+            $(ROOT)/include/omx-plugins/param_contract.h $(ROOT)/include/omx-plugins/preset_file.h $(ROOT)/include/omx-plugins/number_text.h \
+            $(ROOT)/include/omx-plugins/face.h $(ROOT)/include/omx-plugins/face_meters.h
 
 all: $(B)/$(NAME).clap $(BUNDLE)/$(NAME).so $(BUNDLE)/manifest.ttl
 
 # Each face is the plugin's descriptor file and the face every plugin shares (lib/).
-$(B)/$(NAME).clap: omx_{{kernel}}_clap.c $(ROOT)/lib/omx_clap_face.c $(ROOT)/include/omx_clap_face.h $(CORE) | $(B)
+$(B)/$(NAME).clap: omx_{{kernel}}_clap.c $(ROOT)/lib/omx_clap_face.c $(ROOT)/include/omx-plugins/clap_face.h $(CORE) | $(B)
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(WARN) $(PLUGIN) $(ABI_CFLAGS) -o $@ $(filter %.c,$^) $(LDFLAGS) $(LDLIBS)
 
-$(BUNDLE)/$(NAME).so: omx_{{kernel}}_lv2.c $(ROOT)/lib/omx_lv2_face.c $(ROOT)/include/omx_lv2_face.h $(CORE) | $(B)
+$(BUNDLE)/$(NAME).so: omx_{{kernel}}_lv2.c $(ROOT)/lib/omx_lv2_face.c $(ROOT)/include/omx-plugins/lv2_face.h $(CORE) | $(B)
 	@mkdir -p $(BUNDLE)
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(WARN) $(PLUGIN) $(LV2_CFLAGS) -o $@ $(filter %.c,$^) $(LDFLAGS) $(LDLIBS)
 
@@ -81,7 +83,7 @@ $(B):
 $(B)/clap-probe: $(ROOT)/tools/clap-probe.c | $(B)
 	$(CC) $(CFLAGS) $(WARN) $(ABI_CFLAGS) -o $@ $< -ldl
 
-$(B)/panel-probe: $(ROOT)/tools/panel-probe.c $(ROOT)/include/omx_panel_description.h | $(B)
+$(B)/panel-probe: $(ROOT)/tools/panel-probe.c $(ROOT)/include/omx-plugins/panel_description.h | $(B)
 	$(CC) $(CFLAGS) $(WARN) -I$(ROOT)/include $(ABI_CFLAGS) -o $@ $< $(LILV) -ldl
 
 $(B)/clap-ext-probe: $(ROOT)/tools/clap-ext-probe.c | $(B)
@@ -94,7 +96,7 @@ $(B)/preset-probe: $(ROOT)/tools/preset-probe.c | $(B)
 	$(CC) $(CFLAGS) $(WARN) $(ABI_CFLAGS) -o $@ $< $(LILV) -ldl
 
 $(B)/{{kernel}}-oracle: test/{{kernel}}-oracle.c $(CORE) | $(B)
-	$(CC) $(CFLAGS) $(WARN) -I$(GEN) -I$(ROOT)/include $(DSP_CFLAGS) $(ABI_CFLAGS) -o $@ $< $(LILV) -ldl $(LDLIBS)
+	$(CC) $(CFLAGS) $(WARN) -I$(GEN) -I$(ROOT)/include{{#referenced}} -I$(ROOT)/tools/test{{/referenced}} $(DSP_CFLAGS) $(ABI_CFLAGS) -o $@ $< $(LILV) -ldl $(LDLIBS)
 {{#oracles}}
 # Hand-written (the declaration's `oracles`): moved from the console engine with the effect.
 $(B)/{{oracle}}: test/{{oracle}}.c $(CORE) | $(B)

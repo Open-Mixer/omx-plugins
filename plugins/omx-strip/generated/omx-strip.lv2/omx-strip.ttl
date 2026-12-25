@@ -24,7 +24,7 @@
     doap:license <https://www.gnu.org/licenses/gpl-3.0.html> ;
     lv2:project <https://github.com/Open-Mixer/omx-plugins> ;
     lv2:minorVersion 22 ;
-    lv2:microVersion 7 ;
+    lv2:microVersion 8 ;
     rdfs:comment "The OpenMixer console's channel strip in one plugin: input trim, high- and low-pass filters, gate, a parametric EQ of as many bands as its Bands control says, and compressor, in the console's order or any other. No DSP of its own: each stage is omx-dsp's instance face of the console's kernel, called in order." ;
     lv2:optionalFeature lv2:hardRTCapable ;
     omxres:threadsSpawned "0"^^xsd:integer ;
@@ -325,7 +325,7 @@
         lv2:maximum 5 ;
         lv2:portProperty lv2:integer , lv2:enumeration ;
         lv2:scalePoint
-            [ rdfs:label "Bell" ; rdf:value 0 ] ,
+            [ rdfs:label "Peaking" ; rdf:value 0 ] ,
             [ rdfs:label "Low Shelf" ; rdf:value 1 ] ,
             [ rdfs:label "High Shelf" ; rdf:value 2 ] ,
             [ rdfs:label "Notch" ; rdf:value 3 ] ,
@@ -390,7 +390,7 @@
         lv2:maximum 5 ;
         lv2:portProperty lv2:integer , lv2:enumeration ;
         lv2:scalePoint
-            [ rdfs:label "Bell" ; rdf:value 0 ] ,
+            [ rdfs:label "Peaking" ; rdf:value 0 ] ,
             [ rdfs:label "Low Shelf" ; rdf:value 1 ] ,
             [ rdfs:label "High Shelf" ; rdf:value 2 ] ,
             [ rdfs:label "Notch" ; rdf:value 3 ] ,
@@ -455,7 +455,7 @@
         lv2:maximum 5 ;
         lv2:portProperty lv2:integer , lv2:enumeration ;
         lv2:scalePoint
-            [ rdfs:label "Bell" ; rdf:value 0 ] ,
+            [ rdfs:label "Peaking" ; rdf:value 0 ] ,
             [ rdfs:label "Low Shelf" ; rdf:value 1 ] ,
             [ rdfs:label "High Shelf" ; rdf:value 2 ] ,
             [ rdfs:label "Notch" ; rdf:value 3 ] ,
@@ -520,7 +520,7 @@
         lv2:maximum 5 ;
         lv2:portProperty lv2:integer , lv2:enumeration ;
         lv2:scalePoint
-            [ rdfs:label "Bell" ; rdf:value 0 ] ,
+            [ rdfs:label "Peaking" ; rdf:value 0 ] ,
             [ rdfs:label "Low Shelf" ; rdf:value 1 ] ,
             [ rdfs:label "High Shelf" ; rdf:value 2 ] ,
             [ rdfs:label "Notch" ; rdf:value 3 ] ,
@@ -729,7 +729,7 @@
         lv2:maximum 5 ;
         lv2:portProperty lv2:integer , lv2:enumeration ;
         lv2:scalePoint
-            [ rdfs:label "Bell" ; rdf:value 0 ] ,
+            [ rdfs:label "Peaking" ; rdf:value 0 ] ,
             [ rdfs:label "Low Shelf" ; rdf:value 1 ] ,
             [ rdfs:label "High Shelf" ; rdf:value 2 ] ,
             [ rdfs:label "Notch" ; rdf:value 3 ] ,
@@ -794,7 +794,7 @@
         lv2:maximum 5 ;
         lv2:portProperty lv2:integer , lv2:enumeration ;
         lv2:scalePoint
-            [ rdfs:label "Bell" ; rdf:value 0 ] ,
+            [ rdfs:label "Peaking" ; rdf:value 0 ] ,
             [ rdfs:label "Low Shelf" ; rdf:value 1 ] ,
             [ rdfs:label "High Shelf" ; rdf:value 2 ] ,
             [ rdfs:label "Notch" ; rdf:value 3 ] ,
@@ -859,7 +859,7 @@
         lv2:maximum 5 ;
         lv2:portProperty lv2:integer , lv2:enumeration ;
         lv2:scalePoint
-            [ rdfs:label "Bell" ; rdf:value 0 ] ,
+            [ rdfs:label "Peaking" ; rdf:value 0 ] ,
             [ rdfs:label "Low Shelf" ; rdf:value 1 ] ,
             [ rdfs:label "High Shelf" ; rdf:value 2 ] ,
             [ rdfs:label "Notch" ; rdf:value 3 ] ,
@@ -924,7 +924,7 @@
         lv2:maximum 5 ;
         lv2:portProperty lv2:integer , lv2:enumeration ;
         lv2:scalePoint
-            [ rdfs:label "Bell" ; rdf:value 0 ] ,
+            [ rdfs:label "Peaking" ; rdf:value 0 ] ,
             [ rdfs:label "Low Shelf" ; rdf:value 1 ] ,
             [ rdfs:label "High Shelf" ; rdf:value 2 ] ,
             [ rdfs:label "Notch" ; rdf:value 3 ] ,
@@ -989,7 +989,7 @@
         lv2:maximum 5 ;
         lv2:portProperty lv2:integer , lv2:enumeration ;
         lv2:scalePoint
-            [ rdfs:label "Bell" ; rdf:value 0 ] ,
+            [ rdfs:label "Peaking" ; rdf:value 0 ] ,
             [ rdfs:label "Low Shelf" ; rdf:value 1 ] ,
             [ rdfs:label "High Shelf" ; rdf:value 2 ] ,
             [ rdfs:label "Notch" ; rdf:value 3 ] ,
@@ -1054,7 +1054,7 @@
         lv2:maximum 5 ;
         lv2:portProperty lv2:integer , lv2:enumeration ;
         lv2:scalePoint
-            [ rdfs:label "Bell" ; rdf:value 0 ] ,
+            [ rdfs:label "Peaking" ; rdf:value 0 ] ,
             [ rdfs:label "Low Shelf" ; rdf:value 1 ] ,
             [ rdfs:label "High Shelf" ; rdf:value 2 ] ,
             [ rdfs:label "Notch" ; rdf:value 3 ] ,
@@ -1119,7 +1119,7 @@
         lv2:maximum 5 ;
         lv2:portProperty lv2:integer , lv2:enumeration ;
         lv2:scalePoint
-            [ rdfs:label "Bell" ; rdf:value 0 ] ,
+            [ rdfs:label "Peaking" ; rdf:value 0 ] ,
             [ rdfs:label "Low Shelf" ; rdf:value 1 ] ,
             [ rdfs:label "High Shelf" ; rdf:value 2 ] ,
             [ rdfs:label "Notch" ; rdf:value 3 ] ,
@@ -1184,7 +1184,7 @@
         lv2:maximum 5 ;
         lv2:portProperty lv2:integer , lv2:enumeration ;
         lv2:scalePoint
-            [ rdfs:label "Bell" ; rdf:value 0 ] ,
+            [ rdfs:label "Peaking" ; rdf:value 0 ] ,
             [ rdfs:label "Low Shelf" ; rdf:value 1 ] ,
             [ rdfs:label "High Shelf" ; rdf:value 2 ] ,
             [ rdfs:label "Notch" ; rdf:value 3 ] ,
@@ -1249,7 +1249,7 @@
         lv2:maximum 5 ;
         lv2:portProperty lv2:integer , lv2:enumeration ;
         lv2:scalePoint
-            [ rdfs:label "Bell" ; rdf:value 0 ] ,
+            [ rdfs:label "Peaking" ; rdf:value 0 ] ,
             [ rdfs:label "Low Shelf" ; rdf:value 1 ] ,
             [ rdfs:label "High Shelf" ; rdf:value 2 ] ,
             [ rdfs:label "Notch" ; rdf:value 3 ] ,
@@ -1314,7 +1314,7 @@
         lv2:maximum 5 ;
         lv2:portProperty lv2:integer , lv2:enumeration ;
         lv2:scalePoint
-            [ rdfs:label "Bell" ; rdf:value 0 ] ,
+            [ rdfs:label "Peaking" ; rdf:value 0 ] ,
             [ rdfs:label "Low Shelf" ; rdf:value 1 ] ,
             [ rdfs:label "High Shelf" ; rdf:value 2 ] ,
             [ rdfs:label "Notch" ; rdf:value 3 ] ,
@@ -1379,7 +1379,7 @@
         lv2:maximum 5 ;
         lv2:portProperty lv2:integer , lv2:enumeration ;
         lv2:scalePoint
-            [ rdfs:label "Bell" ; rdf:value 0 ] ,
+            [ rdfs:label "Peaking" ; rdf:value 0 ] ,
             [ rdfs:label "Low Shelf" ; rdf:value 1 ] ,
             [ rdfs:label "High Shelf" ; rdf:value 2 ] ,
             [ rdfs:label "Notch" ; rdf:value 3 ] ,
@@ -1444,7 +1444,7 @@
         lv2:maximum 5 ;
         lv2:portProperty lv2:integer , lv2:enumeration ;
         lv2:scalePoint
-            [ rdfs:label "Bell" ; rdf:value 0 ] ,
+            [ rdfs:label "Peaking" ; rdf:value 0 ] ,
             [ rdfs:label "Low Shelf" ; rdf:value 1 ] ,
             [ rdfs:label "High Shelf" ; rdf:value 2 ] ,
             [ rdfs:label "Notch" ; rdf:value 3 ] ,
@@ -1509,7 +1509,7 @@
         lv2:maximum 5 ;
         lv2:portProperty lv2:integer , lv2:enumeration ;
         lv2:scalePoint
-            [ rdfs:label "Bell" ; rdf:value 0 ] ,
+            [ rdfs:label "Peaking" ; rdf:value 0 ] ,
             [ rdfs:label "Low Shelf" ; rdf:value 1 ] ,
             [ rdfs:label "High Shelf" ; rdf:value 2 ] ,
             [ rdfs:label "Notch" ; rdf:value 3 ] ,
@@ -1574,7 +1574,7 @@
         lv2:maximum 5 ;
         lv2:portProperty lv2:integer , lv2:enumeration ;
         lv2:scalePoint
-            [ rdfs:label "Bell" ; rdf:value 0 ] ,
+            [ rdfs:label "Peaking" ; rdf:value 0 ] ,
             [ rdfs:label "Low Shelf" ; rdf:value 1 ] ,
             [ rdfs:label "High Shelf" ; rdf:value 2 ] ,
             [ rdfs:label "Notch" ; rdf:value 3 ] ,
@@ -1639,7 +1639,7 @@
         lv2:maximum 5 ;
         lv2:portProperty lv2:integer , lv2:enumeration ;
         lv2:scalePoint
-            [ rdfs:label "Bell" ; rdf:value 0 ] ,
+            [ rdfs:label "Peaking" ; rdf:value 0 ] ,
             [ rdfs:label "Low Shelf" ; rdf:value 1 ] ,
             [ rdfs:label "High Shelf" ; rdf:value 2 ] ,
             [ rdfs:label "Notch" ; rdf:value 3 ] ,
@@ -1704,7 +1704,7 @@
         lv2:maximum 5 ;
         lv2:portProperty lv2:integer , lv2:enumeration ;
         lv2:scalePoint
-            [ rdfs:label "Bell" ; rdf:value 0 ] ,
+            [ rdfs:label "Peaking" ; rdf:value 0 ] ,
             [ rdfs:label "Low Shelf" ; rdf:value 1 ] ,
             [ rdfs:label "High Shelf" ; rdf:value 2 ] ,
             [ rdfs:label "Notch" ; rdf:value 3 ] ,
@@ -1769,7 +1769,7 @@
         lv2:maximum 5 ;
         lv2:portProperty lv2:integer , lv2:enumeration ;
         lv2:scalePoint
-            [ rdfs:label "Bell" ; rdf:value 0 ] ,
+            [ rdfs:label "Peaking" ; rdf:value 0 ] ,
             [ rdfs:label "Low Shelf" ; rdf:value 1 ] ,
             [ rdfs:label "High Shelf" ; rdf:value 2 ] ,
             [ rdfs:label "Notch" ; rdf:value 3 ] ,
@@ -1834,7 +1834,7 @@
         lv2:maximum 5 ;
         lv2:portProperty lv2:integer , lv2:enumeration ;
         lv2:scalePoint
-            [ rdfs:label "Bell" ; rdf:value 0 ] ,
+            [ rdfs:label "Peaking" ; rdf:value 0 ] ,
             [ rdfs:label "Low Shelf" ; rdf:value 1 ] ,
             [ rdfs:label "High Shelf" ; rdf:value 2 ] ,
             [ rdfs:label "Notch" ; rdf:value 3 ] ,
@@ -1899,7 +1899,7 @@
         lv2:maximum 5 ;
         lv2:portProperty lv2:integer , lv2:enumeration ;
         lv2:scalePoint
-            [ rdfs:label "Bell" ; rdf:value 0 ] ,
+            [ rdfs:label "Peaking" ; rdf:value 0 ] ,
             [ rdfs:label "Low Shelf" ; rdf:value 1 ] ,
             [ rdfs:label "High Shelf" ; rdf:value 2 ] ,
             [ rdfs:label "Notch" ; rdf:value 3 ] ,
@@ -1964,7 +1964,7 @@
         lv2:maximum 5 ;
         lv2:portProperty lv2:integer , lv2:enumeration ;
         lv2:scalePoint
-            [ rdfs:label "Bell" ; rdf:value 0 ] ,
+            [ rdfs:label "Peaking" ; rdf:value 0 ] ,
             [ rdfs:label "Low Shelf" ; rdf:value 1 ] ,
             [ rdfs:label "High Shelf" ; rdf:value 2 ] ,
             [ rdfs:label "Notch" ; rdf:value 3 ] ,
@@ -2029,7 +2029,7 @@
         lv2:maximum 5 ;
         lv2:portProperty lv2:integer , lv2:enumeration ;
         lv2:scalePoint
-            [ rdfs:label "Bell" ; rdf:value 0 ] ,
+            [ rdfs:label "Peaking" ; rdf:value 0 ] ,
             [ rdfs:label "Low Shelf" ; rdf:value 1 ] ,
             [ rdfs:label "High Shelf" ; rdf:value 2 ] ,
             [ rdfs:label "Notch" ; rdf:value 3 ] ,
@@ -2094,7 +2094,7 @@
         lv2:maximum 5 ;
         lv2:portProperty lv2:integer , lv2:enumeration ;
         lv2:scalePoint
-            [ rdfs:label "Bell" ; rdf:value 0 ] ,
+            [ rdfs:label "Peaking" ; rdf:value 0 ] ,
             [ rdfs:label "Low Shelf" ; rdf:value 1 ] ,
             [ rdfs:label "High Shelf" ; rdf:value 2 ] ,
             [ rdfs:label "Notch" ; rdf:value 3 ] ,
@@ -2159,7 +2159,7 @@
         lv2:maximum 5 ;
         lv2:portProperty lv2:integer , lv2:enumeration ;
         lv2:scalePoint
-            [ rdfs:label "Bell" ; rdf:value 0 ] ,
+            [ rdfs:label "Peaking" ; rdf:value 0 ] ,
             [ rdfs:label "Low Shelf" ; rdf:value 1 ] ,
             [ rdfs:label "High Shelf" ; rdf:value 2 ] ,
             [ rdfs:label "Notch" ; rdf:value 3 ] ,
@@ -2224,7 +2224,7 @@
         lv2:maximum 5 ;
         lv2:portProperty lv2:integer , lv2:enumeration ;
         lv2:scalePoint
-            [ rdfs:label "Bell" ; rdf:value 0 ] ,
+            [ rdfs:label "Peaking" ; rdf:value 0 ] ,
             [ rdfs:label "Low Shelf" ; rdf:value 1 ] ,
             [ rdfs:label "High Shelf" ; rdf:value 2 ] ,
             [ rdfs:label "Notch" ; rdf:value 3 ] ,
@@ -2289,7 +2289,7 @@
         lv2:maximum 5 ;
         lv2:portProperty lv2:integer , lv2:enumeration ;
         lv2:scalePoint
-            [ rdfs:label "Bell" ; rdf:value 0 ] ,
+            [ rdfs:label "Peaking" ; rdf:value 0 ] ,
             [ rdfs:label "Low Shelf" ; rdf:value 1 ] ,
             [ rdfs:label "High Shelf" ; rdf:value 2 ] ,
             [ rdfs:label "Notch" ; rdf:value 3 ] ,
@@ -2354,7 +2354,7 @@
         lv2:maximum 5 ;
         lv2:portProperty lv2:integer , lv2:enumeration ;
         lv2:scalePoint
-            [ rdfs:label "Bell" ; rdf:value 0 ] ,
+            [ rdfs:label "Peaking" ; rdf:value 0 ] ,
             [ rdfs:label "Low Shelf" ; rdf:value 1 ] ,
             [ rdfs:label "High Shelf" ; rdf:value 2 ] ,
             [ rdfs:label "Notch" ; rdf:value 3 ] ,
@@ -2419,7 +2419,7 @@
         lv2:maximum 5 ;
         lv2:portProperty lv2:integer , lv2:enumeration ;
         lv2:scalePoint
-            [ rdfs:label "Bell" ; rdf:value 0 ] ,
+            [ rdfs:label "Peaking" ; rdf:value 0 ] ,
             [ rdfs:label "Low Shelf" ; rdf:value 1 ] ,
             [ rdfs:label "High Shelf" ; rdf:value 2 ] ,
             [ rdfs:label "Notch" ; rdf:value 3 ] ,
@@ -2484,7 +2484,7 @@
         lv2:maximum 5 ;
         lv2:portProperty lv2:integer , lv2:enumeration ;
         lv2:scalePoint
-            [ rdfs:label "Bell" ; rdf:value 0 ] ,
+            [ rdfs:label "Peaking" ; rdf:value 0 ] ,
             [ rdfs:label "Low Shelf" ; rdf:value 1 ] ,
             [ rdfs:label "High Shelf" ; rdf:value 2 ] ,
             [ rdfs:label "Notch" ; rdf:value 3 ] ,

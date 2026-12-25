@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /*
- * instance-face.mjs — omx-dsp's instance face of one kernel (<omxdsp/fx/omx_<kernel>_instance.h>),
+ * instance-face.mjs — omx-dsp's instance face of one kernel (<omx-dsp/fx/<kernel>_instance.h>),
  * read for the generated binding: its prototypes, and each `resolve` argument bound BY NAME to the
  * declaration's parameter whose contract control it is.
  *
@@ -39,8 +39,8 @@ const stripC = (s) => s.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\/\/[^\n]*/g,
 /** The instance header of `kernel` under omx-dsp's include directory, or undefined. */
 export function instanceHeader(inc, kernel) {
   if (!inc) return undefined;
-  const base = existsSync(join(inc, 'omxdsp')) ? join(inc, 'omxdsp') : inc;
-  const p = join(base, 'fx', `omx_${kernel}_instance.h`);
+  const base = existsSync(join(inc, 'omx-dsp')) ? join(inc, 'omx-dsp') : inc;
+  const p = join(base, 'fx', `${kernel}_instance.h`);
   return existsSync(p) ? p : undefined;
 }
 
@@ -52,8 +52,9 @@ const argsOf = (list) =>
 
 /**
  * The face's prototypes in the generated binding's shape: `{ type, srType, args: [{type, name}],
- * latency: { fn } | { macro }, keyed, keyable }`, or `{ error }` naming what does not fit. `keyed`: its
- * run takes the key first; `keyable`: an unkeyed run with a run_keyed beside it.
+ * latency: { fn } | { macro }, keyed, keyable, referenced, refsMacro }`, or `{ error }` naming what does not fit.
+ * `keyed`: its run takes the key first; `keyable`: an unkeyed run with a run_keyed beside it; `referenced`: its run
+ * takes one target leg and `k` reference legs (docs/reference-inputs.md), `refsMacro` the face's count of them.
  */
 export function parseFace(text, kernel) {
   const src = stripC(text);
@@ -82,8 +83,14 @@ export function parseFace(text, kernel) {
   const runKeyed = [`${T} *`, 'const float *', ...runWant.slice(1)];
   const runTypes = run.map((a) => a.type).join('|');
   const keyed = runTypes === runKeyed.join('|') && run[1].name === 'key';
-  if (!keyed && runTypes !== runWant.join('|'))
-    return { error: `omx_${kernel}_instance_run takes (${run.map((a) => a.type).join(', ')}), not (${runWant.join(', ')}), nor a key first (${runKeyed.join(', ')})` };
+  // a referenced face (docs/reference-inputs.md): ONE target leg, `k` reference legs, one output leg; its reference
+  // count is OMX_<K>_INSTANCE_REFS, a define of the face
+  const runRefs = [`${T} *`, 'const float *', 'const float *const *', 'uint32_t', 'float *', 'uint32_t'];
+  const referenced = runTypes === runRefs.join('|') && run[2].name === 'refs';
+  if (referenced && !new RegExp(`#\\s*define\\s+OMX_${K}_INSTANCE_REFS\\b`).test(src))
+    return { error: `omx_${kernel}_instance_run takes references, and the face defines no OMX_${K}_INSTANCE_REFS` };
+  if (!keyed && !referenced && runTypes !== runWant.join('|'))
+    return { error: `omx_${kernel}_instance_run takes (${run.map((a) => a.type).join(', ')}), not (${runWant.join(', ')}), nor a key first (${runKeyed.join(', ')}), nor references (${runRefs.join(', ')})` };
   // a key beside an unkeyed run: the two key legs first, NULL the kernel's own detector
   const both = fn('run_keyed');
   const bothWant = [`${T} *`, 'const float *', 'const float *', ...runWant.slice(1)];
@@ -102,7 +109,26 @@ export function parseFace(text, kernel) {
   // the host's tempo a face may read: void omx_<k>_instance_set_tempo(T *s, float bpm), a non-positive bpm none
   const tempoFn = fn('set_tempo');
   const tempo = Boolean(tempoFn && tempoFn.length === 2 && tempoFn[0].type === `${T} *` && tempoFn[1].type === 'float');
-  return { type: T, srType: init[1].type, args: scalar, latency, keyed, keyable: Boolean(both), readings, tempo };
+  return { type: T, srType: init[1].type, args: scalar, latency, keyed, keyable: Boolean(both), readings, tempo, referenced,
+    ...(referenced ? { refsMacro: `OMX_${K}_INSTANCE_REFS` } : {}) };
+}
+
+/** A referenced face's count of reference legs: OMX_<K>_INSTANCE_REFS, a number or a define of omx-dsp's
+ * definitions.h, read from the installed headers (never typed in a declaration). undefined when it cannot be read. */
+export function refsCount(inc, kernel) {
+  const h = instanceHeader(inc, kernel);
+  if (!h) return undefined;
+  const base = existsSync(join(inc, 'omx-dsp')) ? join(inc, 'omx-dsp') : inc;
+  const texts = [readFileSync(h, 'utf8'), existsSync(join(base, 'definitions.h')) ? readFileSync(join(base, 'definitions.h'), 'utf8') : ''];
+  let name = `OMX_${kernel.toUpperCase()}_INSTANCE_REFS`;
+  for (let hop = 0; hop < 4; hop++) {
+    let v;
+    for (const t of texts) v ??= t.match(new RegExp(`#\\s*define\\s+${name}\\s+(\\S+)`))?.[1];
+    if (v === undefined) return undefined;
+    if (/^\d+u?$/.test(v)) return parseInt(v, 10);
+    name = v.replace(/^\(|\)$/g, '');
+  }
+  return undefined;
 }
 
 /** A control name in snake case: attackTimeMs -> attack_time_ms. */
@@ -169,8 +195,8 @@ export function bindFace(face, params, controls, { strict = process.env.OMX_BIND
 /** Read, parse and bind in one step: `{ face, header, binding, renames, errors }`. */
 export function faceBinding(inc, kernel, params, controls) {
   const header = instanceHeader(inc, kernel);
-  if (!header) return { errors: [`omx-dsp has no <omxdsp/fx/omx_${kernel}_instance.h>${inc ? '' : ' (no omx-dsp include directory: pkg-config omxdsp, or OMXDSP_INCLUDE)'}: its instance face is omx-dsp's work first`] };
+  if (!header) return { errors: [`omx-dsp has no <omx-dsp/fx/${kernel}_instance.h>${inc ? '' : ' (no omx-dsp include directory: pkg-config omx-dsp, or OMXDSP_INCLUDE)'}: its instance face is omx-dsp's work first`] };
   const face = parseFace(readFileSync(header, 'utf8'), kernel);
-  if (face.error) return { header, errors: [`<omxdsp/fx/omx_${kernel}_instance.h>: ${face.error}`] };
+  if (face.error) return { header, errors: [`<omx-dsp/fx/${kernel}_instance.h>: ${face.error}`] };
   return { header, face, ...bindFace(face, params, controls) };
 }

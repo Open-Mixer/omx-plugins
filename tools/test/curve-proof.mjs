@@ -36,15 +36,15 @@ const eqSetting = (bands, rest = {}) => {
   for (const [n, [type, freq, gain, q]] of Object.entries(bands)) Object.assign(v, { [`b${n}_on`]: 1, [`b${n}_type`]: type, [`b${n}_freq`]: freq, [`b${n}_gain`]: gain, [`b${n}_q`]: q });
   return v;
 };
-const BELL = 0, LOW_SHELF = 1, HIGH_SHELF = 2, NOTCH = 3; // EQ_BAND_TYPES values
+const PEAKING = 0, LOW_SHELF = 1, HIGH_SHELF = 2, NOTCH = 3; // EQ_BAND_TYPES values
 const EQ_SETTINGS = {
-  'one bell': eqSetting({ 1: [BELL, 1000, 6, 1] }),
+  'one bell': eqSetting({ 1: [PEAKING, 1000, 6, 1] }),
   'shelves, bell, notch, high-pass': eqSetting(
-    { 1: [LOW_SHELF, 100, -4.5, 0.7], 2: [BELL, 400, -8, 4], 3: [NOTCH, 3000, 0, 8], 4: [HIGH_SHELF, 8000, 3, 0.7] },
+    { 1: [LOW_SHELF, 100, -4.5, 0.7], 2: [PEAKING, 400, -8, 4], 3: [NOTCH, 3000, 0, 8], 4: [HIGH_SHELF, 8000, 3, 0.7] },
     { hpf_on: 1, hpf_freq: 40, hpf_slope: 24 }),
   'eight bells, both passes': eqSetting(
-    { 1: [BELL, 60, 4, 0.7], 2: [BELL, 150, -3, 1.5], 3: [BELL, 350, 2, 2], 4: [BELL, 800, -5, 3], 5: [BELL, 1800, 6, 1],
-      6: [BELL, 4000, -2, 0.5], 7: [BELL, 9000, 3, 2], 8: [BELL, 15000, -4, 1] },
+    { 1: [PEAKING, 60, 4, 0.7], 2: [PEAKING, 150, -3, 1.5], 3: [PEAKING, 350, 2, 2], 4: [PEAKING, 800, -5, 3], 5: [PEAKING, 1800, 6, 1],
+      6: [PEAKING, 4000, -2, 0.5], 7: [PEAKING, 9000, 3, 2], 8: [PEAKING, 15000, -4, 1] },
     { hpf_on: 1, hpf_freq: 30, hpf_slope: 12, lpf_on: 1, lpf_freq: 12000, lpf_slope: 12 }),
 };
 

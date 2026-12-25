@@ -104,12 +104,14 @@ What the descriptor has no word for, found laying out our panels, and where each
 | 9 | CLAP's open features (`delay`, `stereo`) and the LV2 class | contract: the extension bag, `extensions` (omx-contract 3.0.0) | done: each descriptor's bag carries them |
 | 10 | The plugin's one-line description (CLAP `description`, LV2 `rdfs:comment`) | contract: `plugin.doc` (omx-contract 3.0.0) | done |
 
-## The faces, from plugin-hostd's tables read backwards
+## The faces, from the format tables read backwards
 
-One vocabulary, two directions. plugin-hostd installs one mapping table per
-format as a domain of the contract directory, `plugin-hostd/clap` and `plugin-hostd/lv2` (named by their items' prefix,
-`PLUGIN_HOSTD_CLAP_MAP` and `PLUGIN_HOSTD_LV2_MAP`), `<contractdir>/plugin-hostd/<format>/<format>.json`: how each field a
-scan reads becomes a descriptor word. Each item is omx-contract's mapping-table kind, `x-kind: map` (sorting row V19):
+One vocabulary, two directions. omx-clap installs one mapping table per
+format as a domain of the contract directory, `omx-clap/clap` and `omx-clap/lv2` (named by their items' prefix,
+`OMX_CLAP_CLAP_MAP` and `OMX_CLAP_LV2_MAP`), `<contractdir>/omx-clap/<format>/<format>.json`, in omx-clap-contract
+0.42.0 (owner ruling 2026-12-17: they were plugin-hostd's, and moved so that this tree reads them with no edge to
+plugin-hostd; plugin-hostd's describe reads the same files forwards): how each field a scan reads becomes a descriptor
+word. A table whose `info.x-owner` is not omx-clap is refused by name. Each item is omx-contract's mapping-table kind, `x-kind: map` (sorting row V19):
 `x-format` names the format and its `oneOf` holds one row per source field, `const` the field, `x-term` or `x-from` what
 covers it, and one of `x-word`, `x-extension` or `x-dropped` (plugin-hostd `docs/formats.md`). Our generators write a
 face from the authored descriptor by reading the same rows the other way (`tools/format-tables.mjs`), and only the rows
@@ -150,7 +152,7 @@ no pair for and a value two rows map are each refused by name. No transform is c
 - param-contract's unit tokens (`tools/param-contract.mjs`) are the LV2 units a face writes, their values those
   omx-clap declares (the sheet `OMX_PARAM_CONTRACT_UNITS`, `{ <token>: <code> }`, in its domain
   `omx-param-contract`, `<contractdir>/omx-param-contract/omx-param-contract.json`) and renders to
-  `omx-clap-host/omx_param_units.h`, which `include/omx_param_contract.h` includes; `make units` refuses a drift between
+  `omx-clap/param_units.h`, which `include/omx-plugins/param_contract.h` includes; `make units` refuses a drift between
   them, a code moved from omx-contract 3.20.2's golden, and a unit code defined in this tree.
 
 `make format-tables` (part of `make test`) holds the faces to the tables, with its sabotage arms.

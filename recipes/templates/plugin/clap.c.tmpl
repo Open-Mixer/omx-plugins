@@ -2,16 +2,16 @@
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /*
  * omx_{{kernel}}_clap.c — the CLAP face of {{stem}}: lib/omx_clap_face.c, the face every plugin shares, over
- * this plugin's descriptor. Every number comes from generated/omx_{{kernel}}_params.h (tools/gen.mjs, from
- * {{stem}}.decl.json); the DSP is omx-dsp's {{kernel}} kernel, reached through omx_{{kernel}}_core.h's vtable.
+ * this plugin's descriptor. Every number comes from generated/{{kernel}}_params.h (tools/gen.mjs, from
+ * {{stem}}.decl.json); the DSP is omx-dsp's {{kernel}} kernel, reached through {{kernel}}_core.h's vtable.
  */
-#include "omx_clap_face.h"
+#include <omx-plugins/clap_face.h>
 
 /* The generated table FIRST: its guard is omx-dsp's own, so the instance header reads this table. */
-#include "omx_{{kernel}}_params.h"
-#include "omx_{{kernel}}_core.h"
-{{#metered}}#include <omx-clap-host/clap_meters.h>
-#include "omx_meter_ring.h"
+#include "{{kernel}}_params.h"
+#include "{{kernel}}_core.h"
+{{#metered}}#include <omx-clap/meters.h>
+#include <omx-plugins/meter_ring.h>
 {{/metered}}
 static const char *G_FEATURES[] = {OMX_{{K}}_CLAP_FEATURES, NULL};
 {{#metered}}
@@ -25,8 +25,11 @@ static const struct omx_face_meter G_METERS[] = {
 static const struct omx_face G_FACE = {
     OMX_FACE_TABLES({{K}}), .features = G_FEATURES, .core = &OMX_{{K}}_CORE,
 {{#keyed}}    .key_symbol = "{{keySymbol}}",
-{{/keyed}}{{#metered}}    .meters = G_METERS, .meter_count = {{meterCount}}u, .meter_values = {{meterValues}}u,
+{{/keyed}}{{#referenced}}    .refs_symbol = "{{refsSymbol}}", .refs_channels = {{refsMacro}}, .run_refs = omx_{{kernel}}_core_run_refs_v,
+{{/referenced}}{{#unreferenced}}    .run_refs = omx_face_no_refs,
+{{/unreferenced}}{{#metered}}    .meters = G_METERS, .meter_count = {{meterCount}}u, .meter_values = {{meterValues}}u,
 {{/metered}}{{#tempo}}    .tempo = omx_{{kernel}}_core_tempo_v,
+{{/tempo}}{{^tempo}}    .tempo = omx_face_no_tempo,
 {{/tempo}}};
 
 static const struct omx_clap_face G_CLAP = OMX_CLAP_FACE(&G_FACE, G_FEATURES, OMX_{{K}}_CLAP_ID, OMX_{{K}}_NAME, OMX_{{K}}_VENDOR,

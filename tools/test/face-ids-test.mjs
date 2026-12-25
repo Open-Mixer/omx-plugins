@@ -24,7 +24,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { ROOT, loadDecl, lv2Ports, metersOf, pluginDirs, tempoOf } from '../gen.mjs';
+import { ROOT, loadDecl, lv2Ports, metersOf, paramsHeaderName, pluginDirs, tempoOf } from '../gen.mjs';
 import { faceIds } from '../param-contract.mjs';
 
 const ids = faceIds();
@@ -37,7 +37,8 @@ const say = (ok, m) => {
 /** The rule this replaced: audio, the controls, enabled, latency, then the tempo's `control` input of a plugin that
  * reads one, then the meters' outputs; the bypass the CLAP id after the last control. */
 function oldLv2Ports(d) {
-  const audio = ['in_l', 'in_r', ...(d.sidechain ? [d.sidechain.symbol] : []), 'out_l', 'out_r'].map((symbol) => ({ symbol }));
+  // the audio ports are not what the rule moved: the face's own (a referenced face's mono main and its legs, too)
+  const audio = lv2Ports(d).filter((p) => /AudioPort/.test(p.a)).map(({ symbol }) => ({ symbol }));
   return [...audio, ...d.params.map((p) => ({ symbol: p.symbol, param: p })), { symbol: 'enabled', enabled: true }, { symbol: 'latency', latency: true },
     ...(tempoOf(d) ? [{ symbol: 'control' }] : []),
     ...metersOf(d).flatMap((m) => m.symbols.map((symbol) => ({ symbol, meter: true })))]
@@ -82,7 +83,7 @@ if (selfTest) {
     say(indexOf(ports, 'enabled') === ids.enabledLv2Index && indexOf(ports, 'latency') === ids.latencyLv2Index,
       `${d.stem}: enabled at ${indexOf(ports, 'enabled')}, latency at ${indexOf(ports, 'latency')} (contract ${ids.enabledLv2Index}, ${ids.latencyLv2Index})`);
     const dir = join(ROOT, 'plugins', d.stem);
-    const header = readFileSync(join(dir, 'generated', `omx_${d.kernel}_params.h`), 'utf8');
+    const header = readFileSync(join(dir, 'generated', paramsHeaderName(d)), 'utf8');
     const def = (n) => Number(header.match(new RegExp(`^#define OMX_${K}_LV2_PORT_${n} (\\d+)u$`, 'm'))?.[1]);
     say(def('ENABLED') === ids.enabledLv2Index && def('LATENCY') === ids.latencyLv2Index, `${d.stem}: the generated header's LV2 enabled and latency are the contract's`);
     const ttl = readFileSync(join(dir, 'generated', `${d.stem}.lv2`, `${d.stem}.ttl`), 'utf8');

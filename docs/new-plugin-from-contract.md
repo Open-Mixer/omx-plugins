@@ -9,10 +9,23 @@ How a plugin over an omx-dsp effect kernel is born, and what a person writes.
 | Input | Where | Who writes it |
 |---|---|---|
 | The kernel's controls: names, travels, choices | the installed omx-contract, read only through its JSON render (`omx-contract.json` in `pkg-config --variable=datadir omx-contract`) | omx-contract |
-| The kernel's instance face: `init`, `resolve`, `run`, latency | omx-dsp, `<omxdsp/fx/omx_<kernel>_instance.h>` | omx-dsp |
-| The plugin: identity, design choices, `panel`, `console` | `plugins/<stem>/<stem>.decl.json`, the folder's ONE hand-written file | a person, from the wizard's draft |
+| The kernel's instance face: `init`, `resolve`, `run`, latency | omx-dsp, `<omx-dsp/fx/<kernel>_instance.h>` | omx-dsp |
+| The plugin: identity, design choices, `panel`, `console`, `noun`, `familyWhy` | `plugins/<stem>/<stem>.decl.json`, then its two files `<stem>.descriptor.json` and `<stem>.decl.json` (below) | a person, from the wizard's draft |
+| The plugin's factory presets | `plugins/<stem>/<stem>.presets.json` (docs/presets.md) | a person |
 
 There is no answers file. The declaration is the wizard's input and its output.
+
+A new plugin is its folder. Its hand-written files are its declaration (the descriptor and the
+extras), its presets file and any file of its own the folder needs (a test of its own); `node
+tools/gen.mjs` writes everything else, in the folder and across plugins: the shared lists, the
+package descriptions' list of effects (from each declaration's `noun`), the labels domain, the
+factory presets and the plugin's first contract version in `tools/param-contract-versions.json`.
+`make catalogs-draft` fills the six catalogs' missing entries as machine drafts (`by: machine`) for
+a person to review. No shared file is edited by hand: a plugin of panel family `none` says why in its
+own `familyWhy`, and the release's designation counts are computed from the declarations.
+`make new-plugin-diff` holds a pull request to it: every file it changes outside the new folder's own
+files must be what `tools/gen.mjs` writes, regenerated, and every catalog entry a person's or a draft
+of its key; anything else is named as a hand edit.
 
 ## Four commands
 
@@ -74,23 +87,26 @@ settled it fills the derived fields and runs `tools/gen.mjs`, which writes:
 - per plugin: `generated/` (parameter header, LV2 bundle text), the
   `Makefile`, `omx_<kernel>_clap.c`, `omx_<kernel>_lv2.c`, the binding `omx_<kernel>_core.h` and
   the kernel-identity test `test/<kernel>-oracle.c`, each with a GENERATED banner;
-- across plugins, from the folders: the README's catalogue and sections, the RPM `%files` lists and
-  CI's installed-file lists, each between `BEGIN GENERATED` and `END GENERATED` lines.
+- across plugins, from the folders: the README's catalogue and sections, the RPM `%files` lists,
+  CI's installed-file lists and the packages' list of effects (the spec and debian/control), each
+  between `BEGIN GENERATED` and `END GENERATED` lines; the labels domain; the factory presets.
 
 The settled declaration is then written as the plugin's two hand-written files, as every
 single-kernel plugin of ours is described (docs/declaration-as-descriptor.md): `<stem>.descriptor.json`,
 its `authored` descriptor, rendered from the declaration, and `<stem>.decl.json`, the declaration's
 extras (each parameter's own words, such as a set's `values` or a band's `defaultBand`, kept under
 `controls` by symbol). The faces and every generated file are the same bytes from either form; the
-plugin's Makefile hands omx-panel the descriptor. From then on the two files are the plugin: the wizard
-drafts a new plugin only.
+plugin's Makefile hands omx-panel the descriptor. From then on the two files are the plugin. The
+wizard reads them back as `tools/gen.mjs` does (the extras folded into the descriptor), so it can run
+again over its own finished output: it validates the plugin and writes the same two files back, a
+link's provenance release and the extras' key order aside.
 
 `node tools/gen.mjs --check` holds every one of them; CI runs it. Then the wizard runs the plugin's
 `make test` and `make completeness` for it, and prints the commit plan in the recipe's layer order.
 
-The wizard writes no factory presets. A shipped plugin carries them (`docs/presets.md`): until a
-person declares them in `tools/gen-presets.mjs` and generates them, the plugin's `make test` is red
-on its presets check.
+The wizard writes no factory presets: they are design content. A shipped plugin carries them in its
+folder's presets file (`docs/presets.md`); until it has one, `tools/gen.mjs` (through
+`tools/gen-presets.mjs`) refuses the tree naming the file to write.
 
 ## The identity test
 
@@ -189,7 +205,10 @@ them; its filter element is the eq face with every band fixed off; its gate, whi
 a strip, has its key source fixed at `self`.
 
 The generated binding copies in to out once and runs each element's face in place in the run
-order; an element's bypass is its switch off or the host's bypass; the latency is the sum. The
+order; an element's bypass is its switch off or the host's bypass; the latency is the sum. A chain
+reads the host's tempo when an element's face does (`omx_<k>_instance_set_tempo`, found in the face,
+never declared): its descriptor then says `needs.tempo`, its LV2 face has the `control` port, and the
+binding hands the block's tempo to each such element (omx-delay-chorus, omx-delay-flanger). The
 oracle's reference is the same chain of faces called directly, its order computed in the test.
 A chain converted from a released plugin names that release in `shipped`; `tools/gen.mjs` then
 refuses a parameter list that differs from the release's, unless `shippedDiff` names every
@@ -202,8 +221,8 @@ plugin it replaced, bit for bit at that plugin's settings.
 Placement, the console's card and chip, and the one panel with its widgets are declared here (every
 plugin declares `panel` and `console`) and checked against the vocabulary in
 `schema/plugin.decl.schema.json`; the console's placement rules are
-openmixer's and are applied there. The package descriptions are prose a person writes; the
-completeness test checks that they name every shipped plugin.
+openmixer's and are applied there. The package descriptions' list of effects is generated from the
+declarations' nouns; the completeness test checks that it names every shipped plugin.
 
 ## A test plugin
 

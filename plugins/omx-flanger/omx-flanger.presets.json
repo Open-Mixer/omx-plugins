@@ -1,0 +1,8 @@
+{
+  "$comment": "omx-flanger's factory presets, a hand-written file of its folder: tools/gen-presets.mjs writes presets/<plugin id>/<preset id>.json and the bundle's presets.ttl from it (docs/presets.md). Each preset names the values it changes, the rest come up at the declared defaults; a choice is written by its label.",
+  "presets": [
+    {"id": "stereo-flanger", "name": "Stereo Flanger", "values": {}},
+    {"id": "jet-flanger", "name": "Jet Flanger", "values": {"feedback": 0.8}},
+    {"id": "negative-sweep", "name": "Negative Sweep", "values": {"rate": 0.1, "depth": 4, "feedback": -0.6}}
+  ]
+}

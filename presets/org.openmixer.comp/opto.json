@@ -1,0 +1,114 @@
+{
+  "format": "org.openmixer.preset/1",
+  "plugin": {
+    "id": "org.openmixer.comp"
+  },
+  "id": "opto",
+  "name": "Opto 3:1",
+  "carries": "params",
+  "params": [
+    {
+      "symbol": "thresholdDb",
+      "unit": "dB",
+      "value": -18
+    },
+    {
+      "symbol": "ratio",
+      "unit": "none",
+      "value": 3
+    },
+    {
+      "symbol": "kneeDb",
+      "unit": "dB",
+      "value": 12
+    },
+    {
+      "symbol": "attackMs",
+      "unit": "ms",
+      "value": 10
+    },
+    {
+      "symbol": "releaseMs",
+      "unit": "ms",
+      "value": 200
+    },
+    {
+      "symbol": "makeupDb",
+      "unit": "dB",
+      "value": 0
+    },
+    {
+      "symbol": "mixPct",
+      "unit": "percent",
+      "value": 100
+    },
+    {
+      "symbol": "kind",
+      "unit": "none",
+      "value": 0,
+      "label": "Compressor"
+    },
+    {
+      "symbol": "detectorOversampling",
+      "unit": "none",
+      "value": 0,
+      "label": "Auto"
+    },
+    {
+      "symbol": "detectorTopology",
+      "unit": "none",
+      "value": 0,
+      "label": "Feedforward"
+    },
+    {
+      "symbol": "keyHpHz",
+      "unit": "Hz",
+      "value": 0
+    },
+    {
+      "symbol": "keyLpHz",
+      "unit": "Hz",
+      "value": 0
+    },
+    {
+      "symbol": "keyTiltDb",
+      "unit": "dBPerOct",
+      "value": 0
+    },
+    {
+      "symbol": "keyListen",
+      "unit": "none",
+      "value": 0
+    },
+    {
+      "symbol": "holdMs",
+      "unit": "ms",
+      "value": 0
+    },
+    {
+      "symbol": "detectLink",
+      "unit": "none",
+      "value": 0,
+      "label": "Linked"
+    },
+    {
+      "symbol": "duck",
+      "unit": "none",
+      "value": 0
+    },
+    {
+      "symbol": "rangeDb",
+      "unit": "dB",
+      "value": -12
+    },
+    {
+      "symbol": "releaseMode",
+      "unit": "none",
+      "value": 1,
+      "label": "Opto"
+    }
+  ],
+  "createdAt": "2026-10-17T00:00:00Z",
+  "modifiedAt": "2026-10-17T00:00:00Z",
+  "copyOf": null
+}

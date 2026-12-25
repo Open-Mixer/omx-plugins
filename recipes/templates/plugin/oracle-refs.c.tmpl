@@ -1,0 +1,148 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
+/*
+ * {{kernel}}-oracle.c — {{stem}}'s kernel-identity test, for a face with references (docs/reference-inputs.md): both
+ * built faces, sample for sample, against omx-dsp's {{kernel}} instance face called DIRECTLY (through the generated
+ * core, the same binding) on the same blocks, at every declared rate, engaged and bypassed — no tolerance.
+ *
+ *   {{kernel}}-oracle clap <{{stem}}.clap>
+ *   {{kernel}}-oracle lv2 <bundle-dir> <uri>
+ *
+ * GENERATED — DO NOT EDIT BY HAND. Produced by tools/gen.mjs from plugins/{{stem}}/{{stem}}.decl.json. The plan:
+ * a target of bursts over a bleed of the {{refsCount}} reference legs (each its own low-passed noise), in uneven
+ * blocks (1 to 3000 frames), every parameter moving across its travel every 16 blocks (a control that re-arms held at
+ * its default), the bypass toggled, and the reference port handed with every leg, with half of them, and not at all,
+ * in turn. Parameters are found BY NAME (CLAP) or BY SYMBOL (LV2, through lilv). Guards: the reference must move the
+ * signal; the references must change the output (the same plan with none differs); a reference with any ONE parameter
+ * one step off must differ from the face (the sabotage arm); the latency the face reports is the kernel's after every
+ * block (LV2), and holds the activation's while active (CLAP, which moves it only at the restart the face asks for).
+ */
+#include "{{kernel}}_params.h"
+#include "face-driver.h"
+#include "../{{kernel}}_core.h"
+
+#define NP OMX_{{K}}_PARAM_COUNT
+#define KR {{refsMacro}}
+#define SECONDS 3.0
+#define FRAMES_MAX 600000u /* 3 s at 192 kHz, and room */
+
+static const struct face_spec SPEC = {OMX_{{K}}_PARAMS, OMX_{{K}}_PARAM_COUNT, NULL, "{{kernel}}-oracle"};
+static const int HELD[] = { {{refsHeld}} -1 };
+/* the declaration's `engaged`: values held through the whole plan (never moved there; the sabotage arm still steps them) */
+static const struct { int i; float v; } ENGAGED[] = { {{refsEngaged}} {-1, 0.0f} };
+
+static float g_in[FRAMES_MAX], g_refs[KR][FRAMES_MAX], g_face_out[FRAMES_MAX], g_ref_out[FRAMES_MAX], g_alt_out[FRAMES_MAX];
+static float g_vals[4096][NP];
+static uint32_t g_len[4096], g_nb;
+static bool g_byp[4096];
+static uint32_t g_legs[4096];
+static Omx{{Kernel}}Core g_core;
+
+static uint32_t lcg(uint32_t *s) { return *s = *s * 1664525u + 1013904223u; }
+static float unit(uint32_t *s) { return (float)(lcg(s) >> 8) / 16777216.0f; }
+static bool held(uint32_t i) {
+  for (const int *h = HELD; *h >= 0; h++)
+    if ((uint32_t)*h == i) return true;
+  return false;
+}
+/* a parameter's value at a share `u` of its travel; an integer one a whole step */
+static float travel(uint32_t i, float u) {
+  const omx_plugin_param *p = &OMX_{{K}}_PARAMS[i];
+  const float v = p->min + u * (p->max - p->min);
+  return (p->flags & (OMX_PLUGIN_PARAM_INTEGER | OMX_PLUGIN_PARAM_CHOICE | OMX_PLUGIN_PARAM_TOGGLE)) ? roundf(v) : v;
+}
+/* each parameter's step (tools/gen.mjs stepOf, or the declaration's sabotageStep) */
+static const float STEPS[NP] = { {{steps}} };
+static float step_of(uint32_t i) { return STEPS[i]; }
+
+static uint32_t plan(double sr) {
+  uint32_t s = 0x2468u, n = (uint32_t)(SECONDS * sr);
+  if (n > FRAMES_MAX) n = FRAMES_MAX;
+  /* each leg a noise through two one-poles at 1 kHz: most of its power below 8 kHz, where a waveform canceller adapts */
+  const float pole = expf(-2.0f * 3.14159265f * 1000.0f / (float)sr);
+  for (uint32_t j = 0; j < KR; j++) {
+    float z1 = 0.0f, z2 = 0.0f;
+    for (uint32_t i = 0; i < n; i++) {
+      z1 = (1.0f - pole) * (2.0f * unit(&s) - 1.0f) + pole * z1;
+      z2 = (1.0f - pole) * z1 + pole * z2;
+      g_refs[j][i] = 2.0f * z2;
+    }
+  }
+  for (uint32_t i = 0; i < n; i++) {
+    float bleed = 0.0f;
+    for (uint32_t j = 0; j < KR; j++) bleed += 0.05f * g_refs[j][i >= 7u * (j + 1u) ? i - 7u * (j + 1u) : i];
+    const bool burst = (i / (uint32_t)(0.1 * sr)) % 3u == 1u;
+    g_in[i] = bleed + (burst ? 0.5f * (2.0f * unit(&s) - 1.0f) : 0.0f);
+  }
+  g_nb = 0;
+  for (uint32_t o = 0; o < n && g_nb < 4096u; g_nb++) {
+    uint32_t len = 1u + lcg(&s) % 3000u;
+    if (len > n - o) len = n - o;
+    g_len[g_nb] = len;
+    g_byp[g_nb] = (g_nb % 11u) == 5u;
+    g_legs[g_nb] = (g_nb % 3u) == 0u ? KR : (g_nb % 3u) == 1u ? KR / 2u : 0u;
+    /* the values hold over segments of 16 blocks, so an adaptive stage (a canceller, a model) runs long enough to act */
+    for (uint32_t i = 0; i < NP; i++)
+      g_vals[g_nb][i] = held(i) ? OMX_{{K}}_PARAMS[i].def : g_nb % 16u && g_nb ? g_vals[g_nb - 1u][i] : travel(i, unit(&s));
+    for (uint32_t e = 0; ENGAGED[e].i >= 0; e++) g_vals[g_nb][ENGAGED[e].i] = ENGAGED[e].v;
+    o += len;
+  }
+  return n;
+}
+
+/* the kernel called directly, the plan's values with parameter `off` (or none, NP) a step off; `refs_on` 0 hands none */
+static void reference(double sr, uint32_t off, bool refs_on, float *out) {
+  omx_{{kernel}}_core_init(&g_core, (uint32_t)sr);
+  for (uint32_t b = 0, o = 0; b < g_nb; o += g_len[b++]) {
+    float v[NP];
+    memcpy(v, g_vals[b], sizeof v);
+    if (off < NP) v[off] = fminf(OMX_{{K}}_PARAMS[off].max, v[off] + step_of(off)) == v[off] ? v[off] - step_of(off) : fminf(OMX_{{K}}_PARAMS[off].max, v[off] + step_of(off));
+    omx_{{kernel}}_core_resolve(&g_core, v, g_byp[b]);
+    const float *r[KR];
+    const uint32_t k = refs_on ? g_legs[b] : 0u;
+    for (uint32_t j = 0; j < KR; j++) r[j] = j < k ? g_refs[j] + o : NULL;
+    omx_{{kernel}}_core_run_refs(&g_core, g_in + o, k ? r : NULL, k ? KR : 0u, out + o, g_len[b]);
+  }
+}
+
+static void arms(const Face *f) {
+  for (uint32_t ri = 0; ri < OMX_DECLARED_RATE_COUNT; ri++) {
+    g_sr = OMX_DECLARED_RATES[ri];
+    const uint32_t n = plan(g_sr);
+    Inst *in = f->open(f->ctx, g_sr);
+    face_ok(in != NULL, "the face opens");
+    if (!in) continue;
+    bool ran = true, lat = true;
+    omx_{{kernel}}_core_init(&g_core, (uint32_t)g_sr);
+    /* CLAP: the latency the face reports holds while it is active (the activation's, at the defaults) and moves only
+     * at the activation after the restart it asks for; LV2: the kernel's, after every block */
+    const bool clap = strcmp(g_face, "clap") == 0;
+    const uint32_t activation = f->latency(in);
+    for (uint32_t b = 0, o = 0; b < g_nb; o += g_len[b++]) {
+      const float *r[KR];
+      for (uint32_t j = 0; j < KR; j++) r[j] = j < g_legs[b] ? g_refs[j] + o : NULL;
+      ran &= f->run_refs(in, g_vals[b], g_byp[b], g_in + o, g_legs[b] ? r : NULL, g_legs[b] ? KR : 0u, g_face_out + o, g_len[b]);
+      omx_{{kernel}}_core_resolve(&g_core, g_vals[b], g_byp[b]);
+      lat &= f->latency(in) == (clap ? activation : omx_{{kernel}}_core_latency(&g_core));
+    }
+    f->close(in);
+    face_ok(ran, "every block runs");
+    face_ok(lat, clap ? "the latency reported holds the activation's while active" : "the latency reported after every block is the kernel's");
+    reference(g_sr, NP, true, g_ref_out);
+    face_ok(memcmp(g_face_out, g_ref_out, n * sizeof(float)) == 0, "the face is the kernel, bit for bit");
+    face_ok(memcmp(g_ref_out, g_in, n * sizeof(float)) != 0, "the reference moves the signal");
+    reference(g_sr, NP, false, g_alt_out);
+    face_ok(memcmp(g_alt_out, g_ref_out, n * sizeof(float)) != 0, "the references change the output");
+    for (uint32_t p = 0; p < NP; p++) {
+      reference(g_sr, p, true, g_alt_out);
+      char what[160];
+      snprintf(what, sizeof what, "sabotage: %s one step off differs from the face", OMX_{{K}}_PARAMS[p].symbol);
+      face_ok(memcmp(g_alt_out, g_face_out, n * sizeof(float)) != 0, what);
+    }
+  }
+}
+
+int main(int argc, char **argv) {
+  face_refs("{{refsSymbol}}", KR);
+  return face_main(argc, argv, &SPEC, arms);
+}

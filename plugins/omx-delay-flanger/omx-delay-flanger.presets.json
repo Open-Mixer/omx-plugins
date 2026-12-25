@@ -1,0 +1,7 @@
+{
+  "$comment": "omx-delay-flanger's factory presets, a hand-written file of its folder: tools/gen-presets.mjs writes presets/<plugin id>/<preset id>.json and the bundle's presets.ttl from it (docs/presets.md). Each preset names the values it changes, the rest come up at the declared defaults; a choice is written by its label. The X32/M32 Delay + Flanger in one slot: the catalogue's seed, the single plugins' stereo-delay with stereo-flanger (the native FX catalogue's COMPOSITION rows), and the same over a quarter note of the host's tempo.",
+  "presets": [
+    {"id": "stereo-delay-flanger", "name": "Stereo Delay + Flanger", "values": {"delayTime": 375, "delayFeedback": 0.35, "delayTone": 0.5}},
+    {"id": "quarter-flanger", "name": "Quarter + Flanger", "values": {"delaySync": "Tempo", "delayDivision": "1/4", "delayFeedback": 0.35, "delayTone": 0.5}}
+  ]
+}

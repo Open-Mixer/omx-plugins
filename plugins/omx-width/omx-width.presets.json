@@ -1,0 +1,9 @@
+{
+  "$comment": "omx-width's factory presets, a hand-written file of its folder: tools/gen-presets.mjs writes presets/<plugin id>/<preset id>.json and the bundle's presets.ttl from it (docs/presets.md). Each preset names the values it changes, the rest come up at the declared defaults; a choice is written by its label.",
+  "presets": [
+    {"id": "wide", "name": "Wide", "values": {"widthPct": 140}},
+    {"id": "mono-source-spread", "name": "Mono Source Spread", "values": {"widthPct": 100, "pseudo": 1, "pseudoMs": 12}},
+    {"id": "haas-widen", "name": "Haas Widen", "values": {"widthPct": 100, "pseudo": 2, "pseudoMs": 18}},
+    {"id": "tight-bass", "name": "Tight Bass", "values": {"widthPct": 130, "bassMono": 1, "bassMonoHz": 120}}
+  ]
+}

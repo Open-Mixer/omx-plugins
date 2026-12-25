@@ -1,0 +1,9 @@
+{
+  "$comment": "omx-suboct's factory presets, a hand-written file of its folder: tools/gen-presets.mjs writes presets/<plugin id>/<preset id>.json and the bundle's presets.ttl from it (docs/presets.md). Each preset names the values it changes, the rest come up at the declared defaults; a choice is written by its label.",
+  "presets": [
+    {"id": "bass-octave", "name": "Bass Octave", "values": {"range": "Low", "oct1": 100, "oct2": 0, "dry": 100}},
+    {"id": "deep-sub", "name": "Deep Sub", "values": {"range": "Low", "oct1": 60, "oct2": 70, "dry": 80}},
+    {"id": "guitar-octave", "name": "Guitar Octave", "values": {"range": "Mid", "oct1": 70, "oct2": 0, "dry": 100}},
+    {"id": "sub-only", "name": "Sub Only", "values": {"range": "Low", "oct1": 100, "oct2": 0, "dry": 0}}
+  ]
+}

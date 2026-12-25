@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 //
 // Two versions, never one for the other (BUILDING.md, "A plugin's own version"). The tree's release version is the
-// Makefile's VERSION, the one line a release bumps: it names the package and its archive and reaches no plugin's
+// spec's Version: (the Makefile's VERSION reads it), the one line a release bumps: it names the package and its archive and reaches no plugin's
 // bytes. A plugin's version is its own, declared once in its own contract and written by tools/gen.mjs into the
 // generated header, the descriptor and the LV2 version lines.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -12,9 +12,9 @@ import { FACES } from './live-faces.mjs';
 const SEMVER = /^\d+\.\d+\.\d+$/;
 
 export function releaseVersion(root) {
-  const file = join(root, 'Makefile');
-  const m = readFileSync(file, 'utf8').match(/^VERSION\s*:?=\s*(\d+\.\d+\.\d+)\s*$/m);
-  if (!m) throw new Error(`${file}: no VERSION := x.y.z`);
+  const file = join(root, 'packaging', 'omx-plugins.spec');
+  const m = readFileSync(file, 'utf8').match(/^Version:\s*(\d+\.\d+\.\d+)\s*$/m);
+  if (!m) throw new Error(`${file}: no Version: x.y.z`);
   return m[1];
 }
 

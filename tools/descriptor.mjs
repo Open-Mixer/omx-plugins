@@ -25,8 +25,6 @@ export const descriptorFile = (stem) => `${stem}.descriptor.json`;
 
 /** The schema the descriptor words are in, and the release that added them. */
 export const DESCRIPTOR_SCHEMA = '../schema/omx-contract.schema.json';
-/** The descriptor's word for each meter kind a declaration names. */
-const METER_KIND_WORDS = { gain_reduction: 'gain-reduction', level: 'level' };
 
 /** The schema's file in omx-contract's data directory, where the descriptor words are read from. */
 export const DESCRIPTOR_SCHEMA_FILE = 'omx-contract.schema.json';
@@ -273,7 +271,7 @@ export function descriptorOf(d) {
   const meters = metersOf(d).map((m, k) => {
     const link = m.readout ? `data/kernels/${d.kernel}.json#readouts[${m.readout.name}]` : undefined;
     return {
-      id: k, symbol: m.id, name: m.label, ...(m.readout ? { doc: m.readout.doc } : {}), kind: METER_KIND_WORDS[m.kind], channels: m.channels,
+      id: k, symbol: m.id, name: m.label, ...(m.readout ? { doc: m.readout.doc } : {}), kind: m.kind, channels: m.channels,
       unit: m.unit, min: m.min, max: m.max, scale: m.scale,
       ...(m.measurement ? { measurement: m.measurement } : {}), held: m.held, ...(m.kind === 'level' ? { clip: m.clip } : {}),
       source: link ? { from: atOf(link) ? { link, at: atOf(link) } : link } : { impl: face },
@@ -291,9 +289,10 @@ export function descriptorOf(d) {
     plugin: { id: d.clap.id, format: 'clap', uri: d.lv2.uri, name: d.name, vendor: d.vendor, version: d.version, doc: d.description, features: d.clap.features.filter((f) => FEATURES.includes(f)) },
     controls,
     ports,
-    // what the host must hand: the tempo (a plugin that syncs to it), as its descriptor says; the RT capability always
+    // what the host must hand: the tempo (a plugin that syncs to it), as its descriptor says or, for a chain, as one of
+    // its elements' faces reads it (tools/gen.mjs chainTempoElements); the RT capability always
     // a plugin that reads the tempo maps the time:Position's URIs when its LV2 host lends urid:map
-    needs: d.descriptor?.needs?.tempo ? { tempo: true, extensions: { optional: ['urid:map', LV2_HARD_RT] } } : { extensions: { optional: [LV2_HARD_RT] } },
+    needs: d.descriptor?.needs?.tempo || d.tempoElements?.length ? { tempo: true, extensions: { optional: ['urid:map', LV2_HARD_RT] } } : { extensions: { optional: [LV2_HARD_RT] } },
     latency: { reports: true, ...(sweep ? { sweep } : {}) },
     ...(meters.length ? { meters } : {}),
     ...(Object.keys(choiceUnits).length ? { choiceUnits } : {}),

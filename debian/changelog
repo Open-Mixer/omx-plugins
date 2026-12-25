@@ -1,7 +1,50 @@
+omx-plugins (0.25.1) unstable; urgency=medium
+
+  * The package builds with every omx-dsp 0.38: the check of the plugins' own
+    versions no longer counts the library's version number as a change of the
+    plugins. The plugins are those of 0.25.0.
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Fri, 25 Dec 2026 15:05:00 +0100
+
+omx-plugins (0.25.0) unstable; urgency=medium
+
+  * omx amp, a new effect in CLAP and LV2, with four presets: clean, crunch,
+    lead and bass amp.
+  * Built with omx-dsp 0.38.0: one bad sample no longer leaves the compressor,
+    the limiter or the de-esser silent.
+  * Built with the headers of omx-clap 0.44.0.
+  * A preset, a state and a typed value hold the same numbers in every
+    language.
+  * omx transient shows its attack and sustain readouts.
+  * The audio functions of every CLAP and LV2 face pass the real-time gate.
+  * Each changed plugin's own version rises by one patch.
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Thu, 24 Dec 2026 05:20:00 +0100
+
+omx-plugins (0.24.0) unstable; urgency=medium
+
+  * Every plugin builds against omx-contract 0.31: the resource hints are
+    read from plugin-hostd-protocol, their home, and the rates from omx-dsp.
+  * An EQ band type is labelled Peaking, never Bell, in every face, document
+    and language.
+  * A new plugin is its folder: every row outside it is derived from it, and
+    gated (#308).
+  * A stepped parameter (voices, stages, bands, taps) is served as a selector,
+    not a knob: omx-panel's one widget rule.
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Tue, 22 Dec 2026 17:58:46 +0100
+
 omx-plugins (0.23.0) unstable; urgency=medium
 
   * Wave devel-wave-2026-12-07-n36, one train: Open-Mixer/omx-plugins #273
     #285
+  * The generators read the format tables from omx-clap (omx-clap-contract
+    0.42.0, domains omx-clap/clap and omx-clap/lv2; owner ruling
+    2026-12-17), never from plugin-hostd-contract (#14).
+  * make presets reads the preset schema from omx-clap's domain
+    omx-clap/preset (owner ruling 2026-12-18, #15); the build no longer
+    depends on plugin-hostd-contract: nothing of plugin-hostd is a
+    dependency.
 
  -- Pau Aliagas <linuxnow@gmail.com>  Thu, 10 Dec 2026 17:27:50 +0100
 

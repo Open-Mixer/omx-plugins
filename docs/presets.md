@@ -5,16 +5,28 @@
 A plugin's factory presets are useful only if a host can list and load them. They are files,
 `presets/<plugin id>/<preset id>.json` (`org.openmixer.preset/1`), installed read only under
 `/usr/share/omx/presets/`. A host reads presets through its plugin format, so each face serves the
-same files the way its format asks (plugin-hostd#131, 'PRESETS IN THE HOST').
+same files the way its format asks.
 
 ## One source
 
-The JSON files are the one source. `tools/gen-presets.mjs` writes them and, from them, each LV2
-bundle's `presets.ttl`; `tools/gen.mjs` lists the same presets in the bundle's `manifest.ttl`.
-Nothing about a preset is kept by hand, and `make presets` fails on a stale or missing file.
+A plugin's presets are written in its own folder, `plugins/<stem>/<stem>.presets.json`, the one
+hand-written file of them; a variant's folder (generated files only) reads its base's, so `omx-eq`'s
+file is the set of `omx-eq8`, `omx-eq16` and `omx-eq32`. `tools/gen-presets.mjs` writes the JSON files
+from it and, from them, each LV2 bundle's `presets.ttl`; `tools/gen.mjs` lists the same presets in the
+bundle's `manifest.ttl`, and the labels domain carries each preset's name. No shared file names a
+plugin's presets, and `make presets` fails on a stale or missing file.
+
+The presets file is one object: `presets`, a list of `{ "id", "name", "values" }` (the values a preset
+changes, by symbol; a choice by its label), or `"curve": [[Hz, dB], ...]` in place of `values` for the
+graphic EQ, each with an optional `why`; `leftOut`, the parameters no preset decides because they
+belong to where the plugin sits (a key source, a send's mix), with `leftOutWhy`; and a `$comment`.
+`tools/gen-presets.mjs` refuses any other key, a shipped plugin with no presets file (naming the file
+to write), and a presets file in a folder no shipped plugin reads.
 
 A preset carries parameters only (`"carries": "params"`): no plugin here needs a state body. The files hold to
-plugin-hostd's `preset.schema.json` (`plugin: {id}`, `createdAt`, `modifiedAt`); `make presets` checks each against it.
+the preset schema, omx-clap's domain `omx-clap/preset` (omx-clap-contract 0.42.0,
+`<contractdir>/omx-clap/preset/preset.json`, the sheet `OMX_CLAP_PRESET_SCHEMA`; owner ruling 2026-12-18: it was
+plugin-hostd's `preset.schema.json`) (`plugin: {id}`, `createdAt`, `modifiedAt`); `make presets` checks each against it.
 
 ## CLAP
 
@@ -33,7 +45,12 @@ Every CLAP face exports, beside its plugin factory:
   rescan) and tells the host's `clap.preset-load` (`loaded`, or `on_error` for a file it cannot
   read). It refuses while processing, as the state load does.
 
-The JSON reader is `include/omx_preset_file.h`, shared by every face.
+The JSON reader is `include/omx-plugins/preset_file.h`, shared by every face.
+
+A number in a preset, in a saved state or typed by the user means the same in every host: it is written with a decimal
+point, and read with a decimal point or a decimal comma, whatever language the host speaks
+(`include/omx-plugins/number_text.h`, held by `make number-text`). Only the text a host shows for a value is in the
+host's language.
 
 ## LV2
 
@@ -59,7 +76,7 @@ builds:
 preset from a copy of the bundle's manifest and changes a value in a copy of its `presets.ttl`, and
 each goes red.
 
-A new plugin has no presets until they are declared in `tools/gen-presets.mjs` (`DEFINITIONS`, by
-the plugin's CLAP id) and generated (`node tools/gen-presets.mjs`, then `node tools/gen.mjs
-plugins/<stem>` for the bundle's manifest); until then `tools/gen-presets.mjs` refuses the tree and
-the plugin's `make test` is red, naming the plugin.
+A new plugin has no presets until its folder has its presets file and they are generated (`node
+tools/gen-presets.mjs`, then `node tools/gen.mjs` for the bundle's manifest and the labels); until
+then `tools/gen-presets.mjs` refuses the tree and the plugin's `make test` is red, naming the plugin
+and the file to write.

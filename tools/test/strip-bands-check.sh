@@ -46,12 +46,18 @@ CC=${CC:-cc}
 # today's strip, from <ref>
 mkdir -p "$W/old"
 git -C "$ROOT" archive "$REF" include lib plugins/omx-strip presets/org.openmixer.strip | tar -x -C "$W/old"
-# <ref>'s tree names the installed headers where their owners kept them then; a header an owner has moved since is
-# included from its home today, the same declarations under another path (one row per move: old path, new path)
+# <ref>'s tree is from before the standard names (n23): the names it reads from other packages (omxdsp's pkg-config name and
+# headers, omx-clap-host's) are what omx-contract's migrate-names table maps to today's, so that command renames them
+# (derived from the table every module is migrated by, never a list kept here)
+command -v omx-contract >/dev/null || { echo "strip-bands-check: omx-contract is not installed: <ref>'s tree cannot be given today's names" >&2; exit 2; }
+(cd "$W/old" && omx-contract migrate-names . >/dev/null) || { echo "strip-bands-check: omx-contract migrate-names refused <ref>'s tree" >&2; exit 2; }
+# a header an owner has moved since is included from its home today, the same declarations under another path (one row per
+# move the table does not hold: old path, new path)
 while read -r was now; do
   grep -rlF "<$was>" "$W/old" | while read -r f; do sed -i "s|<$was>|<$now>|" "$f"; done
 done <<'MOVED'
-omxcontract/omx_param_units.h omx-clap-host/omx_param_units.h
+omx-contract/omx_param_units.h omx-clap/param_units.h
+omx-contract/resource_hints.h omx-clap/host.h
 MOVED
 make -s -C "$W/old/plugins/omx-strip" build/omx-strip.clap >/dev/null || { echo "strip-bands-check: $REF's omx-strip does not build" >&2; exit 2; }
 OLD=$W/old/plugins/omx-strip/build/omx-strip.clap
@@ -64,10 +70,10 @@ sabotaged() {
   cp -r "$ROOT/include" "$ROOT/lib" "$W/$1/"
   cp -r "$ROOT/plugins/omx-strip" "$W/$1/plugins/"
   rm -rf "$W/$1/plugins/omx-strip/build"
-  cp "$W/$1/plugins/omx-strip/omx_strip_core.h" "$W/$1/core.h"
-  sed -i "$2" "$W/$1/plugins/omx-strip/omx_strip_core.h"
-  ! cmp -s "$W/$1/core.h" "$W/$1/plugins/omx-strip/omx_strip_core.h" ||
-    { echo "strip-bands-check: the sabotage ($3) found nothing to break in omx_strip_core.h" >&2; exit 2; }
+  cp "$W/$1/plugins/omx-strip/strip_core.h" "$W/$1/core.h"
+  sed -i "$2" "$W/$1/plugins/omx-strip/strip_core.h"
+  ! cmp -s "$W/$1/core.h" "$W/$1/plugins/omx-strip/strip_core.h" ||
+    { echo "strip-bands-check: the sabotage ($3) found nothing to break in strip_core.h" >&2; exit 2; }
   make -s -C "$W/$1/plugins/omx-strip" build/omx-strip.clap >/dev/null || { echo "strip-bands-check: the strip sabotaged ($3) does not build" >&2; exit 2; }
 }
 # every band processed whatever the count: the binding's band gate replaced by the maximum
@@ -77,11 +83,11 @@ SAB=$W/sab/plugins/omx-strip/build/omx-strip.clap
 sabotaged sab3 's/(2u < omx_strip_eq_band_count(values) ?/(2u < 2u ?/' 'band 3 lost'
 SAB3=$W/sab3/plugins/omx-strip/build/omx-strip.clap
 
-ABI=$($PKG_CONFIG --cflags clap omx-contract)
+ABI=$($PKG_CONFIG --cflags clap omx-contract omx-dsp)
 $CC -O2 -std=gnu11 -Wall -Wextra -Werror $ABI -o "$W/clap-crosscheck" "$ROOT/tools/test/clap-crosscheck.c" -ldl -lm || exit 2
 $CC -O2 -std=gnu11 -Wall -Wextra -Werror $ABI -o "$W/clap-session-crosscheck" "$ROOT/tools/test/clap-session-crosscheck.c" -ldl -lm || exit 2
 
-# The parameters, by CLAP name: today's (the first OLDN of this tree's, unchanged), and this tree's appended ones.
+# The parameters, by CLAP name: today's (the first OLDN of this tree's, unchanged), and this tree's appended ones. The strip before the band count is a tree from before the standard names, so it keeps its omx_ file names
 OLDN=$(sed -n 's/^  OMX_STRIP_PARAM_COUNT = \([0-9]*\)$/\1/p' "$W/old/plugins/omx-strip/generated/omx_strip_params.h")
 [ -n "$OLDN" ] || { echo "strip-bands-check: $REF's parameter count is unreadable" >&2; exit 2; }
 node --input-type=module -e "

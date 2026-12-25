@@ -1,10 +1,11 @@
 {
-  "$comment": "The extras of omx-transient's declaration: what its descriptor, omx-transient.descriptor.json, has no word for (docs/declaration-as-descriptor.md). The two are the folder's hand-written files; tools/gen.mjs generates the rest and writes the travels the descriptor's links resolve to. Its parameters are by reference to omx-contract's transient kernel and bind by name to omx-dsp's instance face. Control order, the descriptor's, is append-only. TODO: family none (NO_FAMILY): a transient designer has no threshold or ratio meaning, so the dynamics family is not backed (omx-panel FamilyNotBacked); omx-panel 0.17.5 serves the utility family, and declaring it is owed.",
+  "$comment": "The extras of omx-transient's declaration: what its descriptor, omx-transient.descriptor.json, has no word for (docs/declaration-as-descriptor.md). The two are the folder's hand-written files; tools/gen.mjs generates the rest and writes the travels the descriptor's links resolve to. Its parameters are by reference to omx-contract's transient kernel and bind by name to omx-dsp's instance face. Control order, the descriptor's, is append-only. It serves the utility family: a transient designer has no threshold or ratio, so the dynamics family does not fit, and its output gain is the utility family's gain role (remaining-FX FX-16).",
   "stem": "omx-transient",
   "kernel": "transient",
   "kernels": [
     "transient"
   ],
+  "noun": "transient shaper",
   "category": "dynamics",
   "url": "https://github.com/Open-Mixer/omx-plugins",
   "binding": "instance",
@@ -47,9 +48,25 @@
     "streams-from-disk": false,
     "opens-sockets": false
   },
+  "meters": [
+    {
+      "id": "attackGain",
+      "kind": "gain-reduction",
+      "read": "attack_gain_db",
+      "readout": "ATTACK_GAIN_DB"
+    },
+    {
+      "id": "sustainGain",
+      "kind": "gain-reduction",
+      "read": "sustain_gain_db",
+      "readout": "SUSTAIN_GAIN_DB"
+    }
+  ],
   "panel": {
-    "family": "none",
-    "roles": {},
+    "family": "utility",
+    "roles": {
+      "gain": "outputDb"
+    },
     "sections": [
       {
         "key": "transient",

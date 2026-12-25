@@ -46,12 +46,12 @@
 #include <clap/clap.h>
 #include <lilv/lilv.h>
 
-#include "omx_mbcomp_params.h"
+#include "mbcomp_params.h"
 
-#include <omxdsp/fx/omx_mbcomp_instance.h>
-#include <omxdsp/omx_denormal.h>
-#include <omx-clap-host/clap_host.h>  /* OMX_CLAP_METER_IS_HELD, OMX_CLAP_METER_HAS_CLIP */
-#include <omx-clap-host/clap_meters.h>
+#include <omx-dsp/fx/mbcomp_instance.h>
+#include <omx-dsp/denormal.h>
+#include <omx-clap/host.h>  /* OMX_CLAP_METER_IS_HELD, OMX_CLAP_METER_HAS_CLIP */
+#include <omx-clap/meters.h>
 
 _Static_assert(4 == OMX_MBC_MAX_XOVERS, "the declaration names one xover_hz parameter per band of the face");
 

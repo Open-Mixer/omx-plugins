@@ -11,11 +11,11 @@
  * `--self-test` plants each violation and reads the check go red.
  * usage: no-modgui-check.mjs [--self-test]
  */
-import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { tracked } from './tree-files.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const CALLS = [/\$\(OMX_PANEL\)\s+modgui\b/, /\bomx-panel\s+modgui\b/, /modgui-test\.sh/, /^\s*make\s+modgui\b/m];
@@ -29,26 +29,11 @@ export function refusals({ files, manifests, texts }) {
   return out;
 }
 
-/** The files under `dir`, relative, without .git, node_modules and build: the listing of a tree that is no git checkout (a package build's unpacked sources). */
-export function walk(dir, rel = '') {
-  const out = [];
-  for (const e of readdirSync(join(dir, rel), { withFileTypes: true })) {
-    if (['.git', 'node_modules', 'build'].includes(e.name)) continue;
-    const r = rel ? `${rel}/${e.name}` : e.name;
-    if (e.isDirectory()) out.push(...walk(dir, r)); else out.push(r);
-  }
-  return out;
-}
-/** The tree's files: git's list when the tree is a checkout, else every file of it (an RPM or deb build has no .git). */
-export function tracked(root = ROOT) {
-  try { return execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'ignore'] }).split('\0').filter(Boolean); }
-  catch { return walk(root); }
-}
 const read = (p) => readFileSync(join(ROOT, p), 'utf8');
 const BUILD_FILES = ['recipes/templates/plugin/Makefile.tmpl', 'Makefile', '.github/workflows/ci.yml'];
 
 function tree() {
-  const files = tracked();
+  const files = tracked(ROOT);
   return {
     files,
     manifests: files.filter((f) => /(^|\/)generated\/[^/]+\.lv2\/manifest\.ttl$/.test(f)).map((path) => ({ path, text: read(path) })),
@@ -61,7 +46,7 @@ for (const r of found) console.error(`no-modgui: ${r}`);
 let bad = found.length > 0;
 
 if (process.argv.includes('--self-test')) {
-  const clean = { files: ['plugins/omx-drive/generated/omx_drive_params.h'], manifests: [{ path: 'm.ttl', text: 'rdfs:seeAlso <omx-drive.ttl> .' }],
+  const clean = { files: ['plugins/omx-drive/generated/drive_params.h'], manifests: [{ path: 'm.ttl', text: 'rdfs:seeAlso <omx-drive.ttl> .' }],
     texts: [{ path: 'Makefile', text: 'all:\n\t$(CC) x.c\n' }] };
   const arms = {
     'a tracked modgui.ttl': { ...clean, files: [...clean.files, 'plugins/omx-drive/generated/omx-drive.lv2/modgui.ttl'] },

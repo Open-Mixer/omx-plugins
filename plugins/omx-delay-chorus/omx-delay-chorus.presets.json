@@ -1,0 +1,7 @@
+{
+  "$comment": "omx-delay-chorus's factory presets, a hand-written file of its folder: tools/gen-presets.mjs writes presets/<plugin id>/<preset id>.json and the bundle's presets.ttl from it (docs/presets.md). Each preset names the values it changes, the rest come up at the declared defaults; a choice is written by its label. The X32/M32 Delay + Chorus in one slot: the catalogue's seed, the single plugins' stereo-delay with stereo-chorus (the native FX catalogue's COMPOSITION rows), and the same over a quarter note of the host's tempo.",
+  "presets": [
+    {"id": "stereo-delay-chorus", "name": "Stereo Delay + Chorus", "values": {"delayTime": 375, "delayFeedback": 0.35, "delayTone": 0.5, "chorusVoices": 2, "chorusRate": 0.8, "chorusDepth": 3}},
+    {"id": "quarter-chorus", "name": "Quarter + Chorus", "values": {"delaySync": "Tempo", "delayDivision": "1/4", "delayFeedback": 0.35, "delayTone": 0.5, "chorusVoices": 2, "chorusRate": 0.8, "chorusDepth": 3}}
+  ]
+}

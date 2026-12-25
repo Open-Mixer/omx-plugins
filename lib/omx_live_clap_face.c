@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /*
  * omx_live_clap_face.c -- the CLAP face of a live-shell plugin (omx-hrp, omx-fbs), over its struct omx_live_face
- * (include/omx_live_face.h). The shell decides everything; this file carries it across CLAP's boundary.
+ * (include/omx-plugins/live_face.h). The shell decides everything; this file carries it across CLAP's boundary.
  *
  *   process()        (audio)  the host's values, a set the main thread answered adopted, the mode, the shell's run,
  *                             the report published (get_value, and an output value event per word that moved),
@@ -16,10 +16,10 @@
  * read-only), state (`symbol=value` lines of the inputs, the generated faces' format), latency (0: the shell's
  * cascade has no delay line); org.openmixer.panel-description/1, the same panel cut down as
  * org.openmixer.control-layout.draft/1, and org.openmixer.param-contract/1, each answered from the face's generated
- * rows by the readers every face shares (include/omx_clap_rows.h). Nothing is allocated, locked or called into the
+ * rows by the readers every face shares (include/omx-plugins/clap_rows.h). Nothing is allocated, locked or called into the
  * system in process().
  */
-#include "omx_live_clap_face.h"
+#include <omx-plugins/live_clap_face.h>
 
 #include <math.h>
 #include <stdatomic.h>
@@ -32,7 +32,9 @@
 #include "clap/ext/params.h"
 #include "clap/ext/state.h"
 
-#include "omx_clap_rows.h"
+#include <omx-contract/check.h>
+#include <omx-plugins/clap_rows.h>
+#include <omx-plugins/number_text.h>
 
 typedef struct {
   clap_plugin_t plugin;
@@ -53,6 +55,8 @@ typedef struct {
   /* the hand-off: an ask written by the audio thread, a set by the main thread, each published by its flag */
   void *ask, *set;
   atomic_int ask_ready, set_ready;
+  /* a reset came while a pass was in flight: the restart it owes, made once the pass is answered (audio thread) */
+  bool restart_due;
 } L;
 
 #define L_OF(p) ((L *)(p)->plugin_data)
@@ -98,19 +102,36 @@ static void l_publish(L *l, const clap_output_events_t *out, uint32_t at) {
   }
 }
 
+/** Whether a pass is the main thread's, or answered and not yet adopted. `ask_ready` is read first: the main thread
+ * sets `set_ready` before it clears `ask_ready`, so one of the two is seen for as long as a pass lasts.
+ * PRE: `l` has a shell. POST: none (1 or 0, nothing changed). @thread audio */
+static int l_in_flight(L *l) {
+  OMXC_RT_PRE(l->core);
+  return atomic_load_explicit(&l->ask_ready, memory_order_acquire) || atomic_load(&l->set_ready);
+}
+
+/** CLAP's process, one block: the host's values, the answered set adopted, the shell's run, the report, an ask when due.
+ * PRE: `p` is active and processing; `proc` is the host's block.
+ * POST: CLAP_PROCESS_ERROR when a port has no data, else the block ran and at most one pass is in flight.
+ * @thread audio */
 static clap_process_status l_process(const clap_plugin_t *p, const clap_process_t *proc) {
   L *l = L_OF(p);
+  OMXC_RT_PRE(l->active && proc);
   if (atomic_exchange(&l->dirty, 0))
     for (uint32_t i = 0; i < l->face->inputs; ++i) l->values[i] = atomic_load(&l->shared[i]);
   const uint32_t n_ev = proc->in_events ? proc->in_events->size(proc->in_events) : 0;
-  for (uint32_t k = 0; k < n_ev; ++k) l_take_input(l, proc->in_events->get(proc->in_events, k));
+  for (uint32_t k = 0; k < n_ev; ++k) {
+    const clap_event_header_t *h = proc->in_events->get(proc->in_events, k);
+    l_take_input(l, h);
+  }
 
   /* the set the main thread answered since the last block: LV2's work_response() before this run() */
   if (atomic_load_explicit(&l->set_ready, memory_order_acquire)) {
     l->shell->adopt(l->core, l->set);
-    l->shell->mark_answered(l->core);
     atomic_store_explicit(&l->set_ready, 0, memory_order_release);
   }
+  /* the pass a reset found in flight is over, its set taken: the rest of that reset */
+  if (l->restart_due && !l_in_flight(l)) l->shell->restart(l->core), l->restart_due = false;
 
   const uint32_t n = proc->frames_count;
   if (proc->audio_inputs_count < 1 || proc->audio_outputs_count < 1 || !proc->audio_inputs[0].data32 ||
@@ -123,23 +144,30 @@ static clap_process_status l_process(const clap_plugin_t *p, const clap_process_
   l_publish(l, proc->out_events, n ? n - 1u : 0u);
 
   /* one pass in flight at a time: the ask stays the main thread's until it has answered it */
-  if (!atomic_load_explicit(&l->ask_ready, memory_order_acquire) && !atomic_load(&l->set_ready) &&
-      l->shell->due(l->core, l->values, l->ask)) {
+  if (!l_in_flight(l) && l->shell->due(l->core, l->values, l->ask)) {
     l->shell->mark_asked(l->core);
     atomic_store_explicit(&l->ask_ready, 1, memory_order_release);
     if (l->host && l->host->request_callback) l->host->request_callback(l->host);
   }
+  OMXC_RT_POST(l->active);
   return CLAP_PROCESS_CONTINUE;
 }
 
 /* ---- the main thread -------------------------------------------------------------------------- */
 
+/** CLAP's on_main_thread: the ask in hand answered, one analysis pass.
+ * PRE: `p` is an instance this face created.
+ * POST: no ask left when active; an ask answered is a set the audio thread adopts at its next block, counted answered
+ * before `ask_ready` falls, so the audio thread never reads the pass as over and uncounted. @thread main */
 static void l_on_main_thread(const clap_plugin_t *p) {
+  OMXC_PRE(p);
   L *l = L_OF(p);
   if (!l->active || !atomic_load_explicit(&l->ask_ready, memory_order_acquire)) return;
   l->shell->answer(l->core, l->ask, l->set);
   atomic_store_explicit(&l->set_ready, 1, memory_order_release);
+  l->shell->mark_answered(l->core);
   atomic_store_explicit(&l->ask_ready, 0, memory_order_release);
+  OMXC_POST(l->active);
 }
 
 static void l_free_shell(L *l) {
@@ -148,10 +176,14 @@ static void l_free_shell(L *l) {
   l->core = l->block = NULL;
 }
 
+/** CLAP's activate: a fresh shell at the host's rate, nothing in flight and no restart owed.
+ * PRE: `p` is an instance this face created, not active; the rate is whole Hz, else it is refused.
+ * POST: false with no shell for a rate or a memory refused, else active. @thread main */
 static bool l_activate(const clap_plugin_t *p, double rate, uint32_t min_frames, uint32_t max_frames) {
   (void)min_frames;
   (void)max_frames;
   L *l = L_OF(p);
+  OMXC_PRE(!l->active);
   const uint32_t r = (uint32_t)rate;
   if ((double)r != rate || r == 0) return false;
   l_free_shell(l);
@@ -166,7 +198,9 @@ static bool l_activate(const clap_plugin_t *p, double rate, uint32_t min_frames,
   atomic_store(&l->set_ready, 0);
   for (uint32_t i = 0; i < l->face->inputs; ++i) l->values[i] = atomic_load(&l->shared[i]);
   for (uint32_t i = l->face->inputs; i < l->face->param_count; ++i) l->sent[i] = (float)l->face->params[i].def;
+  l->restart_due = false;
   l->active = true;
+  OMXC_POST(l->core && l->block);
   return true;
 }
 
@@ -180,9 +214,18 @@ static void l_deactivate(const clap_plugin_t *p) {
 static bool l_start(const clap_plugin_t *p) { return L_OF(p)->processing = true; }
 static void l_stop(const clap_plugin_t *p) { L_OF(p)->processing = false; }
 
+/** CLAP's reset: a new stream. A pass in flight reads and writes what the shell's restart clears, so with one in flight
+ * the live cascade alone is cleared here and l_process makes the restart once the pass is answered.
+ * PRE: `p` is an instance this face created. POST: the live cascade is clear, and the restart made or owed.
+ * @thread audio */
 static void l_reset(const clap_plugin_t *p) {
   L *l = L_OF(p);
-  if (l->core) l->shell->restart(l->core);
+  OMXC_RT_PRE(l->shell);
+  if (!l->core) return;
+  l->restart_due = l_in_flight(l);
+  if (l->restart_due) l->shell->clear(l->core);
+  else l->shell->restart(l->core);
+  OMXC_RT_POST(!l->restart_due || l->active);
 }
 
 static bool l_init(const clap_plugin_t *p) {
@@ -269,7 +312,12 @@ static bool l_params_to_text(const clap_plugin_t *p, clap_id id, double value, c
   return true;
 }
 
+/** A typed value as a number: a choice by its label, else the number at the text's head, with a decimal point or a
+ * decimal comma whatever language the host speaks (number_text.h).
+ * PRE: `p` is an instance this face created; `value` is writable.
+ * POST: false and `*value` as it was for an unknown parameter and for a text that begins with no number, else true. */
 static bool l_params_from_text(const clap_plugin_t *p, clap_id id, const char *text, double *value) {
+  OMXC_PRE(p && value);
   const L *l = L_OF(p);
   if (id >= l->face->param_count || !text) return false;
   const struct omx_live_param *q = &l->face->params[id];
@@ -280,7 +328,8 @@ static bool l_params_from_text(const clap_plugin_t *p, clap_id id, const char *t
   /* the number as written, never stepped or clamped here: text -> value -> text gives the same text back, and the
    * value is stepped and clamped where it is applied (l_clamp); the generated faces parse text the same way */
   char *end = NULL;
-  const double v = strtod(text, &end);
+  const double v = omx_number_read(text, &end);
+  OMXC_POST(end >= text);
   if (end == text) return false;
   *value = v;
   return true;
@@ -306,11 +355,18 @@ static const clap_plugin_params_t L_PARAMS = {l_params_count, l_params_info, l_p
 
 /* ---- state: `symbol=value` lines, the inputs only (the report is the analysis's, never saved) -- */
 
+/** The state written, one `symbol=value` line for each input: a value has a decimal point whatever language the host
+ * speaks (number_text.h).
+ * PRE: `p` is an instance this face created; `s` is the host's stream.
+ * POST: true when the stream took every line whole, false at the first it refused. */
 static bool l_state_save(const clap_plugin_t *p, const clap_ostream_t *s) {
+  OMXC_PRE(p && s && s->write);
   const L *l = L_OF(p);
-  char line[160];
+  char line[160], value[OMX_NUMBER_TEXT];
   for (uint32_t i = 0; i < l->face->inputs; ++i) {
-    const int n = snprintf(line, sizeof line, "%s=%.9g\n", l->face->params[i].symbol, (double)atomic_load(&l->shared[i]));
+    omx_number_write(value, atomic_load(&l->shared[i]));
+    const int n = snprintf(line, sizeof line, "%s=%s\n", l->face->params[i].symbol, value);
+    OMXC_POST(n > 0 && (size_t)n < sizeof line);
     for (int off = 0; off < n;) {
       const int64_t w = s->write(s, line + off, (uint64_t)(n - off));
       if (w <= 0) return false;
@@ -320,7 +376,12 @@ static bool l_state_save(const clap_plugin_t *p, const clap_ostream_t *s) {
   return true;
 }
 
+/** A state read back, a value with a decimal point or a decimal comma (number_text.h).
+ * PRE: `p` is an instance this face created; `s` is the host's stream.
+ * POST: true, with each input the state names set and inside its range, and its default for each other; false and nothing
+ * changed for a stream that fails or is far too long, and for a state that names no input of this plugin. */
 static bool l_state_load(const clap_plugin_t *p, const clap_istream_t *s) {
+  OMXC_PRE(p && s && s->read);
   L *l = L_OF(p);
   const size_t max = (size_t)l->face->param_count * 256u;
   char *buf = malloc(max + 1u);
@@ -347,7 +408,8 @@ static bool l_state_load(const clap_plugin_t *p, const clap_istream_t *s) {
     *eq = 0;
     for (uint32_t i = 0; i < n; ++i)
       if (strcmp(line, l->face->params[i].symbol) == 0) {
-        v[i] = (float)l_clamp(&l->face->params[i], strtod(eq + 1, NULL));
+        v[i] = (float)l_clamp(&l->face->params[i], omx_number_read(eq + 1, NULL));
+        OMXC_POST(v[i] >= (float)l->face->params[i].min && v[i] <= (float)l->face->params[i].max);
         got[i] = 1;
         any = true;
       }

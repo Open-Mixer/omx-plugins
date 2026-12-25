@@ -5,7 +5,7 @@
  * gen.mjs — every file a plugin's faces read, generated from its ONE declaration
  * (plugins/<stem>/<stem>.decl.json):
  *
- *   plugins/<stem>/generated/omx_<kernel>_params.h   the parameter table the CLAP and LV2 faces read
+ *   plugins/<stem>/generated/<kernel>_params.h   the parameter table the CLAP and LV2 faces read
  *   plugins/<stem>/generated/<stem>.lv2/manifest.ttl  the LV2 bundle's manifest
  *   plugins/<stem>/generated/<stem>.lv2/<stem>.ttl    the LV2 plugin description
  *
@@ -13,7 +13,7 @@
  * `chain` runs several kernels' faces in order), the rest of its folder (the declaration
  * is then the folder's one hand-written file), from recipes/templates/plugin/:
  *
- *   plugins/<stem>/omx_<kernel>_core.h               the binding: each parameter to the resolve()
+ *   plugins/<stem>/<kernel>_core.h               the binding: each parameter to the resolve()
  *                                                    argument of omx-dsp's instance face it names
  *   plugins/<stem>/test/<kernel>-oracle.c            the kernel-identity test against that face
  *   plugins/<stem>/omx_<kernel>_clap.c, _lv2.c       the CLAP and LV2 faces
@@ -22,7 +22,7 @@
  * and, from every plugin folder at once, the regions of the shared files between a `BEGIN
  * GENERATED <name>` line and its `END GENERATED <name>` line (SHARED below): the catalogue's
  * and sections, the RPM %files lists, CI's installed-file lists and libomxplugins' table of CLAP
- * entries (include/omx_clap_static.h, lib/omx_clap_static.c). Adding a plugin touches only its
+ * entries (include/omx-plugins/clap_static.h, lib/omx_clap_static.c). Adding a plugin touches only its
  * folder; two plugins' changes merge in either order.
  *
  * and the labels domain contract.d/omx-plugin-labels/omx-plugin-labels.json (tools/plugin-labels.mjs): every shipped
@@ -45,11 +45,13 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pluginVersion } from './release-version.mjs';
-import { faceBinding } from './instance-face.mjs';
+import { faceBinding, instanceHeader, parseFace, refsCount } from './instance-face.mjs';
+import { meterKindWords } from './schema-validate.mjs';
 import { contractFormat, descriptorFile, descriptorOf, descriptorText, isWhole, panelDescription, portGroupsOf, sameContent, travelUnit, viewOf } from './descriptor.mjs';
 import { declaredDesignation, lv2Designation, lv2UnitNames, lv2UnitRef, ownLv2Units, ownUnitOf, ownUnitRefusals, standardUnitOf, unitSymbol } from './format-tables.mjs';
 import { DISPLAY_KINDS, DISPLAY_SOURCES, FAMILIES, PLACEMENTS, WIDGETS, pagesOf, panelFingerprint } from './omx-panel.mjs';
-import { contractFingerprint, contractOf, contractRowC, contractVersionOf, faceIds } from './param-contract.mjs';
+import { writePresets } from './gen-presets.mjs';
+import { contractFingerprint, contractOf, contractRowC, contractVersionOf, faceIds, registerFirstContract } from './param-contract.mjs';
 import { SPEC_FILE, controlOf, eqDefaultBands, findName, kernelControls, locateContract, paramKernel, renderKernels, resolveParam, isMain } from './omx-contract.mjs';
 import { bandsMacro, baseOf, expandVariant, variantStems } from './variants.mjs';
 import { omxdspInclude, render } from './template.mjs';
@@ -111,13 +113,15 @@ export function prepareDecl(file, d, stem, dir = dirname(file)) {
   if (d.binding === 'chain') {
     d.params = flattenChain(file, d);
     d.kernels = chainKernels(file, d);
+    // a chain reads the host's tempo when one of its elements' faces does: found in the faces, never declared
+    d.tempoElements = chainTempoElements(file, d);
   } else if (d.chain !== undefined || d.order !== undefined || d.key !== undefined || d.unused !== undefined) throw new Error(`${file}: "chain", "order", "unused" and "key" belong to a "binding": "chain" declaration`);
   const { params, controls } = resolveParams(file, d);
   d.params = params;
-  // the resource hints, by word, from the contract's RESOURCE_HINTS (tools/resource-hints.mjs)
+  // the resource hints, by word, from the contract directory's RESOURCE_HINTS (tools/resource-hints.mjs)
   const hints = statedHints(file, d, () => {
     const where = locateContract(treeOf(file));
-    if (!where.dir) throw new Error(`${file}: its "resourceHints" are words of plugin-hostd's RESOURCE_HINTS and ${where.why}`);
+    if (!where.dir) throw new Error(`${file}: its "resourceHints" are words of RESOURCE_HINTS and ${where.why}`);
     return where.dir;
   });
   d.hints = hints.stated;
@@ -146,6 +150,9 @@ export function prepareDecl(file, d, stem, dir = dirname(file)) {
     }
   }
   if (d.sidechain && (seen.has(d.sidechain.symbol) || FIXED_PORTS.includes(d.sidechain.symbol))) throw new Error(`${file}: sidechain symbol '${d.sidechain.symbol}' is taken`);
+  if (d.references && d.sidechain) throw new Error(`${file}: a plugin is keyed ("sidechain") or referenced ("references"), never both (docs/reference-inputs.md)`);
+  if (d.references && (seen.has(d.references.symbol) || [...FIXED_PORTS, 'in', 'out'].includes(d.references.symbol))) throw new Error(`${file}: references symbol '${d.references.symbol}' is taken`);
+  if (d.references && d.binding !== 'instance') throw new Error(`${file}: "references" are read from an instance face; this declaration's binding is ${d.binding ?? 'its own'}`);
   if (d.binding === 'chain') checkShipped(file, d);
   if (d.meters && d.binding !== 'instance') throw new Error(`${file}: "meters" are read from an instance face; this declaration's binding is ${d.binding ?? 'its own'}`);
   d.meterReadouts = meterReadoutsOf(file, d);
@@ -391,6 +398,19 @@ export function chainBandsMacro(d, el) {
   return `OMX_${sheet}_${key.toUpperCase()}_MAX`;
 }
 
+/** The ids of a chain's elements whose omx-dsp instance face reads the host's tempo (void omx_<k>_instance_set_tempo(T *,
+ * float bpm), tools/instance-face.mjs): the chain then reads it too, its descriptor saying needs.tempo, and hands it to
+ * each of them. A declaration says nothing of it; with no omx-dsp include directory none is found (the binding is
+ * refused there anyway, chainBindings). */
+function chainTempoElements(file, d) {
+  if (d.needs !== undefined) throw new Error(`${file}: a chain's tempo is its elements' faces', found there; declare no "needs"`);
+  const inc = omxdspInclude();
+  return d.chain.filter((el) => {
+    const header = instanceHeader(inc, el.kernel);
+    return header ? Boolean(parseFace(readFileSync(header, 'utf8'), el.kernel).tempo) : false;
+  }).map((el) => el.id);
+}
+
 /** The kernels a chain reads, in chain order, each once; a declared `kernels` must be the same. */
 function chainKernels(file, d) {
   const ks = [...new Set(d.chain.map((el) => el.kernel))];
@@ -398,11 +418,17 @@ function chainKernels(file, d) {
   return ks;
 }
 
+/** The generated parameter table's file name: one place, read by the generator and by every check that opens it. */
+export const paramsHeaderName = (d) => `${d.kernel}_params.h`;
+
 /** The parameter symbols a released plugin shipped: its generated header at the git tag `tag`, or
  * undefined where the tree has no git or no such tag (a tarball build). */
 function shippedSymbols(d, tag) {
   try {
-    const text = execFileSync('git', ['-C', d.tree, 'show', `${tag}:plugins/${d.stem}/generated/omx_${d.kernel}_params.h`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    // the header is named as generate() names it; a tag cut before the standard names (n23) holds it as omx_<kernel>_params.h
+    const show = (name) => execFileSync('git', ['-C', d.tree, 'show', `${tag}:plugins/${d.stem}/generated/${name}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    let text;
+    try { text = show(paramsHeaderName(d)); } catch { text = show(`omx_${paramsHeaderName(d)}`); }
     // the rows of the parameter table alone: the header holds other tables of strings after it
     const table = text.slice(text.indexOf(`OMX_${d.kernel.toUpperCase()}_PARAMS[`)).split('\n};')[0];
     return [...table.matchAll(/^\s*\{ "([A-Za-z0-9_]+)", "/gm)].map((m) => m[1]);
@@ -634,10 +660,10 @@ export function meterLabel(id) {
  * `clip: false`; `measurement`, what it measures where the plugin knows it: a gain reduction its own, a level the face
  * measures a sample peak, and none for a level the kernel reads (its readout does not say what its detector measures). */
 export function meterWords(m) {
-  const reads = m.kind === 'gain_reduction' || 'read' in m;
+  const reads = m.kind === 'gain-reduction' || 'read' in m;
   const held = m.held !== false;
   const clip = held && !reads && m.clip !== false;
-  const measurement = m.kind === 'gain_reduction' ? 'gain-reduction' : reads ? undefined : 'peak';
+  const measurement = m.kind === 'gain-reduction' ? 'gain-reduction' : reads ? undefined : 'peak';
   return { reads, held, clip, measurement };
 }
 
@@ -645,7 +671,7 @@ export function metersOf(d) {
   const readouts = d.meterReadouts ?? (d.meters ?? []).map(() => null);
   return (d.meters ?? []).map((m, k) => {
     const r = readouts[k];
-    const channels = m.kind === 'gain_reduction' || 'read' in m ? 1 : 2;
+    const channels = m.kind === 'gain-reduction' || 'read' in m ? 1 : 2;
     const range = r ? { min: r.min, max: r.max, unit: r.unit, scale: r.scale } : { min: m.min, max: m.max, unit: 'dBFS', scale: 'linear' };
     const symbols = channels === 1 ? [m.id] : Array.from({ length: channels }, (_, c) => `${m.id}_${c}`);
     const { held, clip, measurement } = meterWords(m);
@@ -657,6 +683,14 @@ export function metersOf(d) {
  * input, the port right after the face's own (enabled, latency), so an appended parameter moves it no more than them. */
 export const tempoOf = (d) => Boolean(d.descriptor?.needs?.tempo);
 
+/** A referenced plugin's count of reference legs: its kernel face's OMX_<K>_INSTANCE_REFS, read from the installed
+ * omx-dsp headers (docs/reference-inputs.md, never typed in the declaration). */
+export function refsOf(d) {
+  const k = refsCount(omxdspInclude(), d.face ?? d.kernel);
+  if (!Number.isInteger(k) || k < 1) throw new Error(`plugins/${d.stem}: declares "references", and omx-dsp's ${d.face ?? d.kernel} face states no OMX_${(d.face ?? d.kernel).toUpperCase()}_INSTANCE_REFS this tree can read`);
+  return k;
+}
+
 /** The LV2 port list, in index order: the face's own ports at the permanent indices of contract/plugin-face.json (OMX_PLUGIN_FACE_IDS:
  * enabled 0, latency 1), then (a plugin that reads the host's tempo) the `control` atom input, then audio in (and the
  * sidechain key, when declared), audio out, then the declared parameters. Appending a parameter moves no port; adding
@@ -664,7 +698,13 @@ export const tempoOf = (d) => Boolean(d.descriptor?.needs?.tempo);
  * One rule, read by the TTL, the MOD GUI and (as macros) the LV2 C face. */
 export function lv2Ports(d, face = faceIds()) {
   const IN = 'lv2:AudioPort , lv2:InputPort', OUT = 'lv2:AudioPort , lv2:OutputPort';
-  const audio = [
+  // a referenced face (docs/reference-inputs.md): the mono main `in`, its K reference legs (optional, sidechain), `out`
+  const k = d.references ? refsOf(d) : 0;
+  const audio = d.references ? [
+    { symbol: 'in', name: 'In', a: IN },
+    ...Array.from({ length: k }, (_, j) => ({ symbol: `${d.references.symbol}${j + 1}`, name: `${d.references.name} ${j + 1}`, a: IN, sidechain: true })),
+    { symbol: 'out', name: 'Out', a: OUT },
+  ] : [
     { symbol: 'in_l', name: 'In L', a: IN }, { symbol: 'in_r', name: 'In R', a: IN },
     ...(d.sidechain ? [{ symbol: d.sidechain.symbol, name: d.sidechain.name, a: IN, sidechain: true }] : []),
     { symbol: 'out_l', name: 'Out L', a: OUT }, { symbol: 'out_r', name: 'Out R', a: OUT },
@@ -691,11 +731,11 @@ const macro = (s) => s.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toUpperCase();
 const cstr = (s) => `"${s.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
 
 /** The rows of org.openmixer.panel-description/1 as C, for any face: each table of omx-panel's layout `x` as an array,
- * OMX_<K>_PANEL_FINGERPRINT, and OMX_<K>_PANEL, the struct omx_panel_rows a face serves (include/omx_panel_description.h)
+ * OMX_<K>_PANEL_FINGERPRINT, and OMX_<K>_PANEL, the struct omx_panel_rows a face serves (include/omx-plugins/panel_description.h)
  * the description and its control layout from. `whose` names where the panel and the parameter ids come from, in the
  * comment; `between` is text set between the arrays and the struct (a declared face's page table). The declared faces'
  * parameter header (emitPanelRows) and the live faces' (tools/live-faces.mjs faceHeaderOf) both write their rows here. */
-export function panelRowsText(K, x, { whose = "the declaration's panel as the rows\n * include/omx_panel_description.h serves, parameter ids the declaration's", between = '' } = {}) {
+export function panelRowsText(K, x, { whose = "the declaration's panel as the rows\n * include/omx-plugins/panel_description.h serves, parameter ids the declaration's", between = '' } = {}) {
   const NONE = 'OMX_CLAP_PANEL_INVALID_ID';
   const id = (n) => (n === null || n === undefined ? NONE : `${n}u`);
   const enumOf = (prefix, list, v) => `OMX_CLAP_${prefix}_${list[list.indexOf(v)].toUpperCase()}`;
@@ -761,16 +801,16 @@ export function emitParamsHeader(d) {
  * GENERATED — DO NOT EDIT BY HAND.
  * Produced by tools/gen.mjs from plugins/${d.stem}/${d.stem}.decl.json.
  * Regenerate: \`make -C plugins/${d.stem} gen\`, then commit the result. Order is append-only.
- * The include guard is omx-dsp's own <omxdsp/params/omx_${d.kernel}_params.h>: included first, this
+ * The include guard is omx-dsp's own <omx-dsp/params/${paramsHeaderName(d)}>: included first, this
  * table is the one the kernel's instance header reads.
  */
 #include <stddef.h>
 ${(d.chain ?? []).some((el) => bandCountOf(d, el)) ? '#include <math.h>\n#include <stdint.h>\n' : ''}
-#include <omxcontract/omx_resource_hints.h>
+#include <omx-plugins/resource_hints.h>
 
-#include "omx_panel_description.h"
-#include "omx_param_contract.h"
-#include "omx_plugin_param.h"
+#include <omx-plugins/panel_description.h>
+#include <omx-plugins/param_contract.h>
+#include <omx-plugins/param.h>
 ${d.variantOf ? `
 /* The band count of this variant of plugins/${d.variantOf.stem}: the instance face's compile-time count. */
 #define OMX_${(d.face ?? d.kernel).toUpperCase()}_INSTANCE_BANDS ${bandsMacro(d)}
@@ -809,8 +849,8 @@ ${(d.chain ?? []).filter((el) => bandCountOf(d, el)).map((el) => {
  * non-finite word its default. Its bands from this one on are passed switched off: out of the face's bank. */
 static inline uint32_t ${bandCountFn(d, el)}(const float *values) {
   const float w = values[${N}];
-  const float n = w - w == 0.0f ? rintf(w) : ${N}_DEFAULT;
-  return (uint32_t)(n < ${N}_MIN ? ${N}_MIN : n > ${N}_MAX ? ${N}_MAX : n);
+  const float n = w - w == 0.0f ? w : ${N}_DEFAULT;
+  return (uint32_t)lrintf(n < ${N}_MIN ? ${N}_MIN : n > ${N}_MAX ? ${N}_MAX : n);
 }
 `;
   }).join('')}
@@ -841,7 +881,14 @@ ${emitPanelRows(d)}
  * the meters' outputs, the audio ports, then parameter i at FIRST_PARAM + i. */
 ${ports.filter((p) => !p.param && !p.meter).map((p) => `#define OMX_${K}_LV2_PORT_${macro(p.symbol)} ${p.index}u`).join('\n')}
 #define OMX_${K}_LV2_PORT_FIRST_PARAM ${firstParam}u
-/* The meters' output control ports, one per channel in the order their values are published, from here on. */
+${d.references ? `/* A referenced face's mono main is in and out: the faces' stereo indices name them both, and its reference legs run from
+ * FIRST_REF, one port per leg (docs/reference-inputs.md). */
+#define OMX_${K}_LV2_PORT_IN_L OMX_${K}_LV2_PORT_IN
+#define OMX_${K}_LV2_PORT_IN_R OMX_${K}_LV2_PORT_IN
+#define OMX_${K}_LV2_PORT_OUT_L OMX_${K}_LV2_PORT_OUT
+#define OMX_${K}_LV2_PORT_OUT_R OMX_${K}_LV2_PORT_OUT
+#define OMX_${K}_LV2_PORT_FIRST_REF OMX_${K}_LV2_PORT_${macro(d.references.symbol)}1
+` : ''}/* The meters' output control ports, one per channel in the order their values are published, from here on. */
 #define OMX_${K}_LV2_PORT_FIRST_METER ${ports.find((p) => p.meter)?.index ?? ports.length}u
 #define OMX_${K}_LV2_PORT_COUNT ${ports.length}u
 
@@ -1180,11 +1227,18 @@ export function latencyRows(d) {
   });
 }
 
-/** clap.meters/1's kind of each meter kind a declaration may name. */
-const METER_KINDS = { gain_reduction: 'CLAP_METER_KIND_GAIN_REDUCTION', level: 'CLAP_METER_KIND_LEVEL' };
-/** The shared faces' kind of each (include/omx_plugin_face.h): clap.meters/1's numbers, without CLAP's headers. */
-const FACE_METER_KINDS = { gain_reduction: 'OMX_FACE_METER_KIND_GAIN_REDUCTION', level: 'OMX_FACE_METER_KIND_LEVEL' };
-/** The most values a plugin's meters carry together: include/omx_meter_ring.h's OMX_METER_RING_MAX. */
+/**
+ * The C name of a meter kind (a word of omx-contract's METER_KINDS, which the declaration schema takes by reference):
+ * `<prefix>_<WORD>`, the word in upper snake case, as clap.meters/1 (CLAP_METER_KIND_LEVEL, CLAP_METER_KIND_GAIN_REDUCTION)
+ * and the shared faces (include/omx-plugins/face.h, OMX_FACE_METER_KIND_*) name them. No list of the kinds is kept here.
+ * PRE: `kind` is a non-empty word (the schema has validated it; an empty one throws).
+ * POST: returns the macro name; a kind no header names fails the C build, never silently.
+ */
+export function meterKindMacro(prefix, kind) {
+  if (typeof kind !== 'string' || kind === '') throw new Error(`meterKindMacro: no kind (${JSON.stringify(kind)})`);
+  return `${prefix}_${kind.replace(/-/g, '_').toUpperCase()}`;
+}
+/** The most values a plugin's meters carry together: include/omx-plugins/meter_ring.h's OMX_METER_RING_MAX. */
 const METER_VALUES_MAX = 16;
 /** A C double literal: always with a point. */
 const cdouble = (n) => (typeof n === 'string' || /[.e]/.test(`${n}`) ? `${n}` : `${n}.0`);
@@ -1201,15 +1255,15 @@ export function meterRows(d, face) {
   let offset = 0;
   const rows = (d.meters ?? []).map((m, k) => {
     const where = `plugins/${d.stem}: meters[${k}]`;
-    if (!(m.kind in METER_KINDS)) throw new Error(`${where}: kind '${m.kind}' is none of ${Object.keys(METER_KINDS).join(', ')}`);
+    if (!meterKindWords().includes(m.kind)) throw new Error(`${where}: kind '${m.kind}' is none of omx-contract's METER_KINDS (${meterKindWords().join(', ')})`);
     if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(m.id ?? '')) throw new Error(`${where}: id '${m.id}' is not a symbol`);
     if (taken.has(m.id)) throw new Error(`${where}: id '${m.id}' is taken`);
     taken.add(m.id);
     // a reading of the kernel's: a gain reduction, or a level the kernel reads itself (its detector's)
-    const reads = m.kind === 'gain_reduction' || 'read' in m;
+    const reads = m.kind === 'gain-reduction' || 'read' in m;
     const at = 'read' in m ? 'read' : 'field';
-    const own = m.kind === 'gain_reduction' ? [at, 'readout'] : reads ? ['read', 'readout'] : ['source', 'min', 'max'];
-    if ('linear' in m && !(m.kind === 'gain_reduction' && at === 'field' && m.linear === true)) throw new Error(`${where}: 'linear' is true on a gain reduction read from a 'field'`);
+    const own = m.kind === 'gain-reduction' ? [at, 'readout'] : reads ? ['read', 'readout'] : ['source', 'min', 'max'];
+    if ('linear' in m && !(m.kind === 'gain-reduction' && at === 'field' && m.linear === true)) throw new Error(`${where}: 'linear' is true on a gain reduction read from a 'field'`);
     // the meter words of docs/meters.md (omx-contract's `held` and `clip`): held, true unless the declaration says it is not;
     // clip, a run of over-full-scale samples carried on the same publication, true for a level the face measures unless the
     // declaration says `clip: false`, and never for a reading of the kernel's
@@ -1234,7 +1288,7 @@ export function meterRows(d, face) {
         const r = m.read.match(/^([a-z][a-z0-9_]*)(?:\(([0-9]+)\))?$/);
         if (!r) throw new Error(`${where}: read '${m.read}' is not <reading> or <reading>(<band>)`);
         const reading = face?.readings?.[r[1]];
-        if (face && !reading) throw new Error(`${where}: omx-dsp's <omxdsp/fx/omx_${K}_instance.h> has no float omx_${K}_instance_${r[1]}(const ${face.type} *${r[2] === undefined ? '' : ', uint32_t'})`);
+        if (face && !reading) throw new Error(`${where}: omx-dsp's <omx-dsp/fx/${K}_instance.h> has no float omx_${K}_instance_${r[1]}(const ${face.type} *${r[2] === undefined ? '' : ', uint32_t'})`);
         if (reading && reading.banded !== (r[2] !== undefined)) throw new Error(`${where}: omx_${K}_instance_${r[1]} ${reading.banded ? 'takes' : 'takes no'} band index`);
         const call = (self) => `omx_${K}_instance_${r[1]}(${self}${r[2] === undefined ? '' : `, ${r[2]}u`})`;
         core = call('&c->inst');
@@ -1250,17 +1304,17 @@ export function meterRows(d, face) {
     }
     const { held, clip } = meterWords(m);
     const out = {
-      meterIndex: k, meterName: m.id, meterKind: METER_KINDS[m.kind], meterFaceKind: FACE_METER_KINDS[m.kind], meterReadCore: row.core, meterReadRef: row.ref,
+      meterIndex: k, meterName: m.id, meterKind: meterKindMacro('CLAP_METER_KIND', m.kind), meterFaceKind: meterKindMacro('OMX_FACE_METER_KIND', m.kind), meterReadCore: row.core, meterReadRef: row.ref,
       meterChannels: row.channels, meterOffset: offset, meterRight: offset + 1, meterMin: cdouble(row.min), meterMax: cdouble(row.max),
-      isGr: m.kind === 'gain_reduction', isLinear: m.linear === true, isRead: reads, isIn: m.source === 'input', isOut: m.source === 'output',
-      // where the shared face reads it (include/omx_plugin_face.h); what a bypassed kernel's stale reading
+      isGr: m.kind === 'gain-reduction', isLinear: m.linear === true, isRead: reads, isIn: m.source === 'input', isOut: m.source === 'output',
+      // where the shared face reads it (include/omx-plugins/face.h); what a bypassed kernel's stale reading
       // publishes: no reduction, or a level's display minimum
       meterSource: reads ? 'OMX_FACE_METER_READ' : m.source === 'input' ? 'OMX_FACE_METER_IN' : 'OMX_FACE_METER_OUT',
       meterHeld: held ? '1u' : '0u', meterClip: clip ? '1u' : '0u',
       // the flags clap.meters/1 reports: the draft's coherent bit, and the held and clip bits omx-clap's host reads
-      // (<omx-clap-host/clap_host.h>)
+      // (<omx-clap/host.h>)
       meterFlags: `CLAP_METER_IS_COHERENT${held ? ' | OMX_CLAP_METER_IS_HELD' : ''}${clip ? ' | OMX_CLAP_METER_HAS_CLIP' : ''}`,
-      meterBypassRef: m.kind === 'gain_reduction' ? '0.0' : `METERS[${k}].min`,
+      meterBypassRef: m.kind === 'gain-reduction' ? '0.0' : `METERS[${k}].min`,
     };
     offset += row.channels;
     return out;
@@ -1370,6 +1424,8 @@ export function generateInstance(d) {
   const { face, binding, renames } = bindingOf(d);
   if (face.keyed && !d.sidechain) throw new Error(`plugins/${d.stem}: omx_${d.kernel}_instance_run takes a key; the declaration names its port in "sidechain"`);
   if (!face.keyed && !face.keyable && d.sidechain) throw new Error(`plugins/${d.stem}: declares a "sidechain", and omx_${d.kernel}_instance_run takes no key (nor has it a run_keyed)`);
+  if (face.referenced && !d.references) throw new Error(`plugins/${d.stem}: omx_${d.kernel}_instance_run takes references; the declaration names its port in "references"`);
+  if (!face.referenced && d.references) throw new Error(`plugins/${d.stem}: declares "references", and omx_${d.kernel}_instance_run takes none`);
   // keyed: the plugin's key port reaches the face, through run (the key first) or run_keyed (the
   // mono key on key_l, key_r NULL)
   const keyed = face.keyed || (face.keyable && Boolean(d.sidechain));
@@ -1392,6 +1448,10 @@ export function generateInstance(d) {
     latency: lat('&c->inst'), refLatency: lat('&inst'),
     keyed, keyPort: keyed ? macro(d.sidechain.symbol) : '', keySymbol: keyed ? d.sidechain.symbol : '',
     runFn: keyed && !face.keyed ? 'run_keyed' : 'run', keyTail: keyed && !face.keyed ? ', NULL' : '',
+    referenced: Boolean(face.referenced), unreferenced: !face.referenced, refsSymbol: d.references?.symbol ?? '', refsMacro: face.refsMacro ?? '',
+    refsCount: d.references ? refsOf(d) : 0,
+    refsHeld: (d.controls ?? []).map((c, i) => (c?.rearms ? `${i}, ` : '')).join(''),
+    refsEngaged: engagedOf(d).map(([i, v]) => `{${i}, ${cfloat(v)}}, `).join(''),
     plan: oraclePlan(d.params, d.controls ?? [], { monitors: monitorsOf(d), engaged: engagedOf(d) }), held: heldOf(d),
     engaged: engagedOf(d).map(([i, v]) => ({ symbol: d.params[i].symbol, value: v })), monitors: monitorsOf(d).map((i) => ({ symbol: d.params[i].symbol })), stretch: d.stretch ?? oracleStretch(face), liveStretch: d.liveStretch ?? false, spanStretch: d.stretch !== undefined, noSpan: d.stretch === undefined, steps: d.params.map((p) => cfloat(d.sabotageStep?.[p.symbol] ?? stepOf(p))).join(', '),
     chain: false, tempo: tempoOf(d),
@@ -1405,14 +1465,14 @@ export function generateInstance(d) {
     [`omx_${d.kernel}_lv2.c`]: withBanner(render(template('lv2.c.tmpl'), view), d, '//'),
     ...(d.variantOf
       ? familyCoreFiles(d, view, binding, one, lat)
-      : { [`omx_${d.kernel}_core.h`]: render(template('core.h.tmpl'), { ...view, vtable: render(partial('core-vtable.h.tmpl'), view) }) }),
-    [`test/${d.kernel}-oracle.c`]: render(template('oracle.c.tmpl'), view),
+      : { [`${d.kernel}_core.h`]: render(template('core.h.tmpl'), { ...view, vtable: render(partial('core-vtable.h.tmpl'), view) }) }),
+    [`test/${d.kernel}-oracle.c`]: render(template(face.referenced ? 'oracle-refs.c.tmpl' : 'oracle.c.tmpl'), view),
   };
 }
 
 /**
  * The core of a variant of a band-count family (tools/variants.mjs): ONE family header, include/omx_<face>_family_core.h,
- * written over the face's compile-time band count, and the variant's own omx_<kernel>_core.h, which names its
+ * written over the face's compile-time band count, and the variant's own <kernel>_core.h, which names its
  * parameters, includes the family header and keeps the variant's names as the family's. Every variant renders the
  * family header to the same text (nothing in it is the variant's), so `gen --check` of any variant holds it.
  * A per-band argument's parameters are found by band and symbol (`b<n>_<symbol>`, band by band), which the family
@@ -1453,8 +1513,8 @@ function familyCoreFiles(d, view, binding, one, lat) {
   if (fview.perBand !== per.length) throw new Error(`${where}: band 2's parameters do not follow band 1's (${fview.perBand} apart, ${per.length} per band)`);
   const vview = { ...view, base: d.variantOf.stem, FACE, family: fam, Family: fview.Kernel, FAMILY: fview.K, bands: d.variantOf.bands, arrays: fview.arrays };
   return {
-    [`../../include/omx_${fam}_core.h`]: render(template('family-core.h.tmpl'), { ...fview, vtable: render(partial('core-vtable.h.tmpl'), fview) }),
-    [`omx_${d.kernel}_core.h`]: render(template('variant-core.h.tmpl'), vview),
+    [`../../include/omx-plugins/${fam}_core.h`]: render(template('family-core.h.tmpl'), { ...fview, vtable: render(partial('core-vtable.h.tmpl'), fview) }),
+    [`${d.kernel}_core.h`]: render(template('variant-core.h.tmpl'), vview),
   };
 }
 
@@ -1590,8 +1650,12 @@ export function generateChain(d) {
   const valueOf = (el) => (b) => (b.extent ? `(const ${b.elem}[${b.extent}]){${b.params.map((p, k) => gate(el, b, p, k, one(b.elem, p))).join(', ')}}` : one(b.type, b.param));
   const lat = (b, self) => (b.face.latency.fn ? `${b.face.latency.fn}(${self})` : b.face.latency.macro);
   const keyed = d.key !== undefined;
+  const tempo = tempoOf(d);
+  const readers = bound.filter((b) => b.face.tempo).map((b) => b.el.id);
+  if (tempo !== readers.length > 0 || JSON.stringify(readers) !== JSON.stringify(d.tempoElements ?? [])) throw new Error(`plugins/${d.stem}: the chain's descriptor says needs.tempo ${tempo}, and the elements whose face reads the tempo are [${readers.join(', ')}]`);
   const elements = bound.map((b, index) => ({
     id: b.el.id, index, name: elementName(b.el), face: b.el.kernel, faceType: b.face.type, srType: b.face.srType,
+    elTempo: b.face.tempo,
     on: macro_(`${b.el.id}On`),
     binding: b.binding.map((x) => ({ arg: x.arg, value: valueOf(b.el)(x) })),
     arrays: b.binding.filter((x) => x.extent).map((x) => ({ arg: x.arg, count: x.params.length, extent: x.extent })),
@@ -1608,7 +1672,7 @@ export function generateChain(d) {
   const movable = reorderable(d);
   const view = {
     ...templateView(d),
-    chain: true, elements, faces: [...new Set(elements.map((e) => e.face))].map((face) => ({ face })),
+    chain: true, tempo, elements, faces: [...new Set(elements.map((e) => e.face))].map((face) => ({ face })),
     length: elements.length,
     // the positions (docs/chain-order-positions.md): each reorderable element and its position parameter, no table
     positioned: movable.length > 0, movableCount: movable.length,
@@ -1618,6 +1682,7 @@ export function generateChain(d) {
     sequence: elements.map((e) => e.name).join(' > '),
     latency: elements.map((e) => `(float)(${e.latency})`).join(' + '), refLatency: elements.map((e) => `(float)(${e.refLatency})`).join(' + '),
     keyed, keyPort: keyed ? macro(d.sidechain.symbol) : '', keySymbol: keyed ? d.sidechain.symbol : '',
+    referenced: false, unreferenced: true,
     // engaged where the others are held: each element's switch on, and each band count at its maximum, so every band
     // the release and choice sections switch on is heard there
     plan: oraclePlan(d.params, d.controls ?? [], {
@@ -1635,7 +1700,7 @@ export function generateChain(d) {
     Makefile: withBanner(render(template('Makefile.tmpl'), view), d, '#'),
     [`omx_${d.kernel}_clap.c`]: withBanner(render(template('clap.c.tmpl'), view), d, '//'),
     [`omx_${d.kernel}_lv2.c`]: withBanner(render(template('lv2.c.tmpl'), view), d, '//'),
-    [`omx_${d.kernel}_core.h`]: render(template('chain-core.h.tmpl'), { ...view, vtable: render(partial('core-vtable.h.tmpl'), view) }),
+    [`${d.kernel}_core.h`]: render(template('chain-core.h.tmpl'), { ...view, vtable: render(partial('core-vtable.h.tmpl'), view) }),
     [`test/${d.kernel}-oracle.c`]: render(template('oracle.c.tmpl'), view),
   };
 }
@@ -1644,7 +1709,7 @@ export function generateChain(d) {
 export function generate(d) {
   const lv2 = `generated/${d.stem}.lv2`;
   return {
-    [`generated/omx_${d.kernel}_params.h`]: emitParamsHeader(d),
+    [`generated/${paramsHeaderName(d)}`]: emitParamsHeader(d),
     [`${lv2}/manifest.ttl`]: emitManifest(d),
     [`${lv2}/${d.stem}.ttl`]: emitPluginTtl(d),
     ...(d.binding === 'instance' ? generateInstance(d) : {}),
@@ -1682,6 +1747,24 @@ export const staticFaces = (ds) => [
   ...Object.entries(LIVE_FACES).filter(([, f]) => f.hasClap).map(([stem, f]) => ({ stem, kernel: f.kernel, id: f.clapId })),
 ].sort((a, b) => a.stem.localeCompare(b.stem, 'en', { numeric: true }));
 
+/** The packages' list of the effects: every shipped plugin's noun (its prose name, the short name when it states none),
+ * in catalogue order, as one sentence. */
+export const effectsSentence = (ds) => {
+  const nouns = ds.map((d) => d.noun ?? d.stem.replace(/^omx-/, ''));
+  return `The plugins: ${nouns.length > 1 ? `${nouns.slice(0, -1).join(', ')} and ${nouns.at(-1)}` : nouns.join('')}.`;
+};
+
+/** `text` wrapped at `width` columns, each line led by `lead` (a Debian description's continuation lines lead with a space). */
+export function wrapped(text, width, lead = '') {
+  const lines = [];
+  let line = '';
+  for (const w of text.split(' ')) {
+    if (line && lead.length + line.length + 1 + w.length > width) { lines.push(`${lead}${line}`); line = w; } else line = line ? `${line} ${w}` : w;
+  }
+  if (line) lines.push(`${lead}${line}`);
+  return lines;
+}
+
 export const SHARED = {
   'docs/catalogue.md': {
     catalogue: (ds) => [
@@ -1699,17 +1782,23 @@ export const SHARED = {
     ]).concat(['']),
   },
   'packaging/omx-plugins.spec': {
+    // the descriptions' list of the effects, a macro: rpm keeps a comment line inside %description as a blank line
+    effects: (ds) => [`%global omx_effects ${effectsSentence(ds)}`],
     'clap-files': (ds) => staticFaces(ds).map((d) => `/usr/lib/clap/${d.stem}.clap`),
     // the declared plugins' bundles, and the two worker faces' (tools/live-faces.mjs: hand-written, no declaration)
     'lv2-files': (ds) => [...ds.map((d) => d.stem), ...Object.keys(LIVE_FACES)].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).map((stem) => `%{_libdir}/lv2/${stem}.lv2/`),
     // the test plugins (`"role": "test"`): omx-plugins-test, outside every CLAP search path (`make install-test`)
     'clap-test-files': (ds, ts = []) => ts.map((d) => `%{_libexecdir}/omx-plugins/test/${d.stem}.clap`),
   },
+  // the same list in each package's Description (dpkg drops a comment line inside a field, so the region sits in it)
+  'debian/control': {
+    effects: (ds) => wrapped(effectsSentence(ds), 80, ' '),
+  },
   '.github/workflows/ci.yml': {
     // the test plugins' ids too: static-table-host expects them after `--test`, and a hand-written
     // list in CI hides a new test plugin. The short names are every shipped face's, the live faces' included (the
     // spec's clap-files and the static table list them); the kernels are the declared plugins', each with its
-    // installed omx_<kernel>_params.h, which a live face has none of
+    // installed <kernel>_params.h, which a live face has none of
     plugins: (ds, ts = []) => [
       `shorts="${staticFaces(ds).map((d) => d.stem.replace(/^omx-/, '')).join(' ')}"`,
       `kernels="${ds.map((d) => d.kernel).join(' ')}"`,
@@ -1718,7 +1807,7 @@ export const SHARED = {
     ],
   },
   // libomxplugins: each face's entry, defined by omx_<kernel>_clap.c, listed by its CLAP id; the live faces' too
-  'include/omx_clap_static.h': {
+  'include/omx-plugins/clap_static.h': {
     'clap-entries': (ds) => staticFaces(ds).map((d) => `extern const clap_plugin_entry_t omx_clap_entry_${d.kernel};`),
     'clap-test-entries': (ds, ts = []) => ts.map((d) => `extern const clap_plugin_entry_t omx_clap_entry_${d.kernel};`),
   },
@@ -1818,8 +1907,21 @@ function main(argv) {
   };
   const decls = (dirs.length ? dirs.filter((dir) => !isTestDir(dir)) : pluginDirs()).map((dir) => loadDecl(dir));
   const tests = (dirs.length ? dirs.filter((dir) => isTestDir(dir)) : testPluginDirs(ROOT)).map((dir) => loadTestDecl(ROOT, dir));
-  for (const d of decls) {
-    for (const [rel, text] of Object.entries(generate(d))) put(join(d.dir, rel), join('plugins', d.stem, rel), text, `make -C plugins/${d.stem} gen`);
+  // a plugin the tree has never published takes contract version 1 (tools/param-contract.mjs): its first fingerprint is
+  // written as the wizard writes it, so a folder alone generates; --check writes nothing and stays red on it
+  if (!check) for (const d of decls) if (registerFirstContract(ROOT, d.stem, contractFingerprint(contractOf(d, scaleOf)))) console.log(`gen: wrote tools/param-contract-versions.json (${d.stem}, contract version 1)`);
+  const perPlugin = () => {
+    for (const d of decls) {
+      for (const [rel, text] of Object.entries(generate(d))) put(join(d.dir, rel), join('plugins', d.stem, rel), text, `make -C plugins/${d.stem} gen`);
+    }
+  };
+  perPlugin();
+  // the factory presets, from each folder's presets file (tools/gen-presets.mjs; `make presets` checks them): read over
+  // the parameter headers just written, so a new plugin's come in the same run, and its manifest then lists them
+  if (!check && !dirs.length) {
+    const presets = writePresets(ROOT);
+    for (const f of [...presets.stale, ...presets.extra]) console.log(`gen: ${presets.extra.includes(f) ? 'removed' : 'wrote'} ${f}`);
+    if (presets.stale.length || presets.extra.length) perPlugin();
   }
   for (const d of tests) {
     for (const [rel, text] of Object.entries(generateTest(d))) put(join(d.dir, rel), join('plugins', d.stem, rel), text, 'node tools/gen.mjs');

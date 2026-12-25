@@ -1,0 +1,284 @@
+{
+  "$comment": "THE declaration of omx-delay-flanger, the folder's one hand-written file. Every other file of the folder is generated from it by tools/gen.mjs. A chain of omx-dsp instance faces (delay, flanger): each element's parameters are by reference to omx-contract's kernel of that element and bind by name to its face. The parameter list is generated from the chain and is append-only.",
+  "stem": "omx-delay-flanger",
+  "kernel": "delay_flanger",
+  "name": "omx delay-flanger",
+  "category": "time",
+  "vendor": "openmixer",
+  "url": "https://github.com/Open-Mixer/omx-plugins",
+  "version": "0.1.1",
+  "description": "A stereo delay into a stereo flanger in one slot, the X32/M32 Delay + Flanger: the repeats free or in time with the host's tempo, then the flanger over the whole, each with its own mix and switch.",
+  "summary": "Delay into flanger in one slot: a stereo delay up to {max:delayTime} ms, free or synced to the host's tempo, with feedback through a tone filter, ping-pong and a digital, tape or analog colour, then the flanger over the whole. Zero latency, real-time safe.",
+  "clap": {
+    "id": "org.openmixer.delay-flanger",
+    "features": [
+      "audio-effect",
+      "stereo"
+    ]
+  },
+  "lv2": {
+    "uri": "urn:openmixer:delay-flanger",
+    "class": "lv2:DelayPlugin"
+  },
+  "binding": "chain",
+  "chain": [
+    {
+      "id": "delay",
+      "kernel": "delay",
+      "name": "Delay",
+      "on": true,
+      "params": [
+        {
+          "symbol": "delayTime",
+          "name": "Delay Time",
+          "ref": "FX_DELAY_TIME_RANGE",
+          "meaning": "delay"
+        },
+        {
+          "symbol": "delayFeedback",
+          "name": "Delay Feedback",
+          "ref": "FX_DELAY_FEEDBACK_RANGE",
+          "meaning": "feedback"
+        },
+        {
+          "symbol": "delayTone",
+          "name": "Delay Tone",
+          "ref": "DELAY_TONE_RANGE",
+          "meaning": "tone"
+        },
+        {
+          "symbol": "delayMix",
+          "name": "Delay Mix",
+          "ref": "DELAY_MIX_RANGE",
+          "meaning": "wetDryRatio"
+        },
+        {
+          "symbol": "delayPingpong",
+          "name": "Ping-pong",
+          "ref": "DELAY_PINGPONGS",
+          "meaning": "pingpong"
+        },
+        {
+          "symbol": "delaySync",
+          "name": "Sync",
+          "ref": "DELAY_SYNCS",
+          "meaning": "sync"
+        },
+        {
+          "symbol": "delayDivision",
+          "name": "Division",
+          "ref": "DELAY_DIVISIONS",
+          "meaning": "division"
+        },
+        {
+          "symbol": "delayMode",
+          "name": "Mode",
+          "ref": "DELAY_MODES",
+          "meaning": "model"
+        }
+      ],
+      "fixed": {
+        "fxDelayTaps": "default",
+        "tap0Gain": "default",
+        "tap0Pan": "default",
+        "tap1Factor": "default",
+        "tap1Gain": "default",
+        "tap1Pan": "default",
+        "tap2Factor": "default",
+        "tap2Gain": "default",
+        "tap2Pan": "default",
+        "tap3Factor": "default",
+        "tap3Gain": "default",
+        "tap3Pan": "default",
+        "duckDb": "default",
+        "duckThresholdDb": "default",
+        "duckReleaseMs": "default"
+      }
+    },
+    {
+      "id": "flanger",
+      "kernel": "flanger",
+      "name": "Flanger",
+      "on": true,
+      "params": [
+        {
+          "symbol": "flangerRate",
+          "name": "Flanger Rate",
+          "ref": "FLANGER_RATE_RANGE",
+          "meaning": "rate"
+        },
+        {
+          "symbol": "flangerDepth",
+          "name": "Flanger Depth",
+          "ref": "FLANGER_DEPTH_RANGE",
+          "meaning": "depth"
+        },
+        {
+          "symbol": "flangerFeedback",
+          "name": "Flanger Feedback",
+          "ref": "FLANGER_FEEDBACK_RANGE",
+          "meaning": "feedback"
+        },
+        {
+          "symbol": "flangerMix",
+          "name": "Flanger Mix",
+          "ref": "FLANGER_MIX_RANGE",
+          "meaning": "wetDryRatio"
+        }
+      ]
+    }
+  ],
+  "portHints": {
+    "enabled": {
+      "props": [
+        "lv2:toggled"
+      ]
+    },
+    "latency": {
+      "props": [
+        "lv2:integer"
+      ],
+      "unit": "units:frame"
+    },
+    "control": {
+      "props": [
+        "lv2:connectionOptional"
+      ]
+    },
+    "delayOn": {
+      "props": [
+        "lv2:toggled"
+      ]
+    },
+    "delayTime": {
+      "props": [
+        "lv2:integer"
+      ],
+      "unit": "units:ms"
+    },
+    "delayPingpong": {
+      "props": [
+        "lv2:toggled"
+      ]
+    },
+    "delaySync": {
+      "props": [
+        "lv2:enumeration",
+        "lv2:integer"
+      ],
+      "points": [
+        "0 Free",
+        "1 Tempo"
+      ]
+    },
+    "delayDivision": {
+      "props": [
+        "lv2:enumeration",
+        "lv2:integer"
+      ],
+      "points": [
+        "0 1/1",
+        "1 1/1 dotted",
+        "2 1/1 triplet",
+        "3 1/2",
+        "4 1/2 dotted",
+        "5 1/2 triplet",
+        "6 1/4",
+        "7 1/4 dotted",
+        "8 1/4 triplet",
+        "9 1/8",
+        "10 1/8 dotted",
+        "11 1/8 triplet",
+        "12 1/16",
+        "13 1/16 dotted",
+        "14 1/16 triplet",
+        "15 1/32",
+        "16 1/32 dotted",
+        "17 1/32 triplet"
+      ]
+    },
+    "delayMode": {
+      "props": [
+        "lv2:enumeration",
+        "lv2:integer"
+      ],
+      "points": [
+        "0 Digital",
+        "1 Tape",
+        "2 Analog"
+      ]
+    },
+    "flangerOn": {
+      "props": [
+        "lv2:toggled"
+      ]
+    },
+    "flangerRate": {
+      "props": [
+        "pprops:logarithmic"
+      ],
+      "unit": "units:hz"
+    },
+    "flangerDepth": {
+      "unit": "units:ms"
+    },
+    "flangerMix": {
+      "unit": "units:pc"
+    }
+  },
+  "resourceHints": {
+    "threads-spawned": 0,
+    "streams-from-disk": false,
+    "opens-sockets": false
+  },
+  "panel": {
+    "family": "delay",
+    "roles": {
+      "time": "delayTime",
+      "feedback": "delayFeedback",
+      "tone": "delayTone",
+      "pingpong": "delayPingpong",
+      "mix": "delayMix"
+    },
+    "sections": [
+      {
+        "key": "delay",
+        "label": "Delay",
+        "controls": [
+          "delayOn",
+          "delayTime",
+          "delayFeedback",
+          "delayTone",
+          "delayMix",
+          "delayPingpong",
+          "delayMode"
+        ]
+      },
+      {
+        "key": "tempo",
+        "label": "Tempo",
+        "controls": [
+          "delaySync",
+          "delayDivision"
+        ]
+      },
+      {
+        "key": "flanger",
+        "label": "Flanger",
+        "controls": [
+          "flangerOn",
+          "flangerRate",
+          "flangerDepth",
+          "flangerFeedback",
+          "flangerMix"
+        ]
+      }
+    ]
+  },
+  "console": {
+    "$comment": "The OpenMixer console has no delay-flanger stage: racked as a plugin in a channel's or a return's insert rack, it is drawn by the generic plugin editor; the console's tempo reaches it as its host transport tempo.",
+    "placement": {
+      "group": "plugins"
+    }
+  }
+}

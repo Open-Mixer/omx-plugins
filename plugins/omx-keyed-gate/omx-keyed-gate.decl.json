@@ -10,10 +10,6 @@
   "url": "https://github.com/Open-Mixer/omx-plugins",
   "summary": "The console's channel gate with a sidechain key: the detector listens to the key your host routes to it, or to the signal itself. One gain for both legs, so the stereo image never shifts. Real-time safe.",
   "binding": "instance",
-  "held": [
-    "keyListen",
-    "keyTiltDb"
-  ],
   "controls": {
     "key_external": {
       "control": "keySource",
@@ -28,6 +24,12 @@
     },
     "key_lp": {
       "control": "lpHz"
+    },
+    "key_listen": {
+      "control": "keyListen"
+    },
+    "key_tilt": {
+      "control": "keyTiltDb"
     }
   },
   "sidechain": {
@@ -111,6 +113,11 @@
         "lv2:integer"
       ],
       "unit": "units:frame"
+    },
+    "key_listen": {
+      "props": [
+        "lv2:toggled"
+      ]
     }
   },
   "resourceHints": {
@@ -121,7 +128,7 @@
   "meters": [
     {
       "id": "gateGr",
-      "kind": "gain_reduction",
+      "kind": "gain-reduction",
       "field": "gate.st.gr_min_db",
       "readout": "GAIN_REDUCTION_DB"
     }
@@ -162,7 +169,9 @@
         "controls": [
           "key_external",
           "key_hp",
-          "key_lp"
+          "key_lp",
+          "key_tilt",
+          "key_listen"
         ]
       }
     ]
@@ -186,6 +195,8 @@
     "| Hysteresis | {range:hysteresis} | {default:hysteresis} |",
     "| Key high-pass | {range:key_hp} | {default:key_hp} |",
     "| Key low-pass | {range:key_lp} | {default:key_lp} |",
+    "| Key tilt | {range:key_tilt} | {default:key_tilt} |",
+    "| Key listen | {range:key_listen} | {default:key_listen} |",
     "",
     "Plus the host's bypass. An attack under 0.5 ms engages the 4x detector path, which adds 72 frames",
     "of latency, reported to the host; otherwise the latency is zero. Its LV2 URI, ports and defaults",
@@ -193,7 +204,7 @@
     "bundle loads this one."
   ],
   "console": {
-    "$comment": "The OpenMixer console draws its gate stage and its key in the processing strip: the gate's curve beside its encoders (thresholdDb, rangeDb, ratio, attackMs, holdMs, releaseMs, hysteresisDb), the knee as readouts (knee_start, knee_end are not drawn as controls), then the KEY section (key source select, key HP and LP; the voice-band button and listen have no parameter here). Its chip shows the gate's main settings. Its overview card carries the gate's controls.",
+    "$comment": "The OpenMixer console draws its gate stage and its key in the processing strip: the gate's curve beside its encoders (thresholdDb, rangeDb, ratio, attackMs, holdMs, releaseMs, hysteresisDb), the knee as readouts (knee_start, knee_end are not drawn as controls), then the KEY section (key source select, key HP and LP, key tilt and key listen; the voice-band button has no parameter here). Its chip shows the gate's main settings. Its overview card carries the gate's controls.",
     "placement": {
       "group": "walk",
       "stage": "gate",
@@ -208,5 +219,8 @@
       ]
     },
     "chip": "THR {threshold}"
-  }
+  },
+  "monitors": [
+    "key_listen"
+  ]
 }

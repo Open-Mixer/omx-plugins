@@ -1,0 +1,9 @@
+{
+  "$comment": "omx-tone's factory presets, a hand-written file of its folder: tools/gen-presets.mjs writes presets/<plugin id>/<preset id>.json and the bundle's presets.ttl from it (docs/presets.md). Each preset names the values it changes, the rest come up at the declared defaults; a choice is written by its label.",
+  "presets": [
+    {"id": "warmer", "name": "Warmer", "values": {"tiltDb": -3}},
+    {"id": "brighter", "name": "Brighter", "values": {"tiltDb": 3}},
+    {"id": "low-pass-sweep", "name": "Low-Pass Sweep", "values": {"filter": -50, "resonance": 1.5}},
+    {"id": "high-pass-sweep", "name": "High-Pass Sweep", "values": {"filter": 50, "resonance": 1.5}}
+  ]
+}

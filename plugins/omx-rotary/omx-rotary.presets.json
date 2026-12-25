@@ -1,0 +1,9 @@
+{
+  "$comment": "omx-rotary's factory presets, a hand-written file of its folder: tools/gen-presets.mjs writes presets/<plugin id>/<preset id>.json and the bundle's presets.ttl from it (docs/presets.md). Each preset names the values it changes, the rest come up at the declared defaults; a choice is written by its label.",
+  "presets": [
+    {"id": "slow", "name": "Slow", "values": {"speed": "Slow"}},
+    {"id": "fast", "name": "Fast", "values": {"speed": "Fast"}},
+    {"id": "stopped", "name": "Stopped", "values": {"speed": "Stop"}},
+    {"id": "quick-accel", "name": "Quick Acceleration", "values": {"speed": "Fast", "accel": 3}}
+  ]
+}

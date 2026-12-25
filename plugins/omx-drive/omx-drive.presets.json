@@ -1,0 +1,16 @@
+{
+  "$comment": "omx-drive's factory presets, a hand-written file of its folder: tools/gen-presets.mjs writes presets/<plugin id>/<preset id>.json and the bundle's presets.ttl from it (docs/presets.md). Each preset names the values it changes, the rest come up at the declared defaults; a choice is written by its label.",
+  "presets": [
+    {"id": "tube-stage", "name": "Tube Stage", "values": {"amount": 12, "curve": "Tube", "character": 0.4}},
+    {"id": "digi-tube", "name": "Digital Tube", "values": {"amount": 9, "curve": "Tube", "character": 0.25}},
+    {"id": "tape-deck", "name": "Tape Deck", "values": {"amount": 8, "curve": "Tape", "character": 0.2}},
+    {"id": "saturator", "name": "Saturator", "values": {"amount": 6, "curve": "Soft"}},
+    {"id": "pre-a", "name": "Preamp Light", "values": {"amount": 3, "curve": "Soft", "character": 0.1}},
+    {"id": "pre-b", "name": "Preamp Dark", "values": {"amount": 4.5, "curve": "Soft", "character": -0.2}},
+    {"id": "exciter-air", "name": "Exciter Air", "values": {"amount": 12, "curve": "Exciter", "band": "High", "bandFreq": 5000, "mix": 20, "hfRolloff": "16 kHz"}},
+    {"id": "exciter-presence", "name": "Exciter Presence", "values": {"amount": 9, "curve": "Exciter", "band": "High", "bandFreq": 2500, "mix": 15, "hfRolloff": "12 kHz"}},
+    {"id": "bass-enhancer", "name": "Bass Enhancer", "values": {"amount": 12, "curve": "Exciter", "character": 0.3, "band": "Low", "bandFreq": 120, "mix": 25}},
+    {"id": "bus-colour", "name": "Bus Colour", "values": {"amount": 3, "curve": "Tape"}},
+    {"id": "amp-tube", "name": "Amp Tube", "values": {"amount": 18, "curve": "Tube", "character": 0.6, "band": "Full", "hfRolloff": "12 kHz"}}
+  ]
+}

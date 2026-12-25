@@ -2,13 +2,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /*
- * format-tables-test.mjs — the generators read plugin-hostd's installed format tables backwards
+ * format-tables-test.mjs — the generators read omx-clap's installed format tables backwards
  * (tools/format-tables.mjs; Open-Mixer/omx-plugins#210 P3), held by value:
  *
  *   1. the LV2 units a face writes are the ones tools/gen.mjs held before it read the table (LV2_UNITS), each
  *      unit the table maps read from it, the declarations' own (dBu, dB/oct, ratio) beside it;
  *   2. every described control whose meaning the LV2 table maps (param:gain, ...) carries it as its port's
- *      lv2:designation in the generated TTL, and no other control does: the 169 of this release, by term;
+ *      lv2:designation in the generated TTL, and no other control does: by term, as many as the declarations' controls
+ *      state, over a pinned set of terms;
  *   3. the three ratio controls state urn:openmixer:unit#ratio, and the TTL defines it;
  *   4. each generated header's OMX_<K>_PARAM_MODULES is its descriptor's groups as module paths, "" without one.
  *   5. the installed contract's directories are asked of pkg-config once per pkg-config environment, not once per
@@ -25,10 +26,10 @@
  *      (sorting rows V19, M5; omx-plugins#182): the CLAP unit row's are omx-clap's OMX_PARAM_CONTRACT_UNIT_IDS, whole,
  *      and a declared unit reaches the same LV2 unit by its symbol or its PARAM_UNITS id (% and percent: units:pc).
  *   9. a meaning LV2's param: vocabulary has no term for (knee, makeup) is designated by the urn plugin-db declares for
- *      it (LV2_OPENMIXER_MEANING_IDS, read through plugin-hostd's lv2:designation row; omx-plugins#12), on a copy of the
+ *      it (LV2_OPENMIXER_MEANING_IDS, read through the lv2 table's lv2:designation row; omx-plugins#12), on a copy of the
  *      contract directory holding both, and the TTL defines each such Property; plugin-db's mapping absent is refused.
  *
- * Its arms, on a copy of the contract directory whose plugin-hostd/lv2 domain (PLUGIN_HOSTD_LV2_MAP) or plugin-db's lv2
+ * Its arms, on a copy of the contract directory whose omx-clap/lv2 domain (OMX_CLAP_LV2_MAP) or plugin-db's lv2
  * domain is edited: a meaning's row removed loses its designations, a unit's row removed loses its unit, two pairs
  * mapping one value are refused; the table as the old sheet, an owner's mapping item absent, a domain that is not the
  * owner's and a row its owner holds no pair for are each refused by name; a code renamed in omx-clap's sheet is the
@@ -37,7 +38,7 @@
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { loadDecl, pluginDirs, ROOT } from '../gen.mjs';
+import { loadDecl, paramsHeaderName, pluginDirs, ROOT } from '../gen.mjs';
 import { descriptorFile } from '../descriptor.mjs';
 import { FACE_ENABLED_DESIGNATION, declaredDesignation, lv2Designation, lv2UnitNames, tablesDir } from '../format-tables.mjs';
 import { installedContractDir } from '../omx-contract.mjs';
@@ -90,9 +91,18 @@ check('every described control whose meaning the LV2 table maps is designated by
 // LV2 table maps enabled to it and controls state enabled (a band's switch); with lv2Designation the same read finds them
 check('no declared control is designated lv2:enabled, the face\'s own port is', got.filter((g) => g.endsWith(` ${FACE_ENABLED_DESIGNATION}`)), []);
 check('arm: read through the LV2 table alone, the controls that state enabled would be lv2:enabled', lv2Designation('enabled'), FACE_ENABLED_DESIGNATION);
-const byTerm = {};
-for (const g of got) byTerm[g.split(' ')[1]] = (byTerm[g.split(' ')[1]] ?? 0) + 1;
-check('the designations of this release, by term', Object.fromEntries(Object.entries(byTerm).sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0]))), { 'param:gain': 138, 'param:frequency': 101, 'param:threshold': 27, 'param:release': 26, 'param:attack': 20, 'param:ratio': 19, 'param:wetDryRatio': 16, 'param:cutoffFrequency': 6, 'param:delay': 6, 'param:bypass': 5, 'param:hold': 5, 'param:decay': 1, 'param:resonance': 1 });
+// the count of each term, the TTLs' against the declarations' (each described control's meaning through the LV2 table):
+// computed from the declarations, so a plugin added or changed moves no number here. What stays pinned is the set of
+// terms: a term the table maps for the first time, or one no control states any more, is a change of the table's
+// reading to look at, never a new plugin's
+const byTerm = (rows) => {
+  const out = {};
+  for (const g of rows) out[g.split(' ')[1]] = (out[g.split(' ')[1]] ?? 0) + 1;
+  return Object.fromEntries(Object.entries(out).sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0])));
+};
+check('the designations of this release, by term, are the declarations\' count', byTerm(got), byTerm(want));
+const TERMS = ['param:attack', 'param:bypass', 'param:cutoffFrequency', 'param:decay', 'param:delay', 'param:frequency', 'param:gain', 'param:hold', 'param:ratio', 'param:release', 'param:resonance', 'param:threshold', 'param:wetDryRatio'];
+check('the terms the designations use are the pinned set', Object.keys(byTerm(got)).sort(), TERMS);
 
 // 3. the ratio unit
 const ratios = [];
@@ -106,15 +116,15 @@ check('the ratio controls state urn:openmixer:unit#ratio, defined in their TTL',
 
 // 4. the CLAP modules
 for (const dir of pluginDirs()) {
-  const d = loadDecl(dir), header = join(dir, 'generated', `omx_${d.kernel}_params.h`);
+  const d = loadDecl(dir), header = join(dir, 'generated', paramsHeaderName(d));
   if (!existsSync(header)) continue;
   const body = readFileSync(header, 'utf8').match(new RegExp(`OMX_${d.kernel.toUpperCase()}_PARAM_MODULES\\[[^\\]]*\\] = \\{\\n([\\s\\S]*?)\\n\\};`))?.[1];
   const modules = body === undefined ? undefined : [...body.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((m) => m[1]);
   check(`${d.stem}: the CLAP modules are its descriptor's groups`, modules, d.params.map((_, i) => (d.descriptor?.controls[i]?.group ?? []).join('/')));
 }
 
-// the arms, on a copy of the contract directory with one domain edited (the tables are plugin-hostd's domains
-// plugin-hostd/clap and plugin-hostd/lv2, <contractdir>/plugin-hostd/<format>/<format>.json, an x-kind map item each;
+// the arms, on a copy of the contract directory with one domain edited (the tables are omx-clap's domains
+// omx-clap/clap and omx-clap/lv2, <contractdir>/omx-clap/<format>/<format>.json, an x-kind map item each;
 // the unit and meaning pairs are plugin-db's domain lv2 and omx-clap's omx-param-contract)
 const scratch = join(ROOT, 'build', 'tmp', 'format-tables');
 rmSync(scratch, { recursive: true, force: true });
@@ -128,8 +138,8 @@ const broken = (name, domain, edit) => {
   writeFileSync(file, JSON.stringify(t));
   return dir;
 };
-const LV2_MAP = 'plugin-hostd/lv2';
-const dropRow = (key) => (t, s) => { s.PLUGIN_HOSTD_LV2_MAP.oneOf = s.PLUGIN_HOSTD_LV2_MAP.oneOf.filter((r) => r.const !== key); };
+const LV2_MAP = 'omx-clap/lv2';
+const dropRow = (key) => (t, s) => { s.OMX_CLAP_LV2_MAP.oneOf = s.OMX_CLAP_LV2_MAP.oneOf.filter((r) => r.const !== key); };
 // each arm runs in a process of its own: the tables are read once per process
 const arm = (dir, code) => spawnSync(process.execPath, ['--input-type=module', '-e', code], { cwd: ROOT, env: { ...process.env, OMX_INSTALLED_CONTRACTDIR: dir }, encoding: 'utf8' });
 const FT = JSON.stringify(join(ROOT, 'tools', 'format-tables.mjs'));
@@ -140,14 +150,16 @@ r = arm(broken('no-db', LV2_MAP, dropRow('units:db')), `import { lv2UnitRef } fr
 check('arm: the units:db row removed, dB has no LV2 unit', r.stdout.trim(), 'undefined');
 r = arm(broken('twice', 'lv2', (t, s) => { s.LV2_OPENMIXER_UNIT_IDS.oneOf.push({ const: 'dB', title: 'db', 'x-uri': 'urn:openmixer:unit#dB' }); }), `import { lv2UnitRef } from ${FT}; lv2UnitRef('dB');`);
 check('arm: two pairs mapping dB are refused', refused(r, /maps controls\[\]\.travel\.unit "dB" from units:db and urn:openmixer:unit#dB/), true);
-r = arm(broken('sheet', LV2_MAP, (t, s) => { s.PLUGIN_HOSTD_LV2_MAP['x-kind'] = 'sheet'; }), `import { lv2UnitRef } from ${FT}; lv2UnitRef('dB');`);
-check('arm: the table as a sheet, not x-kind map, is refused by name', refused(r, /holds no PLUGIN_HOSTD_LV2_MAP map of format lv2/), true);
+r = arm(broken('sheet', LV2_MAP, (t, s) => { s.OMX_CLAP_LV2_MAP['x-kind'] = 'sheet'; }), `import { lv2UnitRef } from ${FT}; lv2UnitRef('dB');`);
+check('arm: the table as a sheet, not x-kind map, is refused by name', refused(r, /holds no OMX_CLAP_LV2_MAP map of format lv2/), true);
+r = arm(broken('table-not-owner', LV2_MAP, (t) => { t.info['x-owner'] = 'plugin-hostd'; }), `import { lv2UnitRef } from ${FT}; lv2UnitRef('dB');`);
+check('arm: a format table that is not omx-clap\'s is refused by name', refused(r, /the domain omx-clap\/lv2 is "plugin-hostd"'s, not omx-clap's/), true);
 r = arm(broken('no-unit-ids', 'lv2', (t, s) => { delete s.LV2_UNIT_IDS; }), `import { lv2UnitRef } from ${FT}; lv2UnitRef('dB');`);
 check('arm: plugin-db\'s LV2_UNIT_IDS absent, refused by name', refused(r, /holds no LV2_UNIT_IDS \(plugin-db-contract >= 0\.5\.1\)/), true);
 r = arm(broken('not-owner', 'lv2', (t) => { t.info['x-owner'] = 'plugin-hostd'; }), `import { lv2Designation } from ${FT}; lv2Designation('gain');`);
 check('arm: a lv2 domain that is not plugin-db\'s is refused by name', refused(r, /the domain lv2 is "plugin-hostd"'s, not plugin-db's/), true);
 r = arm(broken('no-gain-pair', 'lv2', (t, s) => { s.LV2_DESIGNATION_MEANINGS.oneOf = s.LV2_DESIGNATION_MEANINGS.oneOf.filter((w) => w.const !== 'gain'); }), `import { lv2Designation } from ${FT}; lv2Designation('gain');`);
-check('arm: a meaning row whose owner holds no pair (gain) is refused by name', refused(r, /lv2 row param:gain \(designation-meaning, LV2_PARAMETERS_TERMS#gain\) has no pair in its owner's mapping/), true);
+check('arm: a meaning row whose owner holds no pair (gain) is refused by name', refused(r, /the lv2 table's row param:gain \(designation-meaning, LV2_PARAMETERS_TERMS#gain\) has no pair in its owner's mapping/), true);
 r = arm(broken('clap-code', 'omx-param-contract', (t, s) => { const v = s.OMX_PARAM_CONTRACT_UNIT_IDS['x-value']; v.percent_code = v.pc; delete v.pc; }), `import { lookupValues } from ${FT}; console.log(JSON.stringify(lookupValues('clap', 'controls[].travel.unit')));`);
 check('arm: a code renamed in omx-clap\'s sheet (pc -> percent_code) is the code the CLAP unit row reads', r.status === 0 ? [JSON.parse(r.stdout).pc, JSON.parse(r.stdout).percent_code] : r.stderr.trim().split('\n').pop(), [undefined, 'percent']);
 rmSync(scratch, { recursive: true, force: true });
@@ -281,7 +293,7 @@ rmSync(scratch, { recursive: true, force: true });
       writeFileSync(file, JSON.stringify(doc));
     };
     edit(LV2_MAP, (s) => {
-      const row = s.PLUGIN_HOSTD_LV2_MAP.oneOf.find((x) => x.const === 'lv2:designation');
+      const row = s.OMX_CLAP_LV2_MAP.oneOf.find((x) => x.const === 'lv2:designation');
       delete row['x-extension'];
       row['x-word'] = { word: 'controls[].meaning', transform: 'designation-meaning' };
     });

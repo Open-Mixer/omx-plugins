@@ -21,6 +21,14 @@
  * asks for, as the CLAP latency extension says. The plan runs again IN PLACE (each output the buffer of
  * its input), bit for bit the first run; and, through CLAP, with each block split in two, its second half
  * carrying no event, bit for bit the kernel resolving the same values again before that half.
+ * The declaration's meters: after every block of the plan, through the CLAP face's clap.meters/1 and
+ * the LV2 face's output control ports (one per channel, the value as a float) at every declared rate,
+ * every channel of every meter is held bit for bit to a reference computed here
+ * from the same block: a gain reduction to what the reference's instance holds at its declared field
+ * (0 while bypassed), a level to the peak of the block's input or of the reference's output, in dBFS,
+ * floored at the meter's display minimum. The meters are listed as declared, every one coherent;
+ * nothing is read before the first block (docs/meters.md).
+ * The plan must make the kernel reduce gain.
  */
 #include <dlfcn.h>
 #include <math.h>
@@ -33,10 +41,12 @@
 #include <clap/clap.h>
 #include <lilv/lilv.h>
 
-#include "omx_transient_params.h"
+#include "transient_params.h"
 
-#include <omxdsp/fx/omx_transient_instance.h>
-#include <omxdsp/omx_denormal.h>
+#include <omx-dsp/fx/transient_instance.h>
+#include <omx-dsp/denormal.h>
+#include <omx-clap/host.h>  /* OMX_CLAP_METER_IS_HELD, OMX_CLAP_METER_HAS_CLIP */
+#include <omx-clap/meters.h>
 
 #define NP OMX_TRANSIENT_PARAM_COUNT
 /* 1 when the face takes a sidechain key. */
@@ -80,6 +90,24 @@ static const float STEP[NP] = { 0.48f, 0.48f, 2.4f, 98.0f, 0.36f };
 static const bool UNUSED[NP] = { false, false, false, false, false };
 
 static int failures;
+
+/* The meters, the declaration's `meters` in order: each one's name, kind, channels, where they start
+ * among the NV values of a block, and display range; the reference's values after every block of the
+ * plan, and what the face reported then (NaN: nothing): the CLAP face's clap.meters/1, the LV2 face's
+ * output control ports. Set for the run of the plan. */
+#define NM 2u
+#define NV 2u
+static const struct {
+  const char *name;
+  uint32_t kind, channels, at;
+  double min, max;
+  uint32_t flags;
+} METERS[NM] = {
+    {"attackGain", CLAP_METER_KIND_GAIN_REDUCTION, 1u, 0u, (double)OMX_TRANSIENT_READOUT_ATTACK_GAIN_DB_MIN, (double)OMX_TRANSIENT_READOUT_ATTACK_GAIN_DB_MAX, CLAP_METER_IS_COHERENT | OMX_CLAP_METER_IS_HELD},
+    {"sustainGain", CLAP_METER_KIND_GAIN_REDUCTION, 1u, 1u, (double)OMX_TRANSIENT_READOUT_SUSTAIN_GAIN_DB_MIN, (double)OMX_TRANSIENT_READOUT_SUSTAIN_GAIN_DB_MAX, CLAP_METER_IS_COHERENT | OMX_CLAP_METER_IS_HELD},
+};
+static double *meters_want, *meters_got;
+static bool meters_early, meters_listed;
 
 static void check(bool ok, const char *face, double sr, const char *what) {
   if (!ok) failures++;
@@ -184,6 +212,11 @@ static void reference(double sr, int off, const float *key, const float *il, con
       (void)key;
       omx_transient_instance_run(&inst, il + at, ir + at, ol + at, orr + at, frames);
 #endif
+      if (meters_want) {
+        double *mw = meters_want + (b * STRETCH + r) * NV;
+        mw[0] = k->bypass ? 0.0 : (double)omx_transient_instance_attack_gain_db(&inst);
+        mw[1] = k->bypass ? 0.0 : (double)omx_transient_instance_sustain_gain_db(&inst);
+      }
       at += frames;
     }
   }
@@ -219,11 +252,20 @@ static void run_checks(const char *face, Driver *d, double sr, bool keyed, bool 
   const char *pass = KEYED ? (keyed ? " (keyed)" : " (no key)") : "";
   char what[200];
   omx_denormals_off(); /* the faces run with flush-to-zero; so does the reference */
+  const bool metering = true, lv2 = strcmp(face, "lv2") == 0;
+  const uint32_t nm = (uint32_t)NBLOCKS * STRETCH * NV;
+  double *mwant = calloc(nm, sizeof(double)), *mgot = calloc(nm, sizeof(double));
+  if (!mwant || !mgot) abort();
+  meters_want = mwant;
   uint32_t want = 0;
   reference(sr, -1, key, il, ir, wl, wr, &want);
+  meters_want = NULL;
+  meters_got = metering ? mgot : NULL;
+  meters_early = meters_listed = false;
   uint32_t lat = 99;
   latency_broke = false;
   bool ran = d->run(d->face, PLAN, NBLOCKS, sr, key, il, ir, ol, orr, &lat);
+  meters_got = NULL;
   bool ident = ran && same(ol, wl, n) && same(orr, wr, n);
   for (uint32_t i = 0; ran && !ident && i < n; i++)
     if (memcmp(ol + i, wl + i, sizeof(float)) != 0 || memcmp(orr + i, wr + i, sizeof(float)) != 0) {
@@ -259,6 +301,42 @@ static void run_checks(const char *face, Driver *d, double sr, bool keyed, bool 
     check(ran && q && quiet_blocks > 0 && same(xl, wl, n) && same(xr, wr, n), face, sr, what);
     reference(sr, -1, key, il, ir, wl, wr, NULL); /* the arms below read the whole-block reference */
   }
+  if (metering) {
+    bool agrees = ran, reduces = false, legs = false, shaped = false;
+    /* an LV2 output control port carries a float: the reference's value as the face writes it */
+    if (lv2)
+      for (uint32_t i = 0; i < nm; i++) mwant[i] = (double)(float)mwant[i];
+    for (uint32_t i = 0; i < nm; i++)
+      if (agrees && memcmp(&mwant[i], &mgot[i], sizeof(double)) != 0) {
+        uint32_t m = 0;
+        while (m + 1 < NM && METERS[m + 1].at <= i % NV) m++;
+        fprintf(stderr, "  meter %s channel %u differs after block %u: got %.17g, reference %.17g\n", METERS[m].name,
+                i % NV - METERS[m].at, i / NV, mgot[i], mwant[i]);
+        agrees = false;
+      }
+    for (uint32_t b = 0; b < nm / NV; b++)
+      for (uint32_t m = 0; m < NM; m++) {
+        const double *v = mwant + b * NV + METERS[m].at;
+        if (METERS[m].kind == CLAP_METER_KIND_GAIN_REDUCTION) reduces = reduces || v[0] < 0.0;
+        if (METERS[m].kind == CLAP_METER_KIND_LEVEL) legs = legs || v[0] != v[1];
+        for (uint32_t o = 0; o < NM; o++)
+          if (o != m && METERS[o].kind == CLAP_METER_KIND_LEVEL && METERS[m].kind == CLAP_METER_KIND_LEVEL)
+            shaped = shaped || memcmp(v, mwant + b * NV + METERS[o].at, 2 * sizeof(double)) != 0;
+      }
+    (void)reduces, (void)legs, (void)shaped;
+    snprintf(what, sizeof what, "%s%s", lv2 ? "the LV2 face has an output control port per channel of every meter" : "clap.meters/1 lists the declaration's meters, every one coherent", pass);
+    check(ran && meters_listed, face, sr, what);
+    snprintf(what, sizeof what, "every channel of every meter is the reference's after every block%s", pass);
+    check(agrees, face, sr, what);
+    snprintf(what, sizeof what, "the kernel reduces gain in the plan%s", pass);
+    check(reduces, face, sr, what);
+    if (!lv2) {
+      snprintf(what, sizeof what, "no meter value before the first block%s", pass);
+      check(ran && !meters_early, face, sr, what);
+    }
+  }
+  free(mwant);
+  free(mgot);
   if (KEYED && keyed) {
     /* the key must reach the detector: the same plan with no key routed differs */
     reference(sr, -1, NULL, il, ir, xl, xr, NULL);
@@ -337,6 +415,19 @@ static bool clap_param(const clap_plugin_params_t *pp, const clap_plugin_t *p, c
   return false;
 }
 
+/* The face's meter list is the declaration's: the ids, names, kinds, channels and ranges, every one coherent. */
+static bool meters_listed_ok(const clap_plugin_meters_t *mx, const clap_plugin_t *p) {
+  if (mx->count(p) != NM) return false;
+  for (uint32_t m = 0; m < NM; m++) {
+    clap_meter_info_t info;
+    if (!mx->get_info(p, m, &info) || info.id != m || strcmp(info.name, METERS[m].name) != 0 ||
+        info.kind != METERS[m].kind || info.flags != METERS[m].flags || info.channel_count != METERS[m].channels ||
+        info.min_value != METERS[m].min || info.max_value != METERS[m].max)
+      return false;
+  }
+  return true;
+}
+
 static bool clap_run(void *face, const Block *plan, size_t nblocks, double sr, const float *key, const float *il,
                      const float *ir, float *ol, float *orr, uint32_t *latency) {
   ClapFace *c = (ClapFace *)face;
@@ -348,6 +439,10 @@ static bool clap_run(void *face, const Block *plan, size_t nblocks, double sr, c
   restart_asked = false;
   bool ok = pp && lat && p->activate(p, sr, 1, longest_block(sr)) && p->start_processing(p);
   const uint32_t activated = ok ? lat->get(p) : 0;
+  const clap_plugin_meters_t *mx = (const clap_plugin_meters_t *)p->get_extension(p, CLAP_EXT_METERS);
+  double early;
+  if (meters_got) meters_listed = mx && meters_listed_ok(mx, p);
+  if (meters_got && ok && mx && mx->get_values(p, 0, &early, 1) != 0) meters_early = true;
   clap_id ids[NP + 1];
   for (uint32_t i = 0; ok && i < NP; i++) ok = clap_param(pp, p, OMX_TRANSIENT_PARAMS[i].name, &ids[i]);
   ok = ok && clap_param(pp, p, NULL, &ids[NP]);
@@ -376,6 +471,11 @@ static bool clap_run(void *face, const Block *plan, size_t nblocks, double sr, c
                          .audio_inputs_count = key ? 2u : 1u, .audio_outputs_count = 1, .in_events = &in,
                          .out_events = &out};
     ok = p->process(p, &pr) != CLAP_PROCESS_ERROR;
+    for (uint32_t m = 0; meters_got && m < NM; m++) {
+      double *v = meters_got + b * NV + METERS[m].at;
+      if (!mx || mx->get_values(p, m, v, METERS[m].channels) != METERS[m].channels)
+        for (uint32_t c = 0; c < METERS[m].channels; c++) v[c] = NAN;
+    }
     at += frames;
     }
   }
@@ -441,6 +541,20 @@ static bool lv2_run(void *face, const Block *plan, size_t nblocks, double sr, co
   ok = (cp[NP] = port_of(l, "enabled")) >= 0 && ok;
   ok = (cp[NP + 1] = port_of(l, "latency")) >= 0 && ok;
   for (uint32_t i = 0; ok && i < NP + 2; i++) lilv_instance_connect_port(inst, (uint32_t)cp[i], &cv[i]);
+  /* each meter's channels at their output control ports: the meter's name for one channel, <name>_<c> for more */
+  float mo[NV];
+  bool listed = ok;
+  for (uint32_t m = 0; m < NM; m++)
+    for (uint32_t c = 0; c < METERS[m].channels; c++) {
+      char sym[64];
+      if (METERS[m].channels == 1u) snprintf(sym, sizeof sym, "%s", METERS[m].name);
+      else snprintf(sym, sizeof sym, "%s_%u", METERS[m].name, c);
+      const int32_t mp = port_of(l, sym);
+      listed = listed && mp >= 0;
+      mo[METERS[m].at + c] = NAN;
+      if (ok && mp >= 0) lilv_instance_connect_port(inst, (uint32_t)mp, &mo[METERS[m].at + c]);
+    }
+  if (meters_got) meters_listed = listed;
   if (ok) lilv_instance_activate(inst);
   uint32_t at = 0;
   for (size_t b = 0; ok && b < nblocks * STRETCH; b++) {
@@ -456,6 +570,7 @@ static bool lv2_run(void *face, const Block *plan, size_t nblocks, double sr, co
 #endif
     const uint32_t frames = frames_of(k, sr);
     lilv_instance_run(inst, frames);
+    for (uint32_t i = 0; meters_got && i < NV; i++) meters_got[b * NV + i] = (double)mo[i];
     at += frames;
   }
   if (ok) lilv_instance_deactivate(inst);

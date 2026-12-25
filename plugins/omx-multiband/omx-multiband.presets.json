@@ -1,0 +1,8 @@
+{
+  "$comment": "omx-multiband's factory presets, a hand-written file of its folder: tools/gen-presets.mjs writes presets/<plugin id>/<preset id>.json and the bundle's presets.ttl from it (docs/presets.md). Each preset names the values it changes, the rest come up at the declared defaults; a choice is written by its label. The card's uses (FX-3): in-ear mixes, a vocal whose low mid swells, a playback bus.",
+  "presets": [
+    {"id": "iem-control", "name": "IEM Control", "values": {"bands": 3, "thresholdDb1": -24, "ratio1": 2.5, "thresholdDb2": -24, "ratio2": 2.5, "thresholdDb3": -24, "ratio3": 2.5}},
+    {"id": "vocal-low-mid", "name": "Vocal Low Mid", "values": {"bands": 3, "thresholdDb1": -30, "ratio1": 3, "thresholdDb2": -18, "ratio2": 3, "thresholdDb3": -18, "ratio3": 3, "xoverHz1": 250, "xoverHz2": 2500}},
+    {"id": "playback-bus", "name": "Playback Bus", "values": {"bands": 4, "thresholdDb1": -20, "ratio1": 2, "thresholdDb2": -20, "ratio2": 2, "thresholdDb3": -20, "ratio3": 2, "thresholdDb4": -20, "ratio4": 2}}
+  ]
+}

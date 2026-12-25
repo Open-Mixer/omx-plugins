@@ -44,6 +44,7 @@
  *       the same samples. Run once with the bypass off and once with it on. An empty state must be
  *       refused, the instance's values untouched. `PASS state ...` / `FAIL state ...` lines.
  */
+#include <assert.h>
 #include <dlfcn.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -187,9 +188,14 @@ static void make_side(float *k) {
 
 static float *side;
 
-/** One run from a fresh instance, the `n` (id, value) pairs set before the first block. */
+/** One run from a fresh instance, the `n` (id, value) pairs set before the first block; every input port past the
+ * main one has each of its channels fed the side signal.
+ * PRE: `path` names a .clap; `ids`/`vals` hold `n` pairs; the four buffers hold FRAMES samples; `side` is made.
+ * POST: 1 with FRAMES output samples written (the last a number, not NaN) and the instance closed, else 0 with the
+ *       reason on stderr. */
 static int render(const char *path, const clap_id *ids, const double *vals, uint32_t n, const float *in_l,
                   const float *in_r, float *out_l, float *out_r) {
+  assert(path && (n == 0 || (ids && vals)) && in_l && in_r && out_l && out_r && side);
   Clap c;
   if (!clap_open(&c, path)) return 0;
   if (!c.plugin->activate(c.plugin, RATE, 1, BLOCK) || !c.plugin->start_processing(c.plugin)) {
@@ -211,9 +217,14 @@ static int render(const char *path, const clap_id *ids, const double *vals, uint
     ain[k] = (clap_audio_buffer_t){side_ch + side_first[k - 1], NULL, nside - side_first[k - 1], 0, 0};
   }
   if (nin > 1u + MAX_SIDE) nin = 1u + MAX_SIDE;
+  /* A face with a MONO main reads its other legs as references to it (docs/reference-inputs.md): they carry the main
+   * signal itself, a fully coherent bleed, so a control that acts on what the references explain is heard. Every
+   * other face's side legs carry the side signal. */
+  clap_audio_port_info_t main_pi;
+  const int mono_main = ap && ap->get(c.plugin, 0, true, &main_pi) && main_pi.channel_count == 1u;
   static EvList evs;
   for (uint32_t f = 0; f < FRAMES; f += BLOCK) {
-    for (uint32_t k = 0; k < nside; k++) side_ch[k] = side + f;
+    for (uint32_t k = 0; k < nside; k++) side_ch[k] = (float *)(mono_main ? in_l : side) + f;
     evs.n = 0;
     for (uint32_t k = 0; f == 0 && k < n; k++) {
       clap_event_param_value_t *e = &evs.ev[evs.n++];
@@ -258,6 +269,7 @@ static int render(const char *path, const clap_id *ids, const double *vals, uint
   c.plugin->stop_processing(c.plugin);
   c.plugin->deactivate(c.plugin);
   clap_close(&c);
+  assert(out_l[FRAMES - 1u] == out_l[FRAMES - 1u] && out_r[FRAMES - 1u] == out_r[FRAMES - 1u]); /* the last sample a number */
   return 1;
 }
 

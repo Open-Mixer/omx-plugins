@@ -28,14 +28,14 @@ const HERE = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const RECORD = join('tools', 'plugin-versions.json');
 // the packages whose installed headers are a plugin's content, by pkg-config name, and the directory of the include
 // directory their headers are in: its DSP, its contract and the CLAP ABI's openmixer extensions (BUILDING.md)
-const PACKAGES = { omxdsp: 'omxdsp', 'omx-contract': 'omxcontract', 'omx-clap': 'omx-clap-host' };
+const PACKAGES = { 'omx-dsp': 'omx-dsp', 'omx-contract': 'omx-contract', 'omx-clap': 'omx-clap' };
 
 class Unmeasurable extends Error {}
 
 const sha = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
 /** The include directories of the content packages: [{ dir, under }], a header being content when it lies in
- * <dir>/<under>/, and named by its path below <dir> (omxdsp/fx/omx_comp_instance.h). */
+ * <dir>/<under>/, and named by its path below <dir> (omx-dsp/fx/comp_instance.h). */
 function packageDirs() {
   const dirs = [];
   for (const [p, under] of Object.entries(PACKAGES)) {
@@ -64,12 +64,18 @@ function compileInputs(dir) {
   return [...out];
 }
 
-/** A file's text with plugin `stem`'s own version masked: the generated header's <NAME>_VERSION and the LV2 plugin
- * file's two version lines. Every other byte is the file's. */
+/** A file's text without the version numbers: the plugin's own (the generated header's <NAME>_VERSION, the LV2 plugin
+ * file's two version lines) and omx-dsp's in its all.h, which rise with every release of the library and change no plugin.
+ * PRE: `bytes` is the whole file, a Buffer.
+ * POST: the file's bytes with those numbers left out and every other byte kept, so a header whose code changed differs. */
 function masked(bytes) {
-  return Buffer.from(bytes.toString('latin1')
+  if (!Buffer.isBuffer(bytes)) throw new TypeError('masked: PRE: the file is a Buffer');
+  const out = Buffer.from(bytes.toString('latin1')
     .replace(/^(#define OMX_\w+_VERSION ")[^"]*(")/gm, '$1$2')
+    .replace(/^(#define OMXDSP_VERSION_(?:MAJOR|MINOR|PATCH) )\d+/gm, '$1')
     .replace(/(lv2:(?:minor|micro)Version )\d+/g, '$1'), 'latin1');
+  if (out.length > bytes.length) throw new Error('masked: POST: only the version numbers are left out');
+  return out;
 }
 
 const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]));
@@ -163,10 +169,10 @@ function selfTest() {
     const undoDown = edit(desc, `"version": "${v}"`, `"version": "${down}"`);
     expect('its version lowered', 'version-went-down omx-comp');
     undoDown();
-    const undoMasked = edit('plugins/omx-comp/generated/omx_comp_params.h', `_VERSION "${v}"`, `_VERSION "${up}"`);
+    const undoMasked = edit('plugins/omx-comp/generated/comp_params.h', `_VERSION "${v}"`, `_VERSION "${up}"`);
     expect('only the version stamped in its generated header', '');
     undoMasked();
-    undoSrc = edit('include/omx_lv2_face.h', '\n', '\n/* a change of the shared LV2 face */\n');
+    undoSrc = edit('include/omx-plugins/lv2_face.h', '\n', '\n/* a change of the shared LV2 face */\n');
     const { red } = check(root);
     const lv2 = red.filter((r) => r.verdict === 'content-without-version').length;
     if (lv2 > 1 && red.every((r) => r.stem !== 'omx-test-sine-voice')) console.log(`PASS plugin-versions self-test: the shared LV2 face changed is red for the ${lv2} plugins that compile it, and for no CLAP-only test instrument`);

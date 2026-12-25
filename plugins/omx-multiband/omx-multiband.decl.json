@@ -207,31 +207,31 @@
   "meters": [
     {
       "id": "band1Gr",
-      "kind": "gain_reduction",
+      "kind": "gain-reduction",
       "read": "band_gr_db(0)",
       "readout": "BAND1_GAIN_REDUCTION_DB"
     },
     {
       "id": "band2Gr",
-      "kind": "gain_reduction",
+      "kind": "gain-reduction",
       "read": "band_gr_db(1)",
       "readout": "BAND2_GAIN_REDUCTION_DB"
     },
     {
       "id": "band3Gr",
-      "kind": "gain_reduction",
+      "kind": "gain-reduction",
       "read": "band_gr_db(2)",
       "readout": "BAND3_GAIN_REDUCTION_DB"
     },
     {
       "id": "band4Gr",
-      "kind": "gain_reduction",
+      "kind": "gain-reduction",
       "read": "band_gr_db(3)",
       "readout": "BAND4_GAIN_REDUCTION_DB"
     },
     {
       "id": "band5Gr",
-      "kind": "gain_reduction",
+      "kind": "gain-reduction",
       "read": "band_gr_db(4)",
       "readout": "BAND5_GAIN_REDUCTION_DB"
     }

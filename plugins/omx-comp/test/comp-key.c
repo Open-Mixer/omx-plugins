@@ -27,10 +27,10 @@
  * The threshold, ratio, knee and times are the declared defaults; the key's level is chosen above the
  * threshold by more than half the knee, so the law is the straight line past the knee.
  */
-#include "omx_comp_params.h"
+#include "comp_params.h"
 #include "face-driver.h"
 
-#include <omxdsp/fx/omx_comp_instance.h>
+#include <omx-dsp/fx/comp_instance.h>
 
 #define NP OMX_COMP_PARAM_COUNT
 #define BLOCK 256u

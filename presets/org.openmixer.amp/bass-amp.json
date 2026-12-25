@@ -1,0 +1,65 @@
+{
+  "format": "org.openmixer.preset/1",
+  "plugin": {
+    "id": "org.openmixer.amp"
+  },
+  "id": "bass-amp",
+  "name": "Bass Amp",
+  "carries": "params",
+  "params": [
+    {
+      "symbol": "gainDb",
+      "unit": "dB",
+      "value": 12
+    },
+    {
+      "symbol": "bass",
+      "unit": "none",
+      "value": 7
+    },
+    {
+      "symbol": "mid",
+      "unit": "none",
+      "value": 4
+    },
+    {
+      "symbol": "treble",
+      "unit": "none",
+      "value": 4
+    },
+    {
+      "symbol": "presence",
+      "unit": "none",
+      "value": 4
+    },
+    {
+      "symbol": "sagPct",
+      "unit": "percent",
+      "value": 30
+    },
+    {
+      "symbol": "masterDb",
+      "unit": "dB",
+      "value": 6
+    },
+    {
+      "symbol": "cabinet",
+      "unit": "none",
+      "value": 4,
+      "label": "1x15 bass"
+    },
+    {
+      "symbol": "micPct",
+      "unit": "percent",
+      "value": 40
+    },
+    {
+      "symbol": "outputDb",
+      "unit": "dB",
+      "value": -3
+    }
+  ],
+  "createdAt": "2026-10-17T00:00:00Z",
+  "modifiedAt": "2026-10-17T00:00:00Z",
+  "copyOf": null
+}

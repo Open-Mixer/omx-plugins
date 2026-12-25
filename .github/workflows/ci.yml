@@ -129,19 +129,16 @@ jobs:
       # an ordinary run builds against the channel, never staging (D25): tools/from-channel-check.sh
       - name: Every omx package comes from the channel
         env:
-          # a wave's run builds against its devel channel and staging (Open-Mixer/.github#329)
-          OMX_WAVE: ${{ ((startsWith(github.event_name, 'pull_request') && github.base_ref == 'devel') || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')) && vars.OMX_DEVEL_CHANNEL || '' }}
+          # a run into devel builds against the ONE devel channel and staging, as add-openmixer reads them with or without a
+          # named channel (`devel`, channel-level.sh's word for devel/rolling; Open-Mixer/.github#329)
+          OMX_WAVE: ${{ ((startsWith(github.event_name, 'pull_request') && github.base_ref == 'devel') || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')) && (vars.OMX_DEVEL_CHANNEL || 'devel') || '' }}
           # and the base waves add-openmixer's devel-base added beneath it
           OMX_DEVEL_BASE: ${{ ((startsWith(github.event_name, 'pull_request') && github.base_ref == 'devel') || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')) && vars.OMX_DEVEL_BASE || '' }}
         run: tools/from-channel-check.sh
 
       - name: The version agrees everywhere it is written
         id: handback-version
-        run: |
-          set -euo pipefail
-          v=$(make -s version)
-          grep -q "^Version: $v\$" packaging/omx-plugins.spec
-          head -1 debian/changelog | grep -q "^omx-plugins ($v) "
+        uses: Open-Mixer/.github/.github/actions/version-sites@openmixer-v1  # version-sites.txt: the list devel-bump.py raises
 
       - name: The packaging declares each dependency's range once, the same for RPM and DEB
         id: handback-deps
@@ -149,6 +146,9 @@ jobs:
           set -euo pipefail
           tools/deps-check.sh
           tools/deps-check.sh --self-test
+          # the packaging and CI name the pkg-config module as lib/omx-plugins.pc.in installs it (omx-plugins#305)
+          tools/pc-name-check.sh
+          tools/pc-name-check.sh --self-test
 
       - name: No source carries a copy of a function omx-dsp exports, and a planted copy goes red
         id: handback-dsp-copies
@@ -174,8 +174,19 @@ jobs:
         id: handback-instrument-packs
         run: |
           set -euo pipefail
-          dnf install -y --setopt=install_weak_deps=False plugin-qualification-db plugin-qualification-records omx-clap-contract
+          dnf install -y --setopt=install_weak_deps=False plugin-qualification-db plugin-qualification-db-base omx-clap-contract
           make instrument-packs-check
+
+      # no domain's word list is written again (omx-contract docs/restated-words.md): every
+      # words item of the house vocabulary, installed beside omx-contract (each *-contract package of the channel). The
+      # restatements this tree holds are named on every run and only go down (--known); --sabotage
+      # plants a copy of an item in a scratch file, which must be seen
+      - name: restated-words over every words item, exactly --known
+        run: |
+          set -euo pipefail
+          git config --global --add safe.directory "$PWD"
+          dnf install -y --setopt=install_weak_deps=False omx-contract $(dnf repoquery -q --available --qf '%{name}\n' '*-contract' | sort -u)
+          omx-contract restated-words . --all --known 42 --sabotage --contract-dir /usr/share/omx-contract/contract.d
 
       - name: make test, and nothing skipped
         id: handback-test
@@ -187,6 +198,23 @@ jobs:
       - name: Every plugin has every artifact of the plugin recipe
         id: handback-completeness
         run: make completeness
+
+      # a pull request that adds a plugin adds its folder and nothing else by hand (omx-plugins#308): every other file
+      # it changes is what node tools/gen.mjs writes, regenerated, and every catalog entry a person's or a draft
+      - name: A new plugin is its folder, the rest generated
+        id: handback-new-plugin-diff
+        env:
+          NEW_PLUGIN_BASE: ${{ github.event.pull_request.base.sha || '' }}
+        run: |
+          set -euo pipefail
+          [ -n "$NEW_PLUGIN_BASE" ] || unset NEW_PLUGIN_BASE
+          git fetch -q origin devel main || true
+          make new-plugin-diff
+
+      # the wizard end to end on a throwaway plugin: green with nothing by hand outside its folder, and a hand row red
+      - name: A new plugin from the wizard is its folder
+        id: handback-wizard-round-trip
+        run: make wizard-round-trip
 
       # one pack per listed language from the spec and debian/control, and the labels' catalogs (catalogs/) through
       # omx-contract's release gate (tools/catalogs-gate.sh, translate --check): a listed language with no catalog, a
@@ -201,7 +229,7 @@ jobs:
           gate: tools/catalogs-gate.sh
           fill: 'false'
 
-      - name: include/omx_meter_ring.h never hands a reader two blocks at once, and each sabotage goes red
+      - name: include/omx-plugins/meter_ring.h never hands a reader two blocks at once, and each sabotage goes red
         id: handback-meter-ring
         run: |
           set -euo pipefail
@@ -308,8 +336,9 @@ jobs:
       # an ordinary run builds against the channel, never staging (D25): tools/from-channel-check.sh
       - name: Every omx package comes from the channel
         env:
-          # a wave's run builds against its devel channel and staging (Open-Mixer/.github#329)
-          OMX_WAVE: ${{ ((startsWith(github.event_name, 'pull_request') && github.base_ref == 'devel') || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')) && vars.OMX_DEVEL_CHANNEL || '' }}
+          # a run into devel builds against the ONE devel channel and staging, as add-openmixer reads them with or without a
+          # named channel (`devel`, channel-level.sh's word for devel/rolling; Open-Mixer/.github#329)
+          OMX_WAVE: ${{ ((startsWith(github.event_name, 'pull_request') && github.base_ref == 'devel') || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')) && (vars.OMX_DEVEL_CHANNEL || 'devel') || '' }}
           # and the base waves add-openmixer's devel-base added beneath it
           OMX_DEVEL_BASE: ${{ ((startsWith(github.event_name, 'pull_request') && github.base_ref == 'devel') || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')) && vars.OMX_DEVEL_BASE || '' }}
         run: tools/from-channel-check.sh
@@ -320,6 +349,57 @@ jobs:
           set -euo pipefail
           make test-heavy 2>&1 | tee test-heavy.log
           if grep -E '^SKIP' test-heavy.log; then echo "::error::a test was skipped"; exit 1; fi
+
+  # The round trip of the INSTALLED plugins (tests/installed/round_trip.py, make test-installed): every descriptor
+  # omx-plugins-contract installs against both installed faces, read by host-neutral readers, omx-clap-scan --fields for
+  # CLAP and lilv for LV2, and omx-contract's CLAP kind vectors. A test lives in the repo of what it checks (owner ruling
+  # 2026-12-17, Open-Mixer/omx-plugins#13): it reads no host of ours, and installs nothing of plugin-hostd. A package the
+  # channel lacks fails the job by name.
+  installed:
+    name: the installed plugins read back by omx-clap-scan and lilv (fedora ${{ matrix.cell.fedora }}, ${{ matrix.cell.arch }})
+    needs: rpm-cells
+    if: needs.rpm-cells.outputs.rpm-count != '0'
+    runs-on: ${{ matrix.cell.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        cell: ${{ fromJSON(needs.rpm-cells.outputs.rpm) }}
+    container:
+      image: ${{ matrix.cell.image }}
+    steps:
+      - name: Install the build dependencies
+        run: |
+          dnf install -y --setopt=install_weak_deps=False git dnf5-plugins
+
+      - name: Add the OpenMixer repository
+        uses: Open-Mixer/.github/.github/actions/add-openmixer@openmixer-v1
+        with:
+          devel-channel: ${{ ((startsWith(github.event_name, 'pull_request') && github.base_ref == 'devel') || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')) && vars.OMX_DEVEL_CHANNEL || '' }}
+          devel-base: ${{ ((startsWith(github.event_name, 'pull_request') && github.base_ref == 'devel') || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')) && vars.OMX_DEVEL_BASE || '' }}
+
+      - uses: actions/checkout@v4
+
+      - name: The checkout is a git directory this job may read
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - uses: Open-Mixer/.github/.github/actions/wave-deps@openmixer-v1
+
+      # python3-lilv loads liblilv-0.so by its unversioned name, which lilv-devel installs
+      - name: Install what the spec builds with, the published plugins and the readers
+        run: |
+          set -euo pipefail
+          dnf builddep -y --setopt=install_weak_deps=False packaging/omx-plugins.spec
+          dnf install -y --setopt=install_weak_deps=False omx-plugins-clap omx-plugins-lv2 omx-plugins-contract omx-clap-host python3-lilv lilv-devel
+          rpm -q omx-plugins-clap omx-plugins-lv2 omx-plugins-contract omx-clap-host python3-lilv omx-contract-data
+
+      - name: The round trip of the installed plugins
+        id: handback-installed
+        run: |
+          set -euo pipefail
+          make test-installed 2>&1 | tee test-installed.log
+          grep -q '^ok   the CLAP kind rule over' test-installed.log || { echo "::error::the kind vectors were not read"; exit 1; }
+          grep -q '^PASS omx-plugins round trip: [1-9]' test-installed.log || { echo "::error::the round trip did not pass"; exit 1; }
 
   selftest:
     # Its own jobs, beside make test: the two together outgrew one job's 30 minutes once the chain and the
@@ -371,8 +451,9 @@ jobs:
       # an ordinary run builds against the channel, never staging (D25): tools/from-channel-check.sh
       - name: Every omx package comes from the channel
         env:
-          # a wave's run builds against its devel channel and staging (Open-Mixer/.github#329)
-          OMX_WAVE: ${{ ((startsWith(github.event_name, 'pull_request') && github.base_ref == 'devel') || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')) && vars.OMX_DEVEL_CHANNEL || '' }}
+          # a run into devel builds against the ONE devel channel and staging, as add-openmixer reads them with or without a
+          # named channel (`devel`, channel-level.sh's word for devel/rolling; Open-Mixer/.github#329)
+          OMX_WAVE: ${{ ((startsWith(github.event_name, 'pull_request') && github.base_ref == 'devel') || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')) && (vars.OMX_DEVEL_CHANNEL || 'devel') || '' }}
           # and the base waves add-openmixer's devel-base added beneath it
           OMX_DEVEL_BASE: ${{ ((startsWith(github.event_name, 'pull_request') && github.base_ref == 'devel') || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')) && vars.OMX_DEVEL_BASE || '' }}
         run: tools/from-channel-check.sh
@@ -422,8 +503,8 @@ jobs:
             rpm -qlp "$rpm" | grep -v '^/usr/lib/.build-id' | sort > files-$sub.txt
           done
           # BEGIN GENERATED plugins: tools/gen.mjs, the shipped plugins' short names and kernels, the test plugins' ids
-          shorts="balancer chorus clipper comp deesser delay doubler drive ducker dyneq eq8 eq16 eq32 fbs flanger geq glue hrp keyed-gate leveler limiter loudlevel multiband phaser pitch plosive reverb rotary spring strip suboct tone transient tremolo trim upward width"
-          kernels="balancer chorus clipper comp deesser delay doubler drive ducker dyneq eq8 eq16 eq32 flanger geq glue gate leveler limiter loudlevel mbcomp phaser pitch plosive reverb rotary spring strip suboct tone transient tremolo trim upward width"
+          shorts="amp balancer chorus clipper comp deesser delay delay-chorus delay-flanger doubler drive ducker dyneq eq8 eq16 eq32 fbs flanger geq glue hrp keyed-gate leveler limiter loudlevel multiband phaser pitch plosive reverb rotary spring strip suboct tone transient tremolo trim upward width"
+          kernels="amp balancer chorus clipper comp deesser delay delay_chorus delay_flanger doubler drive ducker dyneq eq8 eq16 eq32 flanger geq glue gate leveler limiter loudlevel mbcomp phaser pitch plosive reverb rotary spring strip suboct tone transient tremolo trim upward width"
           tests="org.openmixer.test-note-echo org.openmixer.test-pool-voice org.openmixer.test-sine-voice org.openmixer.test-transport-probe"
           teststems="omx-test-note-echo omx-test-pool-voice omx-test-sine-voice omx-test-transport-probe"
           # END GENERATED plugins
@@ -439,11 +520,13 @@ jobs:
             for t in $teststems; do echo "/usr/libexec/omx-plugins/test/$t.clap"; done; } | sort > expected-test.txt
           diff -u expected-test.txt files-test.txt
           devel=$(find rpms -maxdepth 1 -name "omx-plugins-devel-[0-9]*.rpm" ! -name "*.src.rpm" | head -1)
-          rpm -qlp "$devel" | grep -qx /usr/include/omx-plugins/omx_delay_core.h
-          rpm -qlp "$devel" | grep -qx /usr/include/omx-plugins/omx_plugin_param.h
-          for k in $kernels; do rpm -qlp "$devel" | grep -qx "/usr/include/omx-plugins/omx_${k}_params.h"; done
-          for f in /usr/include/omx-plugins/omx_clap_static.h /usr/lib64/libomxplugins.a /usr/lib64/pkgconfig/omxplugins.pc; do
-            rpm -qlp "$devel" | grep -qx "$f"
+          # read once: `rpm -qlp | grep -q` under pipefail is red whenever grep leaves before rpm has written its last line (141)
+          rpm -qlp "$devel" > files-devel.txt
+          grep -qx /usr/include/omx-plugins/delay_core.h files-devel.txt
+          grep -qx /usr/include/omx-plugins/param.h files-devel.txt
+          for k in $kernels; do grep -qx "/usr/include/omx-plugins/${k}_params.h" files-devel.txt; done
+          for f in /usr/include/omx-plugins/clap_static.h /usr/lib64/libomxplugins.a /usr/lib64/pkgconfig/omx-plugins.pc; do
+            grep -qx "$f" files-devel.txt
           done
           # one descriptor per shipped plugin that has one, in omx-contract's contract directory, with its manifest: in
           # omx-plugins-contract, a package of their own that the metapackage and the devel package require at their
@@ -459,7 +542,7 @@ jobs:
             for c in catalogs/*.json; do echo "$ldir/catalogs/$(basename "$c")"; done
             for d in plugins/*/*.descriptor.json; do echo "$cdir/plugins/$(basename "$d" .descriptor.json).json"; done; } | sort > expected-contract.txt
           diff -u expected-contract.txt files-contract.txt
-          ! rpm -qlp "$devel" | grep -q '^/usr/share/omx-contract/'
+          ! grep -q '^/usr/share/omx-contract/' files-devel.txt
           version=$(sed -n 's/^Version: *//p' packaging/omx-plugins.spec)
           for rpm in rpms/omx-plugins-[0-9]*.${{ matrix.cell.arch }}.rpm "$devel"; do
             rpm -qp --requires "$rpm" | tee requires.txt
@@ -467,7 +550,7 @@ jobs:
           done
           # a test plugin's generated declaration (the constants and CLAP id a proof predicts from)
           for t in test-note-echo test-pool-voice test-sine-voice test-transport-probe; do
-            rpm -qlp "$devel" | grep -qx "/usr/include/omx-plugins/omx_${t//-/_}_decl.h"
+            grep -qx "/usr/include/omx-plugins/${t//-/_}_decl.h" files-devel.txt
           done
           for p in $shorts; do
             for f in "omx-$p.so" manifest.ttl "omx-$p.ttl"; do grep -qx "/usr/lib64/lv2/omx-$p.lv2/$f" files-lv2.txt; done
@@ -492,9 +575,10 @@ jobs:
             rpms/omx-plugins-clap-[0-9]*.${{ matrix.cell.arch }}.rpm rpms/omx-plugins-lv2-[0-9]*.${{ matrix.cell.arch }}.rpm \
             rpms/omx-plugins-contract-[0-9]*.noarch.rpm
           # the descriptors come with the metapackage, no -devel installed
-          rpm -qf /usr/share/omx-contract/contract.d/omx-plugins/MANIFEST.json | grep -q '^omx-plugins-contract-'
+          [[ $(rpm -qf /usr/share/omx-contract/contract.d/omx-plugins/MANIFEST.json) == omx-plugins-contract-* ]]
           # the unit codes are omx-contract's sheet (3.6.0), not this package's
-          ! rpm -ql omx-plugins-contract | grep -q '/param-units\.json$'
+          rpm -ql omx-plugins-contract > files-installed-contract.txt
+          ! grep -q '/param-units\.json$' files-installed-contract.txt
           ! rpm -q omx-plugins-devel
           req=$(rpm -q --requires omx-plugins)
           grep -qE '^omx-plugins-clap\([a-z0-9-]+\) = ' <<<"$req"
@@ -503,8 +587,8 @@ jobs:
           out=$(rpm -ql omx-plugins); grep -qx /usr/share/omx/presets/org.openmixer.drive/amp-tube.json <<<"$out"
           test "$(grep -c '^/usr/share/omx/presets/.*\.json$' <<<"$out")" = "$(find presets -name '*.json' | wc -l)"
           # BEGIN GENERATED plugins: tools/gen.mjs, the shipped plugins' short names and kernels, the test plugins' ids
-          shorts="balancer chorus clipper comp deesser delay doubler drive ducker dyneq eq8 eq16 eq32 fbs flanger geq glue hrp keyed-gate leveler limiter loudlevel multiband phaser pitch plosive reverb rotary spring strip suboct tone transient tremolo trim upward width"
-          kernels="balancer chorus clipper comp deesser delay doubler drive ducker dyneq eq8 eq16 eq32 flanger geq glue gate leveler limiter loudlevel mbcomp phaser pitch plosive reverb rotary spring strip suboct tone transient tremolo trim upward width"
+          shorts="amp balancer chorus clipper comp deesser delay delay-chorus delay-flanger doubler drive ducker dyneq eq8 eq16 eq32 fbs flanger geq glue hrp keyed-gate leveler limiter loudlevel multiband phaser pitch plosive reverb rotary spring strip suboct tone transient tremolo trim upward width"
+          kernels="amp balancer chorus clipper comp deesser delay delay_chorus delay_flanger doubler drive ducker dyneq eq8 eq16 eq32 flanger geq glue gate leveler limiter loudlevel mbcomp phaser pitch plosive reverb rotary spring strip suboct tone transient tremolo trim upward width"
           tests="org.openmixer.test-note-echo org.openmixer.test-pool-voice org.openmixer.test-sine-voice org.openmixer.test-transport-probe"
           teststems="omx-test-note-echo omx-test-pool-voice omx-test-sine-voice omx-test-transport-probe"
           # END GENERATED plugins
@@ -536,12 +620,12 @@ jobs:
           devel=$(find rpms -maxdepth 1 -name "omx-plugins-devel-[0-9]*.rpm" ! -name "*.src.rpm" | head -1)
           dnf_retry --setopt=install_weak_deps=False "$devel" rpms/omx-plugins-contract-[0-9]*.noarch.rpm
           # BEGIN GENERATED plugins: tools/gen.mjs, the shipped plugins' short names and kernels, the test plugins' ids
-          shorts="balancer chorus clipper comp deesser delay doubler drive ducker dyneq eq8 eq16 eq32 fbs flanger geq glue hrp keyed-gate leveler limiter loudlevel multiband phaser pitch plosive reverb rotary spring strip suboct tone transient tremolo trim upward width"
-          kernels="balancer chorus clipper comp deesser delay doubler drive ducker dyneq eq8 eq16 eq32 flanger geq glue gate leveler limiter loudlevel mbcomp phaser pitch plosive reverb rotary spring strip suboct tone transient tremolo trim upward width"
+          shorts="amp balancer chorus clipper comp deesser delay delay-chorus delay-flanger doubler drive ducker dyneq eq8 eq16 eq32 fbs flanger geq glue hrp keyed-gate leveler limiter loudlevel multiband phaser pitch plosive reverb rotary spring strip suboct tone transient tremolo trim upward width"
+          kernels="amp balancer chorus clipper comp deesser delay delay_chorus delay_flanger doubler drive ducker dyneq eq8 eq16 eq32 flanger geq glue gate leveler limiter loudlevel mbcomp phaser pitch plosive reverb rotary spring strip suboct tone transient tremolo trim upward width"
           tests="org.openmixer.test-note-echo org.openmixer.test-pool-voice org.openmixer.test-sine-voice org.openmixer.test-transport-probe"
           teststems="omx-test-note-echo omx-test-pool-voice omx-test-sine-voice omx-test-transport-probe"
           # END GENERATED plugins
-          gcc -o static-table-host tools/test/static-table-host.c $(pkg-config --cflags --libs omxplugins)
+          gcc -o static-table-host tools/test/static-table-host.c $(pkg-config --cflags --libs omx-plugins)
           ./static-table-host $(for p in $shorts; do echo "org.openmixer.$p"; done) --test $tests
 
       # Not named omx-plugins-rpms-*: the release dry run in this same run downloads that pattern
@@ -620,69 +704,78 @@ jobs:
       - name: The packages install and their plugins load
         run: |
           set -euo pipefail
+          # every check names what it found missing: a bare grep -q under set -e fails the step with the last line of
+          # apt's output and nothing else (pf of devel 3eea2393, a .pc renamed by the naming standard and a check that kept the old name)
+          has() { local text=$1 what=$2; shift 2; grep -q "$@" <<<"$text" || { echo "::error::$what: no line matches grep $*"; exit 1; }; }
+          hasnt() { local text=$1 what=$2; shift 2; ! grep -q "$@" <<<"$text" || { echo "::error::$what: $(grep "$@" <<<"$text" | head -3 | tr '\n' ' ')"; exit 1; }; }
+          same() { [ "$1" = "$2" ] || { echo "::error::$3: $1, expected $2"; exit 1; }; }
           # the metapackage, with both formats beside it as the repository would offer them. The build host holds the
           # channel's omx-plugins-contract when an older omx-panel requires it; a release not yet bumped builds the same
           # version, so the package under test replaces it, and such an omx-panel goes with it
           apt-get install -y --no-install-recommends --allow-downgrades ./debs/omx-plugins_*.deb ./debs/omx-plugins-clap_*.deb ./debs/omx-plugins-lv2_*.deb \
             ./debs/omx-plugins-contract_*_all.deb
-          dev=$(dpkg -c debs/omx-plugins-dev_*.deb); grep -q './usr/include/omx-plugins/omx_delay_core.h' <<<"$dev"
-          grep -q './usr/include/omx-plugins/omx_clap_static.h' <<<"$dev"
-          grep -qE '\./usr/lib/[^/]+/libomxplugins\.a$' <<<"$dev"
-          grep -qE '\./usr/lib/[^/]+/pkgconfig/omxplugins\.pc$' <<<"$dev"
-          ! grep -q '\./usr/share/omx-contract/' <<<"$dev"
+          dev=$(dpkg -c debs/omx-plugins-dev_*.deb)
+          has "$dev" "omx-plugins-dev lacks delay_core.h" './usr/include/omx-plugins/delay_core.h'
+          has "$dev" "omx-plugins-dev lacks clap_static.h" './usr/include/omx-plugins/clap_static.h'
+          has "$dev" "omx-plugins-dev lacks libomxplugins.a" -E '\./usr/lib/[^/]+/libomxplugins\.a$'
+          # the pkg-config name is the library's standard name, omx-plugins (lib/omx-plugins.pc.in, the next step's pkg-config)
+          has "$dev" "omx-plugins-dev lacks omx-plugins.pc" -E '\./usr/lib/[^/]+/pkgconfig/omx-plugins\.pc$'
+          hasnt "$dev" "omx-plugins-dev carries contract data" '\./usr/share/omx-contract/'
           # the descriptors are omx-plugins-contract's, which the metapackage and the dev package depend on at this
           # version, installed here with no -dev
           out=$(dpkg -L omx-plugins-contract)
-          grep -qx /usr/share/omx-contract/contract.d/omx-plugins/MANIFEST.json <<<"$out"
+          has "$out" "omx-plugins-contract lacks its MANIFEST.json" -x /usr/share/omx-contract/contract.d/omx-plugins/MANIFEST.json
           # the unit codes are omx-contract's sheet (3.6.0), not this package's
-          ! grep -q '/param-units\.json$' <<<"$out"
-          test "$(grep -cE '^/usr/share/omx-contract/contract\.d/omx-plugins/plugins/[^/]+\.json$' <<<"$out")" = "$(ls plugins/*/*.descriptor.json | wc -l)"
-          ! dpkg -s omx-plugins-dev >/dev/null 2>&1
+          hasnt "$out" "omx-plugins-contract carries param-units.json" '/param-units\.json$'
+          same "$(grep -cE '^/usr/share/omx-contract/contract\.d/omx-plugins/plugins/[^/]+\.json$' <<<"$out")" \
+            "$(ls plugins/*/*.descriptor.json | wc -l)" "omx-plugins-contract's descriptors against plugins/*/*.descriptor.json"
+          if dpkg -s omx-plugins-dev >/dev/null 2>&1; then echo "::error::omx-plugins-dev came in with the metapackage"; exit 1; fi
           info=$(dpkg -I debs/omx-plugins-contract_*_all.deb)
-          grep -qE '^ Architecture: all$' <<<"$info"
+          has "$info" "omx-plugins-contract is not Architecture: all" -E '^ Architecture: all$'
           # no Breaks, Replaces or Conflicts between our packages (owner rule 2026-11-16, deps-check refuses them in the source)
-          ! grep -qE '^ (Breaks|Replaces|Conflicts):' <<<"$info"
+          hasnt "$info" "omx-plugins-contract declares a relation" -E '^ (Breaks|Replaces|Conflicts):'
           for deb in debs/omx-plugins_*.deb debs/omx-plugins-dev_*.deb; do
-            info=$(dpkg -I "$deb"); grep -qE '^ Depends:.*omx-plugins-contract \(= ' <<<"$info"
+            info=$(dpkg -I "$deb"); has "$info" "$deb does not depend on omx-plugins-contract at its version" -E '^ Depends:.*omx-plugins-contract \(= '
           done
-          dep=$(dpkg -s omx-plugins); grep -q '^Depends: omx-plugins-clap (= .*), omx-plugins-lv2 (= .*)' <<<"$dep"
+          dep=$(dpkg -s omx-plugins)
+          has "$dep" "omx-plugins does not depend on both formats at its version" '^Depends: omx-plugins-clap (= .*), omx-plugins-lv2 (= .*)'
           # the metapackage carries the factory presets, one file per preset
-          out=$(dpkg -L omx-plugins); grep -qx /usr/share/omx/presets/org.openmixer.drive/amp-tube.json <<<"$out"
-          test "$(grep -c '^/usr/share/omx/presets/.*\.json$' <<<"$out")" = "$(find presets -name '*.json' | wc -l)"
+          out=$(dpkg -L omx-plugins); has "$out" "omx-plugins lacks the drive preset amp-tube" -x /usr/share/omx/presets/org.openmixer.drive/amp-tube.json
+          same "$(grep -c '^/usr/share/omx/presets/.*\.json$' <<<"$out")" "$(find presets -name '*.json' | wc -l)" "omx-plugins' presets against presets/"
           # BEGIN GENERATED plugins: tools/gen.mjs, the shipped plugins' short names and kernels, the test plugins' ids
-          shorts="balancer chorus clipper comp deesser delay doubler drive ducker dyneq eq8 eq16 eq32 fbs flanger geq glue hrp keyed-gate leveler limiter loudlevel multiband phaser pitch plosive reverb rotary spring strip suboct tone transient tremolo trim upward width"
-          kernels="balancer chorus clipper comp deesser delay doubler drive ducker dyneq eq8 eq16 eq32 flanger geq glue gate leveler limiter loudlevel mbcomp phaser pitch plosive reverb rotary spring strip suboct tone transient tremolo trim upward width"
+          shorts="amp balancer chorus clipper comp deesser delay delay-chorus delay-flanger doubler drive ducker dyneq eq8 eq16 eq32 fbs flanger geq glue hrp keyed-gate leveler limiter loudlevel multiband phaser pitch plosive reverb rotary spring strip suboct tone transient tremolo trim upward width"
+          kernels="amp balancer chorus clipper comp deesser delay delay_chorus delay_flanger doubler drive ducker dyneq eq8 eq16 eq32 flanger geq glue gate leveler limiter loudlevel mbcomp phaser pitch plosive reverb rotary spring strip suboct tone transient tremolo trim upward width"
           tests="org.openmixer.test-note-echo org.openmixer.test-pool-voice org.openmixer.test-sine-voice org.openmixer.test-transport-probe"
           teststems="omx-test-note-echo omx-test-pool-voice omx-test-sine-voice omx-test-transport-probe"
           # END GENERATED plugins
           for p in $shorts; do
             # captured first: grep -q leaving a pipe early would fail the step under pipefail
-            out=$(dpkg -L omx-plugins-clap); grep -qx "/usr/lib/clap/omx-$p.clap" <<<"$out"
-            out=$(dpkg -L omx-plugins-lv2); grep -qx "/usr/lib/lv2/omx-$p.lv2/omx-$p.so" <<<"$out"
-            out=$(omx-clap-scan --json /usr/lib/clap/omx-$p.clap); grep -q "\"id\":\"org.openmixer.$p\"" <<<"$out"
-            out=$(lv2ls); grep -qx "urn:openmixer:$p" <<<"$out"
-            out=$(lv2info "urn:openmixer:$p"); grep -q 'Binary:' <<<"$out"
+            out=$(dpkg -L omx-plugins-clap); has "$out" "omx-plugins-clap lacks omx-$p.clap" -x "/usr/lib/clap/omx-$p.clap"
+            out=$(dpkg -L omx-plugins-lv2); has "$out" "omx-plugins-lv2 lacks omx-$p.lv2/omx-$p.so" -x "/usr/lib/lv2/omx-$p.lv2/omx-$p.so"
+            out=$(omx-clap-scan --json /usr/lib/clap/omx-$p.clap); has "$out" "omx-$p.clap does not answer its id" "\"id\":\"org.openmixer.$p\""
+            out=$(lv2ls); has "$out" "lv2ls does not list urn:openmixer:$p" -x "urn:openmixer:$p"
+            out=$(lv2info "urn:openmixer:$p"); has "$out" "lv2info names no binary for urn:openmixer:$p" 'Binary:'
           done
           # the test instruments open by path from outside the CLAP path, each with its id
           apt-get install -y --no-install-recommends ./debs/omx-plugins-test_*.deb
           for t in $teststems; do
-            out=$(dpkg -L omx-plugins-test); grep -qx "/usr/libexec/omx-plugins/test/$t.clap" <<<"$out"
-            out=$(omx-clap-scan --json /usr/libexec/omx-plugins/test/$t.clap); grep -q "\"id\":\"org.openmixer.${t#omx-}\"" <<<"$out"
+            out=$(dpkg -L omx-plugins-test); has "$out" "omx-plugins-test lacks $t.clap" -x "/usr/libexec/omx-plugins/test/$t.clap"
+            out=$(omx-clap-scan --json /usr/libexec/omx-plugins/test/$t.clap); has "$out" "$t.clap does not answer its id" "\"id\":\"org.openmixer.${t#omx-}\""
           done
           out=$(dpkg -L omx-plugins-test)
-          if grep -q '^/usr/lib/clap' <<<"$out"; then echo "omx-plugins-test puts a file in the CLAP path"; exit 1; fi
+          hasnt "$out" "omx-plugins-test puts a file in the CLAP path" '^/usr/lib/clap'
 
       - name: The dev package's libomxplugins links and opens every plugin in-process
         run: |
           set -euo pipefail
           apt-get install -y --no-install-recommends ./debs/omx-plugins-dev_*.deb
           # BEGIN GENERATED plugins: tools/gen.mjs, the shipped plugins' short names and kernels, the test plugins' ids
-          shorts="balancer chorus clipper comp deesser delay doubler drive ducker dyneq eq8 eq16 eq32 fbs flanger geq glue hrp keyed-gate leveler limiter loudlevel multiband phaser pitch plosive reverb rotary spring strip suboct tone transient tremolo trim upward width"
-          kernels="balancer chorus clipper comp deesser delay doubler drive ducker dyneq eq8 eq16 eq32 flanger geq glue gate leveler limiter loudlevel mbcomp phaser pitch plosive reverb rotary spring strip suboct tone transient tremolo trim upward width"
+          shorts="amp balancer chorus clipper comp deesser delay delay-chorus delay-flanger doubler drive ducker dyneq eq8 eq16 eq32 fbs flanger geq glue hrp keyed-gate leveler limiter loudlevel multiband phaser pitch plosive reverb rotary spring strip suboct tone transient tremolo trim upward width"
+          kernels="amp balancer chorus clipper comp deesser delay delay_chorus delay_flanger doubler drive ducker dyneq eq8 eq16 eq32 flanger geq glue gate leveler limiter loudlevel mbcomp phaser pitch plosive reverb rotary spring strip suboct tone transient tremolo trim upward width"
           tests="org.openmixer.test-note-echo org.openmixer.test-pool-voice org.openmixer.test-sine-voice org.openmixer.test-transport-probe"
           teststems="omx-test-note-echo omx-test-pool-voice omx-test-sine-voice omx-test-transport-probe"
           # END GENERATED plugins
-          gcc -o static-table-host tools/test/static-table-host.c $(pkg-config --cflags --libs omxplugins)
+          gcc -o static-table-host tools/test/static-table-host.c $(pkg-config --cflags --libs omx-plugins)
           ./static-table-host $(for p in $shorts; do echo "org.openmixer.$p"; done) --test $tests
 
   clap-validator:

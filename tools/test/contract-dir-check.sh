@@ -163,8 +163,11 @@ check() {
       [ -n "$sys" ] && [ -d "$sys" ] && cp -r "$sys/." "$ov"
       rm -rf "$ov/${pkg#"$dir"/}"
       cp -r "$dir/." "$ov"
+      # The reader prints one line per sheet or scalar whose value has no data form (omx-panel's gestures, plugin-hostd-protocol's
+      # search paths: "<item> has no data form (...): read at run time only, rendered nowhere") and refuses nothing for them
+      # (omx-contract docs/render.md): those lines are notices, never the refusal, so the one named is the first line that is not one.
       OMX_CONTRACT_PATH="$ov" $c validate --installed --needs "omx-plugins@>= $VERSION" >/dev/null 2>"$dir.reader" \
-        || { echo "contract-dir: omx-contract's reader refuses the install: $(head -1 "$dir.reader")"; bad=$((bad + 1)); }
+        || { echo "contract-dir: omx-contract's reader refuses the install: $(grep -v 'read at run time only, rendered nowhere' "$dir.reader" | head -1)"; bad=$((bad + 1)); }
       rm -rf "$ov" "$dir.reader"
     fi
   fi
@@ -243,6 +246,19 @@ if [ "${1:-}" = --self-test ]; then
     printf ' ' >> "$t/omx-plugins/plugins/$first.json"
     out=$(check "$t" reader 2>&1) || true
     if grep -q "reader refuses" <<<"$out"; then echo "SABOTAGE reader: red"; else echo "SABOTAGE reader: STAYED GREEN"; fail=1; fi
+  fi
+  # the reader reads the definition files as they are installed: a render block the schema does not know (the `guard` word,
+  # gone from omx-contract's schema in 3.x, plugin-face.json still carried it) is refused, and the refusal is the line named,
+  # never the run-time-only notices the same read prints first
+  if [ -n "$(cli)" ]; then
+    t=$scratch/guard; cp -r "$scratch/good" "$t"; src=$scratch/src-guard; rm -rf "$src"; cp -r "$HERE/contract" "$src"
+    for f in "$t/omx-plugins/plugin-face.json" "$src/plugin-face.json"; do
+      sed -i '0,/"header": /s//"guard": "OMX_PLUGINS_FACE_IDS_H",\n        "header": /' "$f"
+    done
+    rehash "$t" plugin-face.json
+    out=$(CONTRACT_SRC=$src check "$t" reader 2>&1) || true
+    if grep -q 'reader refuses the install: .*must NOT have additional properties' <<<"$out"; then echo "SABOTAGE guard word: red (${out%%$'\n'*})"
+    else echo "SABOTAGE guard word: STAYED GREEN or named something else ($out)"; fail=1; fi
   fi
   # the install itself refuses to ship a descriptor it cannot stamp: no commit, or one that is no full commit
   for bad in '' abc1234 "$(printf 'G%.0s' $(seq 40))"; do

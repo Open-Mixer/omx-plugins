@@ -23,7 +23,8 @@
 #include <lv2/core/lv2.h>
 #include <lv2/worker/worker.h>
 
-#include <omxdsp/analysis/omx_hrp_lv2.h>
+#include <omx-contract/check.h>
+#include <omx-dsp/analysis/hrp_lv2.h>
 
 #define OMX_HRP_LV2_URI "urn:openmixer:hrp"
 #define OMX_HRP_LV2_SLOTS OMX_HRP_LV2_MAX_BANDS
@@ -60,6 +61,9 @@ typedef struct {
   float *out_report[OMX_HRP_LV2_SLOTS][4];
 
   LV2_Worker_Schedule *schedule;
+  /* the audio thread's own count of passes scheduled and answers taken: a new pass is asked for once the last one's
+   * set is installed, as well as answered (the shell's own count, which the worker raises) */
+  uint32_t scheduled, taken;
 } OmxHrpLv2Face;
 
 static LV2_Handle hrp_instantiate(const LV2_Descriptor *descriptor, double rate, const char *bundle_path,
@@ -122,8 +126,12 @@ static void hrp_publish_report(OmxHrpLv2Face *f) {
   if (f->out_analysing) *f->out_analysing = (float)omx_hrp_lv2_analysing(&f->core);
 }
 
+/** LV2's run, one block: the mode, the shell's run, the report, and a pass scheduled when one is due.
+ * PRE: `instance` is one hrp_instantiate made; a block with no audio port connected is a no-op.
+ * POST: at most one pass is scheduled whose set hrp_work_response has not taken. @thread audio */
 static void hrp_run(LV2_Handle instance, uint32_t n_samples) {
   OmxHrpLv2Face *f = (OmxHrpLv2Face *)instance;
+  OMXC_RT_PRE(f);
   if (!f->in || !f->out) return;
   omx_hrp_lv2_set_mode(&f->core, f->ctl_mode ? *f->ctl_mode : 0.0f);
   omx_hrp_lv2_run(&f->core, f->in, f->out, n_samples);
@@ -133,10 +141,13 @@ static void hrp_run(LV2_Handle instance, uint32_t n_samples) {
                                               f->ctl_family ? *f->ctl_family : -1.0f,
                                               f->ctl_amount ? *f->ctl_amount : 0.5f,
                                               f->ctl_bands ? *f->ctl_bands : (float)OMX_HRP_LV2_SLOTS);
-  if (f->schedule && omx_hrp_lv2_wants(&f->core, &ask) && !omx_hrp_lv2_in_flight(&f->core)) {
-    if (f->schedule->schedule_work(f->schedule->handle, (uint32_t)sizeof(ask), &ask) == LV2_WORKER_SUCCESS)
+  if (f->schedule && omx_hrp_lv2_wants(&f->core, &ask) && f->scheduled == f->taken && !omx_hrp_lv2_in_flight(&f->core)) {
+    if (f->schedule->schedule_work(f->schedule->handle, (uint32_t)sizeof(ask), &ask) == LV2_WORKER_SUCCESS) {
       omx_hrp_lv2_mark_asked(&f->core);
+      f->scheduled++;
+    }
   }
+  OMXC_RT_POST(f->scheduled - f->taken <= 1u);
 }
 
 static void hrp_deactivate(LV2_Handle instance) { (void)instance; }
@@ -147,21 +158,35 @@ static void hrp_cleanup(LV2_Handle instance) {
   free(f);
 }
 
+/** LV2's work: one analysis pass, its set handed to the host, the pass counted answered.
+ * PRE: `data` is one ask hrp_run scheduled. POST: an error and no set for any other size, else one set responded.
+ * @thread worker */
 static LV2_Worker_Status hrp_work(LV2_Handle instance, LV2_Worker_Respond_Function respond,
                                   LV2_Worker_Respond_Handle handle, uint32_t size, const void *data) {
   OmxHrpLv2Face *f = (OmxHrpLv2Face *)instance;
+  OMXC_RT_PRE(f && respond);
   if (size != sizeof(OmxHrpLv2Ask) || !data) return LV2_WORKER_ERR_UNKNOWN;
   OmxHrpLv2Set set;
   omx_hrp_lv2_answer(&f->core, (const OmxHrpLv2Ask *)data, &set);
   respond(handle, (uint32_t)sizeof(set), &set);
+  omx_hrp_lv2_mark_answered(&f->core);
+  OMXC_RT_POST(f->core.ready);
   return LV2_WORKER_SUCCESS;
 }
 
+/** LV2's work_response: the worker's set, taken by value, installed.
+ * PRE: `data` holds `size` bytes, the host's copy of what hrp_work responded, gone when this returns.
+ * POST: an error and nothing installed for another size, else the set is installed and the pass is taken.
+ * @thread audio */
 static LV2_Worker_Status hrp_work_response(LV2_Handle instance, uint32_t size, const void *data) {
   OmxHrpLv2Face *f = (OmxHrpLv2Face *)instance;
-  if (size != sizeof(OmxHrpLv2Set) || !data) return LV2_WORKER_ERR_UNKNOWN;
-  omx_hrp_lv2_adopt(&f->core, (const OmxHrpLv2Set *)data);
-  omx_hrp_lv2_mark_answered(&f->core);
+  OMXC_RT_PRE(f);
+  OmxHrpLv2Set set;
+  if (size != sizeof set) return LV2_WORKER_ERR_UNKNOWN;
+  memcpy(&set, data, sizeof set);
+  omx_hrp_lv2_adopt(&f->core, &set);
+  f->taken = f->scheduled; /* at most one pass is out, so its answer closes the count, asked for or not */
+  OMXC_RT_POST(omx_hrp_lv2_analysing(&f->core) || !f->core.ready);
   return LV2_WORKER_SUCCESS;
 }
 

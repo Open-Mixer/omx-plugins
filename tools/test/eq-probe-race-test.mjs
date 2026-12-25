@@ -35,7 +35,7 @@ function scratch() {
     version: '2.16.0',
     kernels: {},
     items: {
-      EQ_BAND_TYPES: { kind: 'list', value: ['bell', 'low-shelf'] },
+      EQ_BAND_TYPES: { kind: 'list', value: ['peaking', 'low-shelf'] },
       EQ_BAND_DEFAULTS: { kind: 'sheet', value: { gainDb: 0, q: 0.7 } },
     },
   }));
@@ -89,7 +89,7 @@ const check = (what, ok, detail = '') => {
 };
 const want = JSON.stringify([
   { type: 'low-shelf', freqHz: 100, gainDb: 0, q: 0.7 },
-  { type: 'bell', freqHz: 1000, gainDb: 0, q: 0.7 },
+  { type: 'peaking', freqHz: 1000, gainDb: 0, q: 0.7 },
 ]);
 got.forEach((g, i) => check(`reader ${i + 1} of ${READERS} reads the bands while the others build the probe`, g.rc === 0 && g.out === want, `rc ${g.rc}, out ${JSON.stringify(g.out)}, ${g.err}`));
 const left = readdirSync(join(s.root, 'build')).filter((n) => n !== 'eq-default-probe');

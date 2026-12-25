@@ -17,8 +17,9 @@ jobs:
     uses: Open-Mixer/.github/.github/workflows/docs-publish.yml@openmixer-v1
     with:
       # params-doc reads the installed omx-panel and omx-contract's command directory (pkg-config clidir)
-      image: debian:trixie
-      apt: nodejs pkgconf
+      # devel builds the x86_64 rpms alone (owner 2026-12-21): the reference reads them in Fedora 45
+      image: fedora:45  # tool image: the docs build reads the devel x86_64 rpms; not a release cell
+      dnf: nodejs pkgconf-pkg-config
       channel: true
-      channel-packages: omx-panel libomx-contract-dev
+      channel-packages: omx-panel omx-contract-devel
     secrets: inherit

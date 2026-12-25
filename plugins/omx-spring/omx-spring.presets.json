@@ -1,0 +1,8 @@
+{
+  "$comment": "omx-spring's factory presets, a hand-written file of its folder: tools/gen-presets.mjs writes presets/<plugin id>/<preset id>.json and the bundle's presets.ttl from it (docs/presets.md). Each preset names the values it changes, the rest come up at the declared defaults; a choice is written by its label.",
+  "presets": [
+    {"id": "guitar-amp", "name": "Guitar Amp", "values": {"decayS": 2, "lengthMs": 35, "tensionPct": 50, "dampHz": 4000, "mixPct": 25}},
+    {"id": "long-drip", "name": "Long Drip", "values": {"decayS": 4, "lengthMs": 50, "tensionPct": 70, "dampHz": 3000, "mixPct": 35}},
+    {"id": "tight", "name": "Tight Spring", "values": {"decayS": 1, "lengthMs": 25, "tensionPct": 30, "dampHz": 6000, "mixPct": 20}}
+  ]
+}

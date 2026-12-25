@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 Name: omx-plugins
-Version: 0.23.0
+Version: 0.25.1
 Release: %{?omx_build}%{!?omx_build:1}%{?dist}
 License: GPL-3.0-or-later
 Summary: The OpenMixer console's delay, drive, EQ, channel strip, keyed gate and effects, as plugins for your DAW
@@ -18,6 +18,10 @@ Source0: %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
 %undefine _unique_debug_srcs
 %undefine _package_note_flags
 %global _find_debuginfo_dwz_opts %{nil}
+# the effects every package description lists: each shipped plugin's noun, in catalogue order (tools/gen.mjs)
+# BEGIN GENERATED effects
+%global omx_effects The plugins: amp, spectral balancer, chorus, clipper, compressor, de-esser, delay, delay-chorus, delay-flanger, doubler, drive, ducker, dynamic EQ, 8-band EQ, 16-band EQ, 32-band EQ, flanger, 31-band graphic EQ, bus compressor, keyed gate, level rider, limiter, loudness leveler, multiband compressor, phaser, pitch shifter, plosive tamer, reverb, rotary speaker, spring reverb, channel strip, sub-octaver, tone control, transient shaper, tremolo, input trim, upward compressor and stereo width.
+# END GENERATED effects
 
 BuildRequires: gcc
 BuildRequires: make
@@ -27,6 +31,8 @@ BuildRequires: pkgconf-pkg-config
 # The releases this tree builds against: a floor each and no ceiling (floors only, as 0.8.0 ruled), once here and
 # in debian/control the same (tools/deps-check.sh).
 BuildRequires: omx-dsp-devel
+# %%check: make rt-gate, the static real-time gate over the faces (tools/rt-gate.sh)
+BuildRequires: omx-dsp-rt-gate
 BuildRequires: omx-contract-devel
 BuildRequires: omx-clap-devel
 # the omx-contract command, first packaged in 2.15.0: the generators read the contract directory through it
@@ -37,16 +43,20 @@ BuildRequires: omx-contract
 # the panel layout is omx-panel's, from a descriptor and the declared panel (tools/omx-panel.mjs)
 BuildRequires: omx-panel
 # omx-clap's domains the generators read (tools/omx-contract.mjs domainDocument): omx-param-contract, the unit codes
-# (tools/param-contract.mjs), and clap, the CLAP feature terms (tools/format-tables.mjs)
+# (tools/param-contract.mjs), clap, the CLAP feature terms (tools/format-tables.mjs), and the format tables the
+# generators read backwards, omx-clap/clap and omx-clap/lv2 (tools/format-tables.mjs), and the preset schema make presets
+# checks every preset against, omx-clap/preset (tools/preset-lib.mjs) (omx-clap-contract 0.42.0, owner rulings 2026-12-17
+# and 2026-12-18: both were plugin-hostd-contract's; nothing of plugin-hostd is a dependency here)
 BuildRequires: omx-clap-contract
 # omx-panel recommends omx-plugins-devel: an older one installed beside this build puts its release's contract
 # package where make test reads this one's (tools/test/contract-dir-check.sh), so a build installs none
 BuildConflicts: omx-plugins-devel < %{version}
-# the panel words: omx-panel's panel domain and its render <omxdomain/panel_codes.h>, which include/omx_panel_description.h
+# the panel words: omx-panel's panel domain and its render <omx-panel/codes.h>, which include/omx-plugins/panel_description.h
 # expands (tools/test/panel-words-check.mjs)
 BuildRequires: omx-panel-contract
-BuildRequires: clap-devel >= 1.2.7
-# include/omx_panel_description.h includes omx-panel's <omxdomain/panel_codes.h>
+# by name: the headers compile with every CLAP from 1.1.8 on, and every release this builds for carries a newer one
+BuildRequires: clap-devel
+# include/omx-plugins/panel_description.h includes omx-panel's <omx-panel/codes.h>
 Requires: omx-panel-contract
 BuildRequires: lv2-devel
 # %%check: the generators and checks are Node scripts; the hosts that load the built plugins
@@ -69,11 +79,6 @@ BuildRequires: omx-contract-data
 BuildRequires: plugin-db-contract
 BuildRequires: sord
 BuildRequires: omx-clap-host
-# plugin-hostd's words the generators read: its domains plugin-hostd/clap and plugin-hostd/lv2, the format tables
-# (tools/format-tables.mjs), the resource hints, RESOURCE_* (tools/resource-hints.mjs), and the preset schema make
-# presets checks every preset against (tools/preset-lib.mjs). Its contract alone, never the daemon or its development
-# package: our plugins run in any host (owner 2026-12-03)
-BuildRequires: plugin-hostd-contract
 
 # The name a user installs: both formats.
 Requires: %{name}-clap%{?_isa} = %{version}-%{release}
@@ -82,16 +87,12 @@ Requires: %{name}-lv2%{?_isa} = %{version}-%{release}
 Requires: %{name}-contract = %{version}-%{release}
 
 %description
-Take the sound of the OpenMixer console into your DAW or onto your own rig:
-delay, drive, the channel EQ as an 8-band EQ, a 16-band EQ or a 32-band EQ, a
-31-band graphic EQ, the full channel strip and the keyed gate with its sidechain
-input, and the console's effects: chorus, flanger, phaser, tremolo, rotary
-speaker, reverb, pitch shifter, transient shaper, de-esser, sub-octaver, plosive tamer, clipper, upward compressor, bus compressor, loudness leveler, spectral balancer, spring reverb, doubler, tone control, stereo width, ducker, input trim, limiter, compressor
-with its sidechain key, multiband compressor and dynamic EQ. They come
-as CLAP plugins for Bitwig, REAPER and Carla, and as LV2 plugins for Ardour,
-Carla, MOD and Zynthian. Each one runs the same DSP as the console, so a track sounds the same
-in a session as it does on the desk, sample for sample. Every plugin comes in
-both formats with the same controls.
+Take the sound of the OpenMixer console into your DAW or onto your own rig.
+%{omx_effects}
+They come as CLAP plugins for Bitwig, REAPER and Carla, and as LV2 plugins for
+Ardour, Carla, MOD and Zynthian. Each one runs the same DSP as the console, so
+a track sounds the same in a session as it does on the desk, sample for sample.
+Every plugin comes in both formats with the same controls.
 Its documentation is on openmixer.org.
 
 This package installs both formats; omx-plugins-clap and omx-plugins-lv2
@@ -102,12 +103,10 @@ files in %{_datadir}/omx/presets.
 Summary: OpenMixer delay, drive, EQ, strip, gate and effects as CLAP plugins
 
 %description clap
-The OpenMixer console's delay, drive, 8-, 16- and 32-band EQ, 31-band graphic
-EQ, channel strip, keyed gate and effects (chorus, flanger, phaser, tremolo,
-rotary speaker, reverb, pitch shifter, transient shaper, de-esser, sub-octaver, plosive tamer, clipper, upward compressor, bus compressor, loudness leveler, spectral balancer, spring reverb, input trim, limiter, compressor) as
-CLAP plugins, installed in /usr/lib/clap where Bitwig, REAPER,
-Carla and other CLAP hosts find them. They run the console's own DSP, so they
-sound like the desk.
+The OpenMixer console's effects as CLAP plugins, installed in /usr/lib/clap
+where Bitwig, REAPER, Carla and other CLAP hosts find them. They run the
+console's own DSP, so they sound like the desk.
+%{omx_effects}
 Its documentation is on openmixer.org.
 
 %package lv2
@@ -122,12 +121,10 @@ Provides: openmixer-lv2-hrp = 0.2.13
 Provides: openmixer-lv2-hrp%{?_isa} = 0.2.13
 
 %description lv2
-The OpenMixer console's delay, drive, 8-, 16- and 32-band EQ, 31-band graphic
-EQ, channel strip, keyed gate and effects (chorus, flanger, phaser, tremolo,
-rotary speaker, reverb, pitch shifter, transient shaper, de-esser, sub-octaver, plosive tamer, clipper, upward compressor, bus compressor, loudness leveler, spectral balancer, spring reverb, input trim, limiter, compressor) as
-LV2 plugins, installed in %{_libdir}/lv2 where Ardour, Carla, MOD
-and Zynthian find them. They run the
-console's own DSP, so they sound like the desk.
+The OpenMixer console's effects as LV2 plugins, installed in %{_libdir}/lv2
+where Ardour, Carla, MOD and Zynthian find them. They run the console's own
+DSP, so they sound like the desk.
+%{omx_effects}
 Its documentation is on openmixer.org.
 
 %package test
@@ -145,18 +142,18 @@ Its documentation is on openmixer.org.
 %package devel
 Summary: Headers and static library of the OpenMixer plugins, for projects that build on them
 Requires: omx-dsp-devel
-# the generated parameter headers include omx-contract's C renders, and omxplugins.pc requires omx-contract
+# the generated parameter headers include <omx-clap/host.h>, and omx-plugins.pc requires omx-contract
 Requires: omx-contract-devel
-# include/omx_param_contract.h includes omx-clap's unit and scale codes, <omx-clap-host/omx_param_units.h> (0.35.0) and <omx-clap-host/omx_param_scales.h>
+# include/omx-plugins/param_contract.h includes omx-clap's unit and scale codes, <omx-clap/param_units.h> (0.35.0) and <omx-clap/param_scales.h>
 Requires: omx-clap-devel
 Requires: %{name}-contract = %{version}-%{release}
-Requires: clap-devel >= 1.2.10
+Requires: clap-devel
 
 %description devel
 The headers other projects include to use the OpenMixer plugins' parameters and
-instance code, such as omx_delay_core.h and each plugin's generated
+instance code, such as delay_core.h and each plugin's generated
 parameter header, installed in %{_includedir}/omx-plugins, and
-libomxplugins.a (pkg-config omxplugins): every plugin's CLAP face in one
+libomxplugins.a (pkg-config omx-plugins): every plugin's CLAP face in one
 static library, with the table of their entries in omx_clap_static.h, for a
 host that runs the plugins in its own process without loading .clap files.
 Its documentation is on openmixer.org.
@@ -215,12 +212,15 @@ tools/integrity-check.sh %{buildroot}%{_datadir}/omx-contract/contract.d $(gzip 
 %doc README.md
 %dir /usr/lib/clap
 # BEGIN GENERATED clap-files: tools/gen.mjs, one line per shipped plugin
+/usr/lib/clap/omx-amp.clap
 /usr/lib/clap/omx-balancer.clap
 /usr/lib/clap/omx-chorus.clap
 /usr/lib/clap/omx-clipper.clap
 /usr/lib/clap/omx-comp.clap
 /usr/lib/clap/omx-deesser.clap
 /usr/lib/clap/omx-delay.clap
+/usr/lib/clap/omx-delay-chorus.clap
+/usr/lib/clap/omx-delay-flanger.clap
 /usr/lib/clap/omx-doubler.clap
 /usr/lib/clap/omx-drive.clap
 /usr/lib/clap/omx-ducker.clap
@@ -271,7 +271,7 @@ tools/integrity-check.sh %{buildroot}%{_datadir}/omx-contract/contract.d $(gzip 
 %doc README.md
 %{_includedir}/omx-plugins/
 %{_libdir}/libomxplugins.a
-%{_libdir}/pkgconfig/omxplugins.pc
+%{_libdir}/pkgconfig/omx-plugins.pc
 
 %files contract
 %license LICENSE
@@ -287,12 +287,15 @@ tools/integrity-check.sh %{buildroot}%{_datadir}/omx-contract/contract.d $(gzip 
 %license LICENSE
 %doc README.md
 # BEGIN GENERATED lv2-files: tools/gen.mjs, one line per shipped plugin
+%{_libdir}/lv2/omx-amp.lv2/
 %{_libdir}/lv2/omx-balancer.lv2/
 %{_libdir}/lv2/omx-chorus.lv2/
 %{_libdir}/lv2/omx-clipper.lv2/
 %{_libdir}/lv2/omx-comp.lv2/
 %{_libdir}/lv2/omx-deesser.lv2/
 %{_libdir}/lv2/omx-delay.lv2/
+%{_libdir}/lv2/omx-delay-chorus.lv2/
+%{_libdir}/lv2/omx-delay-flanger.lv2/
 %{_libdir}/lv2/omx-doubler.lv2/
 %{_libdir}/lv2/omx-drive.lv2/
 %{_libdir}/lv2/omx-ducker.lv2/
@@ -638,9 +641,42 @@ documentation is on openmixer.org.
 # END instrument-packs
 
 %changelog
+* Fri Dec 25 2026 Pau Aliagas <linuxnow@gmail.com> - 0.25.1-1
+- The package builds with every omx-dsp 0.38: the check of the plugins' own
+  versions no longer counts the library's version number as a change of the
+  plugins. The plugins are those of 0.25.0.
+
+* Thu Dec 24 2026 Pau Aliagas <linuxnow@gmail.com> - 0.25.0-1
+- omx amp, a new effect in CLAP and LV2, with four presets: clean, crunch,
+  lead and bass amp.
+- Built with omx-dsp 0.38.0: one bad sample no longer leaves the compressor,
+  the limiter or the de-esser silent.
+- Built with the headers of omx-clap 0.44.0.
+- A preset, a state and a typed value hold the same numbers in every
+  language.
+- omx transient shows its attack and sustain readouts.
+- The audio functions of every CLAP and LV2 face pass the real-time gate.
+- Each changed plugin's own version rises by one patch.
+
+* Tue Dec 22 2026 Pau Aliagas <linuxnow@gmail.com> - 0.24.0-1
+- Every plugin builds against omx-contract 0.31: the resource hints are read
+  from plugin-hostd-protocol, their home, and the rates from omx-dsp.
+- An EQ band type is labelled Peaking, never Bell, in every face, document
+  and language.
+- A new plugin is its folder: every row outside it is derived from it, and
+  gated (#308).
+- A stepped parameter (voices, stages, bands, taps) is served as a selector,
+  not a knob: omx-panel's one widget rule.
+
 * Thu Dec 10 2026 Pau Aliagas <linuxnow@gmail.com> - 0.23.0-1
 - Wave devel-wave-2026-12-07-n36, one train: Open-Mixer/omx-plugins #273
   #285
+- The generators read the format tables from omx-clap (omx-clap-contract
+  0.42.0, domains omx-clap/clap and omx-clap/lv2; owner ruling 2026-12-17),
+  never from plugin-hostd-contract (#14).
+- make presets reads the preset schema from omx-clap's domain omx-clap/preset
+  (owner ruling 2026-12-18, #15); the build no longer requires
+  plugin-hostd-contract: nothing of plugin-hostd is a dependency.
 
 * Tue Dec 01 2026 Pau Aliagas <linuxnow@gmail.com> - 0.22.11-1
 - face: a quiet block publishes no applied values (#280)
@@ -1026,7 +1062,7 @@ documentation is on openmixer.org.
 * Sun Oct 11 2026 Pau Aliagas <linuxnow@gmail.com> - 0.4.0-1
 - **libomxplugins**: one static library with a table of every plugin's CLAP
   entry, so a host links the plugins in-process without dlopen. The devel
-  package ships `libomxplugins.a`, `omx-plugins/omx_clap_static.h` and
+  package ships `libomxplugins.a`, `omx-plugins/clap_static.h` and
   `omxplugins.pc`; `omx_clap_static_find(id)` returns a plugin's entry and
   `omx_clap_static_entry` is one entry whose factory lists them all.
 * Sat Oct 10 2026 Pau Aliagas <linuxnow@gmail.com> - 0.3.0-1

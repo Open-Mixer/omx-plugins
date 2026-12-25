@@ -1,0 +1,9 @@
+{
+  "$comment": "omx-doubler's factory presets, a hand-written file of its folder: tools/gen-presets.mjs writes presets/<plugin id>/<preset id>.json and the bundle's presets.ttl from it (docs/presets.md). Each preset names the values it changes, the rest come up at the declared defaults; a choice is written by its label.",
+  "presets": [
+    {"id": "vocal-double", "name": "Vocal Double", "values": {"voices": 2, "delayMs": 12, "detuneCents": 8, "spreadPct": 60, "mixPct": 50}},
+    {"id": "tight-adt", "name": "Tight Double", "values": {"voices": 1, "delayMs": 9, "detuneCents": 4, "modDepthMs": 0.3, "spreadPct": 30, "mixPct": 45}},
+    {"id": "wide-backing", "name": "Wide Backing Vocals", "values": {"voices": 4, "delayMs": 18, "detuneCents": 12, "modDepthMs": 1, "spreadPct": 100, "mixPct": 60}},
+    {"id": "guitar-double", "name": "Guitar Double", "values": {"voices": 2, "delayMs": 25, "detuneCents": 6, "modRateHz": 0.3, "spreadPct": 100, "mixPct": 50}}
+  ]
+}

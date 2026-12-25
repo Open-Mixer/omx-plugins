@@ -1,0 +1,9 @@
+{
+  "$comment": "omx-limiter's factory presets, a hand-written file of its folder: tools/gen-presets.mjs writes presets/<plugin id>/<preset id>.json and the bundle's presets.ttl from it (docs/presets.md). Each preset names the values it changes, the rest come up at the declared defaults; a choice is written by its label.",
+  "presets": [
+    {"id": "master", "name": "Master", "values": {"ceilingDb": -1}},
+    {"id": "streaming", "name": "Streaming", "values": {"ceilingDb": -1, "lookaheadMs": 2, "releaseMs": 100}},
+    {"id": "loud", "name": "Loud", "values": {"ceilingDb": -0.3, "lookaheadMs": 1, "releaseMs": 30}},
+    {"id": "gentle", "name": "Gentle", "values": {"ceilingDb": -2, "lookaheadMs": 3, "releaseMs": 200}}
+  ]
+}

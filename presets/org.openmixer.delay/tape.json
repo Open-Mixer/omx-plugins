@@ -1,0 +1,130 @@
+{
+  "format": "org.openmixer.preset/1",
+  "plugin": {
+    "id": "org.openmixer.delay"
+  },
+  "id": "tape",
+  "name": "Tape Echo",
+  "carries": "params",
+  "params": [
+    {
+      "symbol": "fxDelayTime",
+      "unit": "ms",
+      "value": 350
+    },
+    {
+      "symbol": "fxDelayFeedback",
+      "unit": "none",
+      "value": 0.45
+    },
+    {
+      "symbol": "tone",
+      "unit": "none",
+      "value": 0.4
+    },
+    {
+      "symbol": "pingpong",
+      "unit": "none",
+      "value": 0
+    },
+    {
+      "symbol": "fxDelayTaps",
+      "unit": "none",
+      "value": 1
+    },
+    {
+      "symbol": "tap0Gain",
+      "unit": "none",
+      "value": 1
+    },
+    {
+      "symbol": "tap0Pan",
+      "unit": "none",
+      "value": 0
+    },
+    {
+      "symbol": "tap1Factor",
+      "unit": "none",
+      "value": 3,
+      "label": "1/2"
+    },
+    {
+      "symbol": "tap1Gain",
+      "unit": "none",
+      "value": 0.7
+    },
+    {
+      "symbol": "tap1Pan",
+      "unit": "none",
+      "value": -0.5
+    },
+    {
+      "symbol": "tap2Factor",
+      "unit": "none",
+      "value": 5,
+      "label": "3/4"
+    },
+    {
+      "symbol": "tap2Gain",
+      "unit": "none",
+      "value": 0.5
+    },
+    {
+      "symbol": "tap2Pan",
+      "unit": "none",
+      "value": 0.5
+    },
+    {
+      "symbol": "tap3Factor",
+      "unit": "none",
+      "value": 8,
+      "label": "3/2"
+    },
+    {
+      "symbol": "tap3Gain",
+      "unit": "none",
+      "value": 0.35
+    },
+    {
+      "symbol": "tap3Pan",
+      "unit": "none",
+      "value": 0
+    },
+    {
+      "symbol": "sync",
+      "unit": "none",
+      "value": 0,
+      "label": "Free"
+    },
+    {
+      "symbol": "division",
+      "unit": "none",
+      "value": 6,
+      "label": "1/4"
+    },
+    {
+      "symbol": "mode",
+      "unit": "none",
+      "value": 1,
+      "label": "Tape"
+    },
+    {
+      "symbol": "duckDb",
+      "unit": "dB",
+      "value": 0
+    },
+    {
+      "symbol": "duckThresholdDb",
+      "unit": "dB",
+      "value": -30
+    },
+    {
+      "symbol": "duckReleaseMs",
+      "unit": "ms",
+      "value": 250
+    }
+  ],
+  "createdAt": "2026-10-17T00:00:00Z",
+  "modifiedAt": "2026-10-17T00:00:00Z",
+  "copyOf": null
+}

@@ -15,7 +15,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <omxdsp/analysis/omx_hrp_lv2.h>
+#include <omx-dsp/analysis/hrp_lv2.h>
 
 enum {
   HRP_PORT_IN = 0,
@@ -90,7 +90,7 @@ int main(void) {
     r.q = 5.0f + (float)k;
     r.on = 1.0f;
     r.origin = (float)OMX_CURVE_ORIGINS_HRP;
-    r.shape = (float)OMX_CURVE_SHAPES_BELL;
+    r.shape = (float)OMX_CURVE_SHAPES_PEAKING;
     set.report[k] = r;
   }
   LV2_Worker_Status st = worker->work_response(inst, (uint32_t)sizeof(set), &set);

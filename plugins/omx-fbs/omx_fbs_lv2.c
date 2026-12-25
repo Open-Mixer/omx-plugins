@@ -23,7 +23,8 @@
 #include <lv2/core/lv2.h>
 #include <lv2/worker/worker.h>
 
-#include <omxdsp/analysis/omx_fbs_lv2.h>
+#include <omx-contract/check.h>
+#include <omx-dsp/analysis/fbs_lv2.h>
 
 #define OMX_FBS_LV2_URI "urn:openmixer:fbs"
 
@@ -61,6 +62,9 @@ typedef struct {
   float *out_report[OMX_FBS_LV2_SLOTS][4];
 
   LV2_Worker_Schedule *schedule;
+  /* the audio thread's own count of passes scheduled and answers taken: a new pass is asked for once the last one's
+   * set is installed, as well as answered (the shell's own count, which the worker raises) */
+  uint32_t scheduled, taken;
 } OmxFbsLv2Face;
 
 static LV2_Handle fbs_instantiate(const LV2_Descriptor *descriptor, double rate, const char *bundle_path,
@@ -123,22 +127,29 @@ static void fbs_publish_report(OmxFbsLv2Face *f) {
   if (f->out_analysing) *f->out_analysing = (float)omx_fbs_lv2_analysing(&f->core);
 }
 
+/** LV2's run, one block: the mode, the shell's run, the report, and a pass scheduled when one is due.
+ * PRE: `instance` is one fbs_instantiate made; a block with no audio port connected is a no-op.
+ * POST: at most one pass is scheduled whose set fbs_work_response has not taken. @thread audio */
 static void fbs_run(LV2_Handle instance, uint32_t n_samples) {
   OmxFbsLv2Face *f = (OmxFbsLv2Face *)instance;
+  OMXC_RT_PRE(f);
   if (!f->in || !f->out) return;
   omx_fbs_lv2_set_mode(&f->core, f->ctl_mode ? *f->ctl_mode : (float)OMX_FBS_MODES_DEFAULT);
   omx_fbs_lv2_run(&f->core, f->in, f->out, n_samples);
   fbs_publish_report(f);
 
-  if (f->schedule && omx_fbs_lv2_due(&f->core) && !omx_fbs_lv2_in_flight(&f->core)) {
+  if (f->schedule && omx_fbs_lv2_due(&f->core) && f->scheduled == f->taken && !omx_fbs_lv2_in_flight(&f->core)) {
     const OmxFbsLv2Ask ask = omx_fbs_lv2_ask_of(
         f->ctl_pool ? *f->ctl_pool : (float)OMX_FBS_POOLS_DEFAULT, f->ctl_hold ? *f->ctl_hold : (float)OMX_FBS_DEFAULT_HOLD_SECONDS,
         f->ctl_bands ? *f->ctl_bands : (float)OMX_FBS_DEFAULT_MAX_AUTO_BANDS, (float)OMX_FBS_DEFAULT_NOTCH_Q,
         f->ctl_merge ? *f->ctl_merge : (float)OMX_FBS_DEFAULT_MERGE_CENTS,
         f->ctl_cooldown ? *f->ctl_cooldown : (float)OMX_FBS_DEFAULT_COOLDOWN_SECONDS);
-    if (f->schedule->schedule_work(f->schedule->handle, (uint32_t)sizeof(ask), &ask) == LV2_WORKER_SUCCESS)
+    if (f->schedule->schedule_work(f->schedule->handle, (uint32_t)sizeof(ask), &ask) == LV2_WORKER_SUCCESS) {
       omx_fbs_lv2_mark_asked(&f->core);
+      f->scheduled++;
+    }
   }
+  OMXC_RT_POST(f->scheduled - f->taken <= 1u);
 }
 
 static void fbs_deactivate(LV2_Handle instance) { (void)instance; }
@@ -149,22 +160,36 @@ static void fbs_cleanup(LV2_Handle instance) {
   free(f);
 }
 
+/** LV2's work: one analysis pass, its set handed to the host, the pass counted answered.
+ * PRE: `data` is one ask fbs_run scheduled. POST: an error and no set for any other size, else one set responded.
+ * @thread worker */
 static LV2_Worker_Status fbs_work(LV2_Handle instance, LV2_Worker_Respond_Function respond,
                                   LV2_Worker_Respond_Handle handle, uint32_t size, const void *data) {
   OmxFbsLv2Face *f = (OmxFbsLv2Face *)instance;
+  OMXC_RT_PRE(f && respond);
   if (size != sizeof(OmxFbsLv2Ask) || !data) return LV2_WORKER_ERR_UNKNOWN;
   /* the set is a few kB: static storage would be shared by two instances, so it is on the worker's stack */
   OmxFbsLv2Set set;
   omx_fbs_lv2_answer(&f->core, (const OmxFbsLv2Ask *)data, &set);
   respond(handle, (uint32_t)sizeof(set), &set);
+  omx_fbs_lv2_mark_answered(&f->core);
+  OMXC_RT_POST(f->core.ready);
   return LV2_WORKER_SUCCESS;
 }
 
+/** LV2's work_response: the worker's set, taken by value, installed.
+ * PRE: `data` holds `size` bytes, the host's copy of what fbs_work responded, gone when this returns.
+ * POST: an error and nothing installed for another size, else the set is installed and the pass is taken.
+ * @thread audio */
 static LV2_Worker_Status fbs_work_response(LV2_Handle instance, uint32_t size, const void *data) {
   OmxFbsLv2Face *f = (OmxFbsLv2Face *)instance;
-  if (size != sizeof(OmxFbsLv2Set) || !data) return LV2_WORKER_ERR_UNKNOWN;
-  omx_fbs_lv2_adopt(&f->core, (const OmxFbsLv2Set *)data);
-  omx_fbs_lv2_mark_answered(&f->core);
+  OMXC_RT_PRE(f);
+  OmxFbsLv2Set set;
+  if (size != sizeof set) return LV2_WORKER_ERR_UNKNOWN;
+  memcpy(&set, data, sizeof set);
+  omx_fbs_lv2_adopt(&f->core, &set);
+  f->taken = f->scheduled; /* at most one pass is out, so its answer closes the count, asked for or not */
+  OMXC_RT_POST(omx_fbs_lv2_analysing(&f->core) || !f->core.ready);
   return LV2_WORKER_SUCCESS;
 }
 

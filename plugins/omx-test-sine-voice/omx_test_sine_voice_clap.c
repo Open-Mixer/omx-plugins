@@ -14,7 +14,7 @@
  * and is silent from j = R on, when it ends and reports CLAP_EVENT_NOTE_END at that frame. Both
  * output channels carry the sum of the sounding voices. A choke ends a voice at once. At most VOICES
  * sound at once; a note on past that takes the oldest voice. GAIN, ATTACK_MS, RELEASE_MS, VOICES and
- * A4_HZ are the declaration's constants (generated/omx_test_sine_voice_decl.h).
+ * A4_HZ are the declaration's constants (generated/test_sine_voice_decl.h).
  *
  * Ports: one note input (CLAP and MIDI dialects), no audio input, one stereo audio output.
  * Extensions: audio-ports, note-ports, voice-info. Events are taken at their frame. The process path
@@ -27,8 +27,9 @@
 #include <string.h>
 
 #include <clap/clap.h>
+#include <omx-contract/check.h>
 
-#include "omx_test_sine_voice_decl.h"
+#include "test_sine_voice_decl.h"
 
 #define VOICES ((uint32_t)OMX_TEST_SINE_VOICE_VOICES)
 
@@ -129,11 +130,13 @@ static void g_event(G *g, const clap_event_header_t *h, const clap_output_events
   }
 }
 
-/* Frames [from, to) of every sounding voice into both legs. A voice whose release has run its R frames
+/** Frames [from, to) of every sounding voice into both legs. A voice whose release has run its R frames
  * ends at the first frame it would have written (frame 0 of the next block when the release ran out
  * on a block's last frame). Frame-major so two voices ending in the same block report NOTE_END in
- * non-decreasing sample order, as the host requires. */
+ * non-decreasing sample order, as the host requires.
+ * PRE: `l` and `r` hold `to` frames, `from` <= `to`. POST: frames [from, to) written in both. @thread audio */
 static void g_render(G *g, float *l, float *r, uint32_t from, uint32_t to, const clap_output_events_t *out) {
+  OMXC_RT_PRE(from <= to);
   for (uint32_t f = from; f < to; f++) {
     l[f] = 0.0f;
     for (uint32_t i = 0; i < VOICES; i++) {
@@ -143,12 +146,14 @@ static void g_render(G *g, float *l, float *r, uint32_t from, uint32_t to, const
         g_end(g, v, f, out);
         continue;
       }
-      const double ph = fmod(v->inc * (double)v->k, 1.0);
+      const double cycles = v->inc * (double)v->k;
+      const double ph = cycles - floor(cycles); /* the phase's fraction, exact: `cycles` is never negative, and its own bits below one are the difference */
       l[f] += (float)(v->level * g_env(g, v) * sin(2.0 * M_PI * ph));
       v->k++;
     }
   }
   if (r != l) memcpy(r + from, l + from, (to - from) * sizeof *l);
+  OMXC_RT_POST(r == l || from == to || memcmp(r + from, l + from, (to - from) * sizeof *l) == 0);
 }
 
 static clap_process_status g_process(const clap_plugin_t *p, const clap_process_t *proc) {

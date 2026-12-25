@@ -8,14 +8,17 @@
  * plugin (omx-test-*) declares neither: it is never offered.
  * `make plugin-category`, part of `make test`.
  *
- * NO_FAMILY names the plugins no design gives a family and whose parameters play no family's roles: each
- * carries why. The list only shrinks: a plugin on it that declares a family is red until its entry goes.
+ * A plugin no design gives a family, whose parameters play no family's roles, declares panel family `none` and says why
+ * in its declaration's `familyWhy` (schema/plugin.decl.schema.json), a sentence of its own; the list of such plugins is
+ * derived from the declarations, never kept here. A family other than none with a `familyWhy` is red: the reason went
+ * stale.
  *
  *   node tools/test/plugin-category-check.mjs               the check, over every declaration
  *   node tools/test/plugin-category-check.mjs --self-test   the check, then: no category, a category outside the
- *                                                           schema's, a test plugin with one, family none off the
- *                                                           list, a listed plugin with a family: each red; a
- *                                                           declared plugin and a bare test plugin: each green
+ *                                                           schema's, a test plugin with one, family none with no
+ *                                                           familyWhy or an empty one, a family with a familyWhy:
+ *                                                           each red; a declared plugin, a family-none plugin that
+ *                                                           says why and a bare test plugin: each green
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -23,16 +26,6 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SCHEMA = 'schema/plugin.decl.schema.json';
-
-/** The plugins that keep panel family `none`, each with why (shrink-only). */
-export const NO_FAMILY = {
-  'omx-balancer': 'a spectral balancer: no design names its family and no family has an amount or slope role',
-  'omx-strip': 'a chain of five stages (trim, eq, gate, eq, comp): its design declares it family none, as no one family draws five',
-  'omx-transient': 'its design names dynamics, and omx-panel refuses it (FamilyNotBacked: the dynamics family needs a threshold or ratio meaning, and a transient designer is level-independent)',
-  'omx-trim': 'one gain: no design names its family and no family is a lone gain',
-  'omx-width': 'a stereo imager: its design names no family and no family has a width role',
-  'omx-suboct': 'a sub-octaver: its design names no family and the pitch roles (shift, fine) are not its octave levels',
-};
 
 /** Whether `stem` is a test plugin, which is never offered and declares no category. */
 export const isTestPlugin = (stem) => stem.startsWith('omx-test-');
@@ -45,7 +38,7 @@ export function categories(schema) {
 }
 
 /** The refusals of one declaration `decl` of plugin `stem`. */
-export function drift(stem, decl, allowed, noFamily = NO_FAMILY) {
+export function drift(stem, decl, allowed) {
   const errors = [];
   if (isTestPlugin(stem)) {
     if (decl.category !== undefined) errors.push('a test plugin declares a category; it is never offered');
@@ -54,14 +47,16 @@ export function drift(stem, decl, allowed, noFamily = NO_FAMILY) {
   if (decl.category === undefined) errors.push(`declares no category (one of ${allowed.join(', ')})`);
   else if (!allowed.includes(decl.category)) errors.push(`declares category ${JSON.stringify(decl.category)}, not one of ${allowed.join(', ')}`);
   const family = decl.panel?.family;
-  if (family === 'none' && !(stem in noFamily)) errors.push('declares panel family none: give it the family its design names and its roles');
-  if (family !== 'none' && stem in noFamily) errors.push(`declares panel family ${JSON.stringify(family)} and is still on NO_FAMILY: take it off the list`);
+  const why = decl.familyWhy;
+  if (family === 'none' && (typeof why !== 'string' || why.trim() === '')) errors.push('declares panel family none and no "familyWhy": give it the family its design names and its roles, or say why it has none');
+  if (family !== 'none' && why !== undefined) errors.push(`declares panel family ${JSON.stringify(family)} and still says "familyWhy": drop the reason`);
   return errors;
 }
 
 const allowed = categories(JSON.parse(readFileSync(join(root, SCHEMA), 'utf8')));
 const errors = [];
 const counts = {};
+const none = [];
 let read = 0;
 for (const e of readdirSync(join(root, 'plugins'), { withFileTypes: true })) {
   if (!e.isDirectory()) continue;
@@ -71,14 +66,14 @@ for (const e of readdirSync(join(root, 'plugins'), { withFileTypes: true })) {
   read++;
   for (const m of drift(e.name, decl, allowed)) errors.push(`${rel}: ${m}`);
   if (decl.category !== undefined) counts[decl.category] = (counts[decl.category] ?? 0) + 1;
+  if (decl.panel?.family === 'none') none.push(e.name);
 }
-for (const stem of Object.keys(NO_FAMILY)) if (!readdirSync(join(root, 'plugins')).includes(stem)) errors.push(`NO_FAMILY names ${stem}, which is no plugin: take it off the list`);
 if (read === 0) errors.push('no declaration was read');
 if (errors.length) {
   for (const e of errors) console.error(`plugin-category: ${e}`);
   process.exit(1);
 }
-console.log(`plugin-category: ${read} declarations; ${Object.entries(counts).map(([c, n]) => `${c} ${n}`).join(', ')}; ${Object.keys(NO_FAMILY).length} keep family none by name`);
+console.log(`plugin-category: ${read} declarations; ${Object.entries(counts).map(([c, n]) => `${c} ${n}`).join(', ')}; ${none.length} keep family none, each saying why (${none.join(', ')})`);
 
 if (process.argv.includes('--self-test')) {
   let fail = 0;
@@ -94,9 +89,11 @@ if (process.argv.includes('--self-test')) {
   want('no category', 'omx-comp', { panel: fam }, true);
   want('a category outside the schema', 'omx-comp', { category: 'space', panel: fam }, true);
   want('a test plugin with a category', 'omx-test-sine-voice', { category: allowed[0] }, true);
-  want('family none off the list', 'omx-plosive', { category: allowed[0], panel: { family: 'none' } }, true);
-  want('a listed plugin with a family', 'omx-strip', { category: allowed[0], panel: fam }, true);
+  want('family none with no familyWhy', 'omx-plosive', { category: allowed[0], panel: { family: 'none' } }, true);
+  want('family none with an empty familyWhy', 'omx-plosive', { category: allowed[0], panel: { family: 'none' }, familyWhy: ' ' }, true);
+  want('a family with a familyWhy', 'omx-strip', { category: allowed[0], panel: fam, familyWhy: 'a chain' }, true);
   want('a declared plugin', 'omx-comp', { category: allowed[0], panel: fam }, false);
+  want('family none saying why', 'omx-plosive', { category: allowed[0], panel: { family: 'none' }, familyWhy: 'no family has its roles' }, false);
   want('a bare test plugin', 'omx-test-sine-voice', {}, false);
   if (fail) process.exit(1);
   console.log('plugin-category self-test: every sabotage red, every declared plugin green');

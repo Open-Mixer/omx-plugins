@@ -1,0 +1,9 @@
+{
+  "$comment": "omx-glue's factory presets, a hand-written file of its folder: tools/gen-presets.mjs writes presets/<plugin id>/<preset id>.json and the bundle's presets.ttl from it (docs/presets.md). Each preset names the values it changes, the rest come up at the declared defaults; a choice is written by its label.",
+  "presets": [
+    {"id": "mix-bus", "name": "Mix Bus", "values": {"thresholdDb": -12, "ratio": "2:1", "attack": "30 ms", "release": "Auto", "makeupDb": 2}},
+    {"id": "drum-bus", "name": "Drum Bus", "values": {"thresholdDb": -14, "ratio": "4:1", "attack": "10 ms", "release": "0.3 s", "makeupDb": 3, "keyHpHz": 80}},
+    {"id": "parallel", "name": "Parallel Squash", "values": {"thresholdDb": -24, "ratio": "10:1", "attack": "3 ms", "release": "0.1 s", "makeupDb": 6, "mixPct": 40}},
+    {"id": "vca-bus", "name": "VCA Bus 4:1", "values": {"thresholdDb": -10, "ratio": "4:1", "attack": "0.1 ms", "release": "Auto", "makeupDb": 2, "detectorTopology": "Feedback"}, "why": "the VCA bus compressor's front panel at its public default (4:1, fastest attack, auto release), the detector on the output; threshold and make-up are desk judgement"}
+  ]
+}

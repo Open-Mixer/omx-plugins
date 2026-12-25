@@ -5,6 +5,7 @@
   "kernels": [
     "pitch"
   ],
+  "noun": "pitch shifter",
   "category": "pitch",
   "url": "https://github.com/Open-Mixer/omx-plugins",
   "binding": "instance",

@@ -1,0 +1,8 @@
+{
+  "$comment": "omx-upward's factory presets, a hand-written file of its folder: tools/gen-presets.mjs writes presets/<plugin id>/<preset id>.json and the bundle's presets.ttl from it (docs/presets.md). Each preset names the values it changes, the rest come up at the declared defaults; a choice is written by its label.",
+  "presets": [
+    {"id": "room-lift", "name": "Room Lift", "values": {"thresholdDb": -40, "ratio": 2, "rangeDb": 6}},
+    {"id": "ambience", "name": "Ambience Up", "values": {"thresholdDb": -50, "ratio": 3, "rangeDb": 12, "releaseMs": 400}},
+    {"id": "detail", "name": "Detail", "values": {"thresholdDb": -30, "ratio": 1.6, "rangeDb": 4, "attackMs": 10}}
+  ]
+}

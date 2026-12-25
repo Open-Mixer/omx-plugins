@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /*
- * static-table-host.c — a CLAP host that links libomxplugins.a through omxplugins.pc and opens
+ * static-table-host.c — a CLAP host that links libomxplugins.a through omx-plugins.pc and opens
  * every plugin in-process, the way the console's engine does: no .clap path, no dlopen.
  *
  *   static-table-host <clap-id> ... --test <test-clap-id> ...
@@ -32,7 +32,7 @@
 #include <clap/plugin.h>
 #include <clap/process.h>
 
-#include <omx-plugins/omx_clap_static.h>
+#include <omx-plugins/clap_static.h>
 
 #define RATE 48000.0
 #define BLOCK 256u

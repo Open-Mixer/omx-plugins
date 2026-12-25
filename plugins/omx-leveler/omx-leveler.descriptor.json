@@ -7,7 +7,7 @@
     "uri": "urn:openmixer:leveler",
     "name": "omx leveler",
     "vendor": "openmixer",
-    "version": "0.22.5",
+    "version": "0.22.6",
     "doc": "Rides a signal's level up, down or both ways, by how much and how fast you set.",
     "features": [
       "audio-effect"

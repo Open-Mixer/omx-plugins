@@ -29,9 +29,9 @@ build() { # <tree>: the sums of every built plugin file
 }
 now=$SCRATCH/release-a/omx-plugins next=$SCRATCH/release-b/omx-plugins
 copy "$now"; copy "$next"
-v=$(sed -n 's/^VERSION := //p' "$next/Makefile")
+v=$(sed -n 's/^Version:[[:space:]]*//p' "$next/packaging/omx-plugins.spec")
 nv=${v%.*}.$(( ${v##*.} + 1 ))
-sed -i "s/^VERSION := .*/VERSION := $nv/" "$next/Makefile"
+sed -i "s/^Version:.*/Version: $nv/" "$next/packaging/omx-plugins.spec"
 desc=$next/plugins/$ONE/$ONE.descriptor.json
 pv=$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1])).plugin.version)' "$desc")
 npv=${pv%.*}.$(( ${pv##*.} + 1 ))

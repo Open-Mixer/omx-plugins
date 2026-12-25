@@ -69,7 +69,7 @@
       "symbol": "b2_type",
       "unit": "none",
       "value": 0,
-      "label": "Bell"
+      "label": "Peaking"
     },
     {
       "symbol": "b2_freq",
@@ -95,7 +95,7 @@
       "symbol": "b3_type",
       "unit": "none",
       "value": 0,
-      "label": "Bell"
+      "label": "Peaking"
     },
     {
       "symbol": "b3_freq",
@@ -121,7 +121,7 @@
       "symbol": "b4_type",
       "unit": "none",
       "value": 0,
-      "label": "Bell"
+      "label": "Peaking"
     },
     {
       "symbol": "b4_freq",
@@ -147,7 +147,7 @@
       "symbol": "b5_type",
       "unit": "none",
       "value": 0,
-      "label": "Bell"
+      "label": "Peaking"
     },
     {
       "symbol": "b5_freq",
@@ -173,7 +173,7 @@
       "symbol": "b6_type",
       "unit": "none",
       "value": 0,
-      "label": "Bell"
+      "label": "Peaking"
     },
     {
       "symbol": "b6_freq",
@@ -199,7 +199,7 @@
       "symbol": "b7_type",
       "unit": "none",
       "value": 0,
-      "label": "Bell"
+      "label": "Peaking"
     },
     {
       "symbol": "b7_freq",
@@ -225,7 +225,7 @@
       "symbol": "b8_type",
       "unit": "none",
       "value": 0,
-      "label": "Bell"
+      "label": "Peaking"
     },
     {
       "symbol": "b8_freq",
@@ -251,7 +251,7 @@
       "symbol": "b9_type",
       "unit": "none",
       "value": 0,
-      "label": "Bell"
+      "label": "Peaking"
     },
     {
       "symbol": "b9_freq",
@@ -277,7 +277,7 @@
       "symbol": "b10_type",
       "unit": "none",
       "value": 0,
-      "label": "Bell"
+      "label": "Peaking"
     },
     {
       "symbol": "b10_freq",
@@ -303,7 +303,7 @@
       "symbol": "b11_type",
       "unit": "none",
       "value": 0,
-      "label": "Bell"
+      "label": "Peaking"
     },
     {
       "symbol": "b11_freq",
@@ -329,7 +329,7 @@
       "symbol": "b12_type",
       "unit": "none",
       "value": 0,
-      "label": "Bell"
+      "label": "Peaking"
     },
     {
       "symbol": "b12_freq",
@@ -355,7 +355,7 @@
       "symbol": "b13_type",
       "unit": "none",
       "value": 0,
-      "label": "Bell"
+      "label": "Peaking"
     },
     {
       "symbol": "b13_freq",
@@ -381,7 +381,7 @@
       "symbol": "b14_type",
       "unit": "none",
       "value": 0,
-      "label": "Bell"
+      "label": "Peaking"
     },
     {
       "symbol": "b14_freq",
@@ -407,7 +407,7 @@
       "symbol": "b15_type",
       "unit": "none",
       "value": 0,
-      "label": "Bell"
+      "label": "Peaking"
     },
     {
       "symbol": "b15_freq",
@@ -433,7 +433,7 @@
       "symbol": "b16_type",
       "unit": "none",
       "value": 0,
-      "label": "Bell"
+      "label": "Peaking"
     },
     {
       "symbol": "b16_freq",
@@ -459,7 +459,7 @@
       "symbol": "b17_type",
       "unit": "none",
       "value": 0,
-      "label": "Bell"
+      "label": "Peaking"
     },
     {
       "symbol": "b17_freq",
@@ -485,7 +485,7 @@
       "symbol": "b18_type",
       "unit": "none",
       "value": 0,
-      "label": "Bell"
+      "label": "Peaking"
     },
     {
       "symbol": "b18_freq",
@@ -511,7 +511,7 @@
       "symbol": "b19_type",
       "unit": "none",
       "value": 0,
-      "label": "Bell"
+      "label": "Peaking"
     },
     {
       "symbol": "b19_freq",
@@ -537,7 +537,7 @@
       "symbol": "b20_type",
       "unit": "none",
       "value": 0,
-      "label": "Bell"
+      "label": "Peaking"
     },
     {
       "symbol": "b20_freq",
@@ -563,7 +563,7 @@
       "symbol": "b21_type",
       "unit": "none",
       "value": 0,
-      "label": "Bell"
+      "label": "Peaking"
     },
     {
       "symbol": "b21_freq",
@@ -589,7 +589,7 @@
       "symbol": "b22_type",
       "unit": "none",
       "value": 0,
-      "label": "Bell"
+      "label": "Peaking"
     },
     {
       "symbol": "b22_freq",
@@ -615,7 +615,7 @@
       "symbol": "b23_type",
       "unit": "none",
       "value": 0,
-      "label": "Bell"
+      "label": "Peaking"
     },
     {
       "symbol": "b23_freq",
@@ -641,7 +641,7 @@
       "symbol": "b24_type",
       "unit": "none",
       "value": 0,
-      "label": "Bell"
+      "label": "Peaking"
     },
     {
       "symbol": "b24_freq",
@@ -667,7 +667,7 @@
       "symbol": "b25_type",
       "unit": "none",
       "value": 0,
-      "label": "Bell"
+      "label": "Peaking"
     },
     {
       "symbol": "b25_freq",
@@ -693,7 +693,7 @@
       "symbol": "b26_type",
       "unit": "none",
       "value": 0,
-      "label": "Bell"
+      "label": "Peaking"
     },
     {
       "symbol": "b26_freq",
@@ -719,7 +719,7 @@
       "symbol": "b27_type",
       "unit": "none",
       "value": 0,
-      "label": "Bell"
+      "label": "Peaking"
     },
     {
       "symbol": "b27_freq",
@@ -745,7 +745,7 @@
       "symbol": "b28_type",
       "unit": "none",
       "value": 0,
-      "label": "Bell"
+      "label": "Peaking"
     },
     {
       "symbol": "b28_freq",
@@ -771,7 +771,7 @@
       "symbol": "b29_type",
       "unit": "none",
       "value": 0,
-      "label": "Bell"
+      "label": "Peaking"
     },
     {
       "symbol": "b29_freq",
@@ -797,7 +797,7 @@
       "symbol": "b30_type",
       "unit": "none",
       "value": 0,
-      "label": "Bell"
+      "label": "Peaking"
     },
     {
       "symbol": "b30_freq",
@@ -823,7 +823,7 @@
       "symbol": "b31_type",
       "unit": "none",
       "value": 0,
-      "label": "Bell"
+      "label": "Peaking"
     },
     {
       "symbol": "b31_freq",

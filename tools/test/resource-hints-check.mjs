@@ -2,12 +2,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /*
- * resource-hints-check.mjs — every shipped plugin declares its resource hints (omx-contract's RESOURCE_HINTS,
+ * resource-hints-check.mjs — every shipped plugin declares its resource hints (the RESOURCE_HINTS words,
  * tools/resource-hints.mjs), and both carriers say what the declaration says:
  *
  *   1. the vocabulary: the installed contract names the LV2 prefix omxres and the namespace
- *      https://www.openmixer.org/ns/resource-hints#, and its own carriers (omx_resource_hints.h, omx-resource-hints.ttl)
- *      give each hint the bit, the C type and the XSD range tools/resource-hints.mjs renders;
+ *      https://www.openmixer.org/ns/resource-hints#, and its owner's carriers (the resource_hints.h
+ *      the faces compile, omx-resource-hints.ttl) give each hint the bit, the C type and the XSD range tools/resource-hints.mjs renders;
  *   2. every shipped plugin's declaration states every hint of REQUIRED_HINTS;
  *   3. the LV2 render: the generated <stem>.ttl, read by serdi as a host's parser reads it, carries one triple per
  *      stated hint on the plugin, the predicate in the omxres namespace exactly, the value and datatype the
@@ -16,12 +16,14 @@
  *      no other, and each stated member to the declaration's value. (What the BUILT face's get returns is
  *      tools/clap-ext-check.mjs's, in each plugin's `make test`.)
  *
- *   0. the words are omx-contract's until sorting row V28's design lands (%4 ruling 2026-11-22): the
- *      vocabulary is read from the item omx-contract's package holds in the render read, its hints in bit order =
- *      golden (omx-contract 3.20.2's RESOURCE_HINTS).
+ *   5. one way to the C type: no source, template or generated header includes a package's resource_hints.h by name; the
+ *      type comes with <omx-clap/host.h>, through <omx-plugins/resource_hints.h>, so the words' owner is named nowhere here.
  *
- * `--self-test` adds the sabotage arms: each breaks one thing and must go red; one gives the item to plugin-hostd in a
- * copy of the render read (its owners.json) and wants the vocabulary refused.
+ *   0. the words are whichever package's the contract directory says declares them, its hints in bit order = golden; an
+ *      item no package owns is refused.
+ *
+ * `--self-test` adds the sabotage arms: each breaks one thing and must go red. It also gives the item to
+ * plugin-hostd-protocol in a copy of the render read, and wants the same vocabulary, owned by it.
  *
  * `--binaries <plugin dir> <file>...` is the other half, run by each plugin's `make test` on its built faces: a
  * claim a binary's imports can refute is held to them. threads-spawned 0 imports no thread creation, opens-sockets
@@ -29,14 +31,16 @@
  *
  * `make resource-hints`, part of `make test`. It reads omx-contract as `make test` does.
  */
+import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadDecl, pluginDirs, ROOT } from '../gen.mjs';
-import { installedDataDir, locateContract, isMain, items, OWNERS } from '../omx-contract.mjs';
+import { loadDecl, paramsHeaderName, pluginDirs, ROOT } from '../gen.mjs';
+import { locateContract, isMain, items, OWNERS, ownersOf } from '../omx-contract.mjs';
 import { presetsOf } from '../preset-lib.mjs';
-import { HINTS_OWNER, REQUIRED_HINTS, hintVocabulary, maskOf } from '../resource-hints.mjs';
+import { REQUIRED_HINTS, hintVocabulary, maskOf } from '../resource-hints.mjs';
+import { tracked } from './tree-files.mjs';
 
 /** The pin: the LV2 prefix and namespace as #216 and omx-contract#140 settled them, which this check holds the installed
  * contract to. No generator reads them; tools/gen.mjs takes both from the contract (tools/resource-hints.mjs). */
@@ -141,16 +145,46 @@ export function importErrors(d, files, importsOf, presetReader = false) {
 /** A binary's undefined dynamic symbols, without their version. */
 const nmImports = (file) => execFileSync('nm', ['-D', '--undefined-only', file], { encoding: 'utf8' }).split('\n').filter(Boolean).map((l) => l.trim().split(/\s+/).pop().replace(/@.*$/, ''));
 
+const pkgConfig = (...args) => execFileSync(process.env.PKG_CONFIG || 'pkg-config', args, { encoding: 'utf8' }).trim();
+
+/** The resource_hints.h the faces compile: the one <omx-clap/host.h> includes, as the compiler finds it. */
+function compiledHintsHeader() {
+  const flags = pkgConfig('--cflags', 'omx-clap', 'clap').split(/\s+/).filter(Boolean);
+  const rule = execFileSync(process.env.CC || 'cc', [...flags, '-M', '-x', 'c', '-'], { input: '#include <omx-clap/host.h>\n', encoding: 'utf8' });
+  const found = rule.split(/[\s\\]+/).filter((f) => f.endsWith('/resource_hints.h'));
+  if (found.length !== 1) throw new Error(`resource-hints: <omx-clap/host.h> includes ${found.length} resource_hints.h (${found.join(', ') || 'none'}), not one`);
+  return found[0];
+}
+
 function contractCarriers() {
   const where = locateContract(ROOT);
   if (!where.dir) throw new Error(`resource-hints: ${where.why}`);
-  const includedir = execFileSync(process.env.PKG_CONFIG || 'pkg-config', ['--variable=includedir', 'omx-contract'], { encoding: 'utf8' }).trim();
+  const v = hintVocabulary(where.dir);
   return {
     dir: where.dir,
-    v: hintVocabulary(where.dir),
-    header: readFileSync(join(includedir, 'omxcontract', 'omx_resource_hints.h'), 'utf8'),
-    ttl: readFileSync(join(installedDataDir(), 'omx-resource-hints.ttl'), 'utf8'),
+    v,
+    header: readFileSync(compiledHintsHeader(), 'utf8'),
+    ttl: readFileSync(join(pkgConfig('--variable=prefix', v.owner), 'share', v.owner, 'omx-resource-hints.ttl'), 'utf8'),
   };
+}
+
+/** Law 5: the files (`{ rel, text }`) that include a package's resource_hints.h by name. */
+export function includeErrors(files) {
+  return files.flatMap(({ rel, text }) => [...text.matchAll(/^#include <(?!omx-plugins\/)([^>]*\/resource_hints\.h)>/gm)]
+    .map(([, h]) => `${rel}: includes <${h}>; the type comes through <omx-plugins/resource_hints.h>`));
+}
+
+/**
+ * The sources law 5 reads: every C file, header and template, and the generator that writes them.
+ * PRE: `root` is a directory.
+ * POST: the generator is among them, so an empty listing is never read as clean.
+ */
+export function includingFiles(root = ROOT) {
+  assert.ok(existsSync(root), `includingFiles: PRE: ${root} is a directory`);
+  const files = tracked(root).filter((rel) => /\.(c|h|tmpl)$/.test(rel) || rel === 'tools/gen.mjs')
+    .map((rel) => ({ rel, text: readFileSync(join(root, rel), 'utf8') }));
+  assert.ok(files.some(({ rel }) => rel === 'tools/gen.mjs'), 'includingFiles: POST: the generator is among the files');
+  return files;
 }
 
 export function load(root = ROOT) {
@@ -159,7 +193,7 @@ export function load(root = ROOT) {
     return {
       d,
       ttl: readFileSync(join(dir, 'generated', `${d.stem}.lv2`, `${d.stem}.ttl`), 'utf8'),
-      header: readFileSync(join(dir, 'generated', `omx_${d.kernel}_params.h`), 'utf8'),
+      header: readFileSync(join(dir, 'generated', paramsHeaderName(d)), 'utf8'),
     };
   });
 }
@@ -183,8 +217,8 @@ if (isMain(import.meta.url)) {
   const c = contractCarriers();
   const plugins = load();
   const errors = treeErrors(c, plugins);
-  // 0. the words are HINTS_OWNER's, golden in bit order
-  if (c.v.owner !== HINTS_OWNER) errors.push(`the hint vocabulary is read from ${c.v.owner ?? 'an item whose owner is not checked'}, not ${HINTS_OWNER}'s RESOURCE_HINTS`);
+  errors.push(...includeErrors(includingFiles()));
+  // 0. golden in bit order
   const words = c.v.hints.map((h) => h.word);
   if (JSON.stringify(words.slice(0, GOLDEN_HINTS.length)) !== JSON.stringify(GOLDEN_HINTS)) errors.push(`the hints in bit order are ${words.join(', ')}; golden ${GOLDEN_HINTS.join(', ')}`);
   for (const e of errors) console.log(`FAIL resource-hints ${e}`);
@@ -213,22 +247,41 @@ if (isMain(import.meta.url)) {
       [`${delay.stem}'s face importing fread, no presets shipped`]: () => importErrors(delay, ['face.so'], () => ['fread'], false),
       [`${delay.stem}'s face importing socket`]: () => importErrors(delay, ['face.so'], () => ['socket']),
     };
-    // (c) the item given to omx-contract in a copy of the render read: the vocabulary is refused
-    arms['a render whose RESOURCE_HINTS is plugin-hostd\'s, not omx-contract\'s'] = () => {
+    // the vocabulary read with its item given to `owner` (undefined: to no package) in a copy of the render read
+    const ownedBy = (owner) => {
       const tmp = mkdtempSync(join(tmpdir(), 'resource-hints-'));
       try {
         cpSync(join(c.dir, 'omx-contract.json'), join(tmp, 'omx-contract.json'));
         const owners = JSON.parse(readFileSync(join(c.dir, OWNERS), 'utf8'));
-        owners[items(c.dir).RESOURCE_HINTS.rel] = { package: 'plugin-hostd', version: '0.21.0' };
+        const { rel } = items(c.dir).RESOURCE_HINTS;
+        if (owner) owners[rel] = { package: owner, version: '0.26.0' };
+        else delete owners[rel];
         writeFileSync(join(tmp, OWNERS), JSON.stringify(owners));
-        hintVocabulary(tmp);
-        return [];
+        return { v: hintVocabulary(tmp), errors: [] };
       } catch (e) {
-        return [e.message];
+        return { errors: [e.message] };
       } finally {
         rmSync(tmp, { recursive: true, force: true });
       }
     };
+    arms['a render whose RESOURCE_HINTS no package owns'] = () => ownedBy(undefined).errors;
+    arms['a source including the words\' owner by name'] = () => includeErrors([{ rel: 'x.h', text: '#include <plugin-hostd-protocol/resource_hints.h>\n' }]);
+    const moved = ownedBy('plugin-hostd-protocol');
+    const same = moved.v?.owner === 'plugin-hostd-protocol' && JSON.stringify(moved.v.hints) === JSON.stringify(c.v.hints);
+    console.log(`${same ? 'PASS' : 'FAIL'} resource-hints the words given to plugin-hostd-protocol are read as its own${same ? '' : ` (${moved.errors[0] ?? 'the vocabulary differs'})`}`);
+    if (!same) bad++;
+    // the same words in a domain (`resource/resource.json`), which has no manifest: its info.x-owner states the owner
+    const domains = mkdtempSync(join(tmpdir(), 'resource-hints-'));
+    try {
+      mkdirSync(join(domains, 'resource'));
+      writeFileSync(join(domains, 'resource', 'resource.json'), JSON.stringify({ info: { version: '0.1.0', 'x-owner': 'plugin-hostd-protocol' } }));
+      const read = ownersOf(domains).get('resource/resource.json')?.package;
+      const ok = read === 'plugin-hostd-protocol';
+      console.log(`${ok ? 'PASS' : 'FAIL'} resource-hints a domain's owner is its info.x-owner${ok ? '' : ` (read ${read})`}`);
+      if (!ok) bad++;
+    } finally {
+      rmSync(domains, { recursive: true, force: true });
+    }
     for (const [what, run] of Object.entries(arms)) {
       const red = run();
       console.log(`${red.length ? 'PASS' : 'FAIL'} resource-hints sabotage: ${what} is red${red.length ? ` (${red[0]})` : ''}`);

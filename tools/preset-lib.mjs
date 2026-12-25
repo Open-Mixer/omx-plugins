@@ -4,13 +4,14 @@
  * preset-lib.mjs — what a preset file is checked against: each shipped plugin's parameters as its
  * generated header declares them (symbol, unit, travel, integer steps) and the labels of its choices,
  * the unit as the PARAM_UNITS id a preset states (the header's text is the id's x-symbol, value_to_text's; C2),
- * read from the generated LV2 description, and plugin-hostd's preset schema. Shared by tools/gen-presets.mjs (which writes the files)
+ * read from the generated LV2 description, and the preset file's schema (omx-clap's domain omx-clap/preset). Shared by tools/gen-presets.mjs (which writes the files)
  * and tools/test/presets-check.mjs (which holds them to the travels).
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { standardUnitSymbols } from './format-tables.mjs';
+import { installedContractDir } from './omx-contract.mjs';
 import { rawDeclOf } from './variants.mjs';
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -65,18 +66,28 @@ export function presetFiles(root = ROOT) {
   return readdirSync(base).sort().flatMap((dir) => readdirSync(join(base, dir)).filter((f) => f.endsWith('.json')).sort().map((f) => ({ file: `${PRESET_DIR}/${dir}/${f}`, dir, preset: JSON.parse(readFileSync(join(base, dir, f), 'utf8')) })));
 }
 
-/** The path of plugin-hostd's preset schema: PLUGIN_HOSTD_PRESET_SCHEMA, else where plugin-hostd-contract installs it
- * (a contract since plugin-hostd#409, owner 2026-12-03; plugin-hostd-devel and its pkg-config file are no build
- * dependency of omx-plugins). */
-export const PRESET_SCHEMA = '/usr/share/plugin-hostd/preset.schema.json';
-function schemaPath() {
-  return process.env.PLUGIN_HOSTD_PRESET_SCHEMA || PRESET_SCHEMA;
-}
+/** The preset file's schema is omx-clap's domain omx-clap/preset (owner ruling 2026-12-18, Open-Mixer/omx-plugins#15:
+ * it was plugin-hostd-contract's /usr/share/plugin-hostd/preset.schema.json, and this tree needs nothing of plugin-hostd
+ * now): the sheet OMX_CLAP_PRESET_SCHEMA of <contractdir>/omx-clap/preset/preset.json, its x-value the JSON Schema.
+ * $OMX_INSTALLED_CONTRACTDIR stands in for the installed contract directory, as for the format tables. */
+export const PRESET_DOMAIN = 'omx-clap/preset';
+const PRESET_ITEM = 'OMX_CLAP_PRESET_SCHEMA';
+const PRESET_OWNER = 'omx-clap';
+const PRESET_WANT = 'omx-clap-contract >= 0.42.0';
 
 let schemaRead;
-/** plugin-hostd's preset schema, the one its daemon checks a preset file against. */
+/** The preset file's schema, the one a host checks a preset file against: the x-value of omx-clap's sheet
+ * OMX_CLAP_PRESET_SCHEMA. Refused by name when the domain is absent, another package's, or holds no such sheet. */
 export function presetSchema() {
-  return (schemaRead ??= JSON.parse(readFileSync(schemaPath(), 'utf8')));
+  if (schemaRead) return schemaRead;
+  const dir = installedContractDir();
+  const file = dir && join(dir, PRESET_DOMAIN, 'preset.json');
+  if (!file || !existsSync(file)) throw new Error(`the preset schema, the domain ${PRESET_DOMAIN}, is not installed (${file ?? 'no contract directory: pkg-config --variable=contractdir omx-contract finds none'}): this tree needs ${PRESET_WANT} (packaging/omx-plugins.spec)`);
+  const doc = JSON.parse(readFileSync(file, 'utf8'));
+  if (doc.info?.['x-owner'] !== PRESET_OWNER) throw new Error(`${file}: the domain ${PRESET_DOMAIN} is ${JSON.stringify(doc.info?.['x-owner'])}'s, not ${PRESET_OWNER}'s (${PRESET_WANT})`);
+  const item = doc.components?.schemas?.[PRESET_ITEM];
+  if (item?.['x-kind'] !== 'sheet' || !isObject(item['x-value'])) throw new Error(`${file}: holds no ${PRESET_ITEM} sheet (${PRESET_WANT})`);
+  return (schemaRead = item['x-value']);
 }
 
 const SCHEMA_WORDS = new Set(['$schema', '$id', '$defs', 'title', 'description', 'type', 'enum', 'const', 'required', 'properties', 'items', 'minLength', 'maxLength', 'pattern', 'allOf', 'if', 'then', 'not', '$ref']);

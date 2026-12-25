@@ -3,7 +3,7 @@
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 #
 # meter-held-check.sh — a BUILT face holds its meters until the host reads them, through the whole path (omx-comp's
-# CLAP face, lib/omx_clap_face.c, include/omx_meter_ring.h), at every oracle rate and every quantum from 32 to 1024:
+# CLAP face, lib/omx_clap_face.c, include/omx-plugins/meter_ring.h), at every oracle rate and every quantum from 32 to 1024:
 # tools/test/meter-held-face.c holds the level, the clip word and the gain reduction's step and fall to a reference
 # instance read after every block, and tools/test/meter-held-host.c reads the face through omx-clap's library
 # (omx_clap_host_meter_values): a 10 ms burst between two reads is in the later one.
@@ -24,10 +24,10 @@ PKG_CONFIG="${PKG_CONFIG:-pkg-config}"
 scratch="$(mktemp -d)"; trap 'rm -rf "$scratch"' EXIT
 
 # shellcheck disable=SC2046
-$CC -std=gnu11 -O2 -Wall -Wextra -Werror $($PKG_CONFIG --cflags omx-clap omxdsp clap) \
+$CC -std=gnu11 -O2 -Wall -Wextra -Werror $($PKG_CONFIG --cflags omx-clap omx-dsp clap) \
   -o "$scratch/held-face" "$HERE/tools/test/meter-held-face.c" -ldl -lm
 # shellcheck disable=SC2046
-$CC -std=gnu11 -O2 -Wall -Wextra -Werror $($PKG_CONFIG --cflags omx-clap omxdsp clap) \
+$CC -std=gnu11 -O2 -Wall -Wextra -Werror $($PKG_CONFIG --cflags omx-clap omx-dsp clap) \
   -o "$scratch/held-host" "$HERE/tools/test/meter-held-host.c" $($PKG_CONFIG --libs omx-clap) -lpthread -lm
 
 run() { # <tree>
@@ -43,17 +43,17 @@ if [ "${1:-}" = --self-test ]; then
   else
     tar -C "$HERE" --exclude=./build --exclude='./plugins/*/build' -cf - . | tar -C "$tree" -xf -
   fi
-  h="$tree/include/omx_meter_ring.h"
+  h="$tree/include/omx-plugins/meter_ring.h"
   fail=0
   for arm in no-hold no-restart no-deep no-clip-hold; do
-    cp "$HERE/include/omx_meter_ring.h" "$h"
+    cp "$HERE/include/omx-plugins/meter_ring.h" "$h"
     case $arm in
       no-hold) sed -i 's/^    if (restart || !((r->hold_mask >> i) \& 1u)) {$/    if (1 || restart) {/' "$h" ;;
       no-restart) sed -i 's/^    const int restart = .*$/    const int restart = 0;/' "$h" ;;
       no-deep) sed -i 's/((r->deep_mask >> i) \& 1u) ?/0 ?/' "$h" ;;
       no-clip-hold) sed -i 's/^      if (k > r->clip_acc\[i\]) r->clip_acc\[i\] = k;$/      r->clip_acc[i] = k;/' "$h" ;;
     esac
-    cmp -s "$h" "$HERE/include/omx_meter_ring.h" && { echo "SABOTAGE $arm: did not change the header"; fail=1; continue; }
+    cmp -s "$h" "$HERE/include/omx-plugins/meter_ring.h" && { echo "SABOTAGE $arm: did not change the header"; fail=1; continue; }
     rm -rf "$tree/plugins/omx-comp/build" "$tree/build"
     if run "$tree" > "$scratch/$arm.log" 2>&1; then echo "SABOTAGE $arm: STAYED GREEN"; cat "$scratch/$arm.log"; fail=1
     else echo "SABOTAGE $arm: red ($(grep -m1 '^FAIL' "$scratch/$arm.log" || tail -n 1 "$scratch/$arm.log"))"; fi

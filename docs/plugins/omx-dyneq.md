@@ -4,7 +4,7 @@
 
 # omx dyneq
 
-A six-band dynamic EQ: each band is an EQ bell or shelf whose gain also moves with the level of its own band, cutting above a threshold (down) or lifting below it (up), held to a range, so a harsh or boomy band is tamed only while it is too loud.
+A six-band dynamic EQ: each band is an EQ peaking band or shelf whose gain also moves with the level of its own band, cutting above a threshold (down) or lifting below it (up), held to a range, so a harsh or boomy band is tamed only while it is too loud.
 
 - CLAP id: `org.openmixer.dyneq`
 - LV2 URI: `urn:openmixer:dyneq`
@@ -59,12 +59,12 @@ Ids are the order below, 0 to 72; a parameter appended later takes the next id. 
 | 3 | `bandOn4` | Band 4 On |  | off | on | off | toggle | automatable | Band 4 (4) |
 | 4 | `bandOn5` | Band 5 On |  | off | on | off | toggle | automatable | Band 5 (3) |
 | 5 | `bandOn6` | Band 6 On |  | off | on | off | toggle | automatable | Band 6 (2) |
-| 6 | `bandType1` | Band 1 Type |  | 0 | 2 | Bell (0) | 0 Bell, 1 Low Shelf, 2 High Shelf | automatable | Band 1 (7) |
-| 7 | `bandType2` | Band 2 Type |  | 0 | 2 | Bell (0) | 0 Bell, 1 Low Shelf, 2 High Shelf | automatable | Band 2 (6) |
-| 8 | `bandType3` | Band 3 Type |  | 0 | 2 | Bell (0) | 0 Bell, 1 Low Shelf, 2 High Shelf | automatable | Band 3 (5) |
-| 9 | `bandType4` | Band 4 Type |  | 0 | 2 | Bell (0) | 0 Bell, 1 Low Shelf, 2 High Shelf | automatable | Band 4 (4) |
-| 10 | `bandType5` | Band 5 Type |  | 0 | 2 | Bell (0) | 0 Bell, 1 Low Shelf, 2 High Shelf | automatable | Band 5 (3) |
-| 11 | `bandType6` | Band 6 Type |  | 0 | 2 | Bell (0) | 0 Bell, 1 Low Shelf, 2 High Shelf | automatable | Band 6 (2) |
+| 6 | `bandType1` | Band 1 Type |  | 0 | 2 | Peaking (0) | 0 Peaking, 1 Low Shelf, 2 High Shelf | automatable | Band 1 (7) |
+| 7 | `bandType2` | Band 2 Type |  | 0 | 2 | Peaking (0) | 0 Peaking, 1 Low Shelf, 2 High Shelf | automatable | Band 2 (6) |
+| 8 | `bandType3` | Band 3 Type |  | 0 | 2 | Peaking (0) | 0 Peaking, 1 Low Shelf, 2 High Shelf | automatable | Band 3 (5) |
+| 9 | `bandType4` | Band 4 Type |  | 0 | 2 | Peaking (0) | 0 Peaking, 1 Low Shelf, 2 High Shelf | automatable | Band 4 (4) |
+| 10 | `bandType5` | Band 5 Type |  | 0 | 2 | Peaking (0) | 0 Peaking, 1 Low Shelf, 2 High Shelf | automatable | Band 5 (3) |
+| 11 | `bandType6` | Band 6 Type |  | 0 | 2 | Peaking (0) | 0 Peaking, 1 Low Shelf, 2 High Shelf | automatable | Band 6 (2) |
 | 12 | `freq1` | Band 1 Freq | Hz | 20 | 20000 | 40 | whole steps | automatable | Band 1 (7) |
 | 13 | `freq2` | Band 2 Freq | Hz | 20 | 20000 | 125 | whole steps | automatable | Band 2 (6) |
 | 14 | `freq3` | Band 3 Freq | Hz | 20 | 20000 | 400 | whole steps | automatable | Band 3 (5) |

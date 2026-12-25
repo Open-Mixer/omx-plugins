@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /*
- * eq-family-identity.c — the output of one EQ variant's core header (omx_eq<n>_core.h), written as raw float
+ * eq-family-identity.c — the output of one EQ variant's core header (eq<n>_core.h, named by -DCORE_H), written as raw float
  * bits, so two builds of the same variant against two revisions of its core header can be compared BIT FOR
  * BIT (tools/test/eq-family-identity.sh: the per-variant core headers before the family header, Open-Mixer/
  * omx-plugins#298, against the tree's). It runs the
@@ -11,7 +11,7 @@
  * moved between uneven blocks. The core's names are passed in by the build, so the SAME source reads the
  * old header and the new one (the variant's names are its API).
  *
- *   cc -DV=EQ16 -Dv=eq16 -DT=Eq16 -I<variant dir> -I<its generated/> -I<include/> ... eq-family-identity.c && ./a.out > out.f32
+ *   cc -DV=EQ16 -Dv=eq16 -DT=Eq16 -DCORE_H=eq16_core.h -I<variant dir> -I<its generated/> -I<include/> ... eq-family-identity.c && ./a.out > out.f32
  */
 #include <math.h>
 #include <stdint.h>
@@ -23,7 +23,7 @@
 #define STR(x) STR_(x)
 #define CAT3_(a, b, c) a##b##c
 #define CAT3(a, b, c) CAT3_(a, b, c)
-#include STR(CAT3(omx_, v, _core.h))
+#include STR(CORE_H)
 
 #define PARAMS CAT3(OMX_, V, _PARAMS)
 #define COUNT CAT3(OMX_, V, _PARAM_COUNT)

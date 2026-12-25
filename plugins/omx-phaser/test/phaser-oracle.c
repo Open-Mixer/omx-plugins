@@ -33,10 +33,10 @@
 #include <clap/clap.h>
 #include <lilv/lilv.h>
 
-#include "omx_phaser_params.h"
+#include "phaser_params.h"
 
-#include <omxdsp/fx/omx_phaser_instance.h>
-#include <omxdsp/omx_denormal.h>
+#include <omx-dsp/fx/phaser_instance.h>
+#include <omx-dsp/denormal.h>
 
 #define NP OMX_PHASER_PARAM_COUNT
 /* 1 when the face takes a sidechain key. */

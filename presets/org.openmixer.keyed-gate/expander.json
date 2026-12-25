@@ -61,6 +61,16 @@
       "symbol": "key_lp",
       "unit": "Hz",
       "value": 0
+    },
+    {
+      "symbol": "key_listen",
+      "unit": "none",
+      "value": 0
+    },
+    {
+      "symbol": "key_tilt",
+      "unit": "dBPerOct",
+      "value": 0
     }
   ],
   "createdAt": "2026-10-17T00:00:00Z",

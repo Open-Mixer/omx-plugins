@@ -5,6 +5,7 @@
   "kernels": [
     "comp"
   ],
+  "noun": "compressor",
   "category": "dynamics",
   "url": "https://github.com/Open-Mixer/omx-plugins",
   "binding": "instance",
@@ -165,7 +166,7 @@
   "meters": [
     {
       "id": "compGr",
-      "kind": "gain_reduction",
+      "kind": "gain-reduction",
       "field": "st.gr_min_db",
       "readout": "GAIN_REDUCTION_DB"
     },

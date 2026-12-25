@@ -35,8 +35,9 @@
 #include <string.h>
 
 #include <clap/clap.h>
+#include <omx-contract/check.h>
 
-#include "omx_test_pool_voice_decl.h"
+#include "test_pool_voice_decl.h"
 
 #define VOICES ((uint32_t)OMX_TEST_POOL_VOICE_VOICES)
 #define MAXFRAMES 16384u /* clap-validator activates up to 16384 frames; the buffers live in the calloc'd instance */
@@ -139,10 +140,13 @@ static void g_event(G *g, const clap_event_header_t *h, const clap_output_events
   }
 }
 
-/* One voice's whole block into its own buffer, and its load. This is the pool's task: it touches the
- * voice and nothing else. */
+/** One voice's whole block into its own buffer, and its load. This is the pool's task: it touches the
+ * voice and nothing else.
+ * PRE: `v` is one of the instance's voices, g->frames within its buffer.
+ * POST: the voice's buffer holds the block, `end` the frame it ended at or UINT32_MAX. @thread audio */
 static void g_render_voice(G *g, Voice *v) {
   const uint32_t n = g->frames;
+  OMXC_RT_PRE(n <= MAXFRAMES);
   double x = 1.0;
   v->end = UINT32_MAX;
   for (uint32_t f = 0; f < n; f++) {
@@ -152,12 +156,14 @@ static void g_render_voice(G *g, Voice *v) {
       v->buf[f] = 0.0f;
       continue;
     }
-    const double ph = fmod(v->inc * (double)v->k, 1.0);
+    const double cycles = v->inc * (double)v->k;
+    const double ph = cycles - floor(cycles); /* the phase's fraction, exact: `cycles` is never negative, and its own bits below one are the difference */
     v->buf[f] = (float)(v->level * g_env(g, v) * sin(2.0 * M_PI * ph));
     v->k++;
     for (uint32_t i = 0; i < (uint32_t)OMX_TEST_POOL_VOICE_LOAD_ITERS; i++) x = x * 0.9999999 + 1e-7 * (double)(f + 1);
   }
   v->sink = x;
+  OMXC_RT_POST(v->end == UINT32_MAX || v->end < n);
 }
 
 static void g_task(const clap_plugin_t *p, uint32_t task) {
@@ -165,6 +171,9 @@ static void g_task(const clap_plugin_t *p, uint32_t task) {
   if (task < VOICES) g_render_voice(g, &g->v[g->act[task]]);
 }
 
+/** CLAP's process: the block's events, every voice rendered (in the host's pool when it grants one), the sum.
+ * PRE: `p` is an active instance. POST: CLAP_PROCESS_ERROR with no output or a block past MAXFRAMES, else both legs
+ * hold the sum of the voices that sounded. @thread audio */
 static clap_process_status g_process(const clap_plugin_t *p, const clap_process_t *proc) {
   G *g = (G *)p->plugin_data;
   if (proc->audio_outputs_count < 1 || proc->audio_outputs[0].channel_count < 1) return CLAP_PROCESS_ERROR;
@@ -172,8 +181,12 @@ static clap_process_status g_process(const clap_plugin_t *p, const clap_process_
   float *r = proc->audio_outputs[0].channel_count > 1 ? proc->audio_outputs[0].data32[1] : l;
   const uint32_t n = proc->frames_count;
   if (n > MAXFRAMES) return CLAP_PROCESS_ERROR;
+  OMXC_RT_PRE(l && r);
   const uint32_t ne = proc->in_events ? proc->in_events->size(proc->in_events) : 0;
-  for (uint32_t i = 0; i < ne; i++) g_event(g, proc->in_events->get(proc->in_events, i), proc->out_events);
+  for (uint32_t i = 0; i < ne; i++) {
+    const clap_event_header_t *h = proc->in_events->get(proc->in_events, i);
+    g_event(g, h, proc->out_events);
+  }
 
   g->frames = n;
   uint32_t nact = 0;
@@ -195,6 +208,7 @@ static clap_process_status g_process(const clap_plugin_t *p, const clap_process_
     }
   }
   if (r != l) memcpy(r, l, n * sizeof *l);
+  OMXC_RT_POST(nact <= VOICES);
   return CLAP_PROCESS_CONTINUE;
 }
 

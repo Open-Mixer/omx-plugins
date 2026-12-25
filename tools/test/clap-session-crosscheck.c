@@ -28,7 +28,8 @@
 #include <string.h>
 
 #include <clap/clap.h>
-#include <omxcontract/omx_contract.h>
+#include <omx-contract/numbers.h>
+#include <omx-dsp/definitions.h>
 
 #define MAXP 512
 #define BLOCK 256u

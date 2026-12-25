@@ -3,13 +3,16 @@
 /*
  * omx_fbs_clap.c -- the CLAP face of omx-fbs: lib/omx_live_clap_face.c over omx-dsp's live shell (omx_fbs_lv2.h),
  * the same shell and the same per-block order as the LV2 face (omx_fbs_lv2.c). The parameter table is
- * generated/omx_fbs_face.h (tools/live-faces.mjs); this file only puts the shell behind the face's function pointers.
+ * generated/fbs_face.h (tools/live-faces.mjs); this file only puts the shell behind the face's function pointers.
  */
-#include "omx_live_clap_face.h"
+#include <omx-plugins/live_clap_face.h>
 
-#include <omxdsp/analysis/omx_fbs_lv2.h>
+#include <string.h>
 
-#include "omx_fbs_face.h"
+#include <omx-contract/check.h>
+#include <omx-dsp/analysis/fbs_lv2.h>
+
+#include "fbs_face.h"
 
 /* the inputs by id, in the table's order: the C names the generated symbols, so a reordered table is a compile error */
 enum { FBS_MODE, FBS_POOL, FBS_HOLD, FBS_BANDS, FBS_MERGE, FBS_COOLDOWN, FBS_INPUTS };
@@ -20,6 +23,14 @@ _Static_assert(OMX_FBS_FACE_SLOTS == OMX_FBS_LV2_SLOTS, "the report has the shel
 static size_t s_block_bytes(uint32_t rate) { return omx_fbs_lv2_block_bytes(rate); }
 static int s_init(void *c, uint32_t rate, void *block) { return omx_fbs_lv2_init_block((OmxFbsLv2 *)c, rate, block); }
 static void s_restart(void *c) { omx_fbs_lv2_restart((OmxFbsLv2 *)c); }
+/** The live cascade's history alone, as omx_fbs_lv2_restart clears it; the bands stay in place.
+ * PRE: `c` is this shell's core. POST: every section's state is zero. @thread audio */
+static void s_clear(void *c) {
+  OmxFbsLv2 *s = (OmxFbsLv2 *)c;
+  OMXC_RT_PRE(s);
+  memset(s->live.state, 0, sizeof s->live.state);
+  OMXC_RT_POST(s->live.state[0][0] == 0.0f);
+}
 static void s_set_mode(void *c, float word) { omx_fbs_lv2_set_mode((OmxFbsLv2 *)c, word); }
 static void s_run(void *c, const float *in, float *out, uint32_t n) { omx_fbs_lv2_run((OmxFbsLv2 *)c, in, out, n); }
 
@@ -42,8 +53,10 @@ static OmxBandReport s_report(const void *c, uint32_t k) { return omx_fbs_lv2_re
 static int s_analysing(const void *c) { return omx_fbs_lv2_analysing((const OmxFbsLv2 *)c); }
 
 static const struct omx_live_shell G_SHELL = {
-    sizeof(OmxFbsLv2), sizeof(OmxFbsLv2Ask), sizeof(OmxFbsLv2Set), s_block_bytes, s_init, s_restart, s_set_mode, s_run,
-    s_due, s_mark_asked, s_answer, s_adopt, s_mark_answered, s_report, s_analysing,
+    .core_size = sizeof(OmxFbsLv2), .ask_size = sizeof(OmxFbsLv2Ask), .set_size = sizeof(OmxFbsLv2Set),
+    .block_bytes = s_block_bytes, .init = s_init, .restart = s_restart, .clear = s_clear, .set_mode = s_set_mode,
+    .run = s_run, .due = s_due, .mark_asked = s_mark_asked, .answer = s_answer, .adopt = s_adopt,
+    .mark_answered = s_mark_answered, .report = s_report, .analysing = s_analysing,
 };
 
 static const char *G_FEATURES[] = {OMX_FBS_FACE_CLAP_FEATURES, NULL};

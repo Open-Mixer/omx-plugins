@@ -4,11 +4,11 @@
 
 # omx keyed-gate
 
-The OpenMixer console's channel gate with an external key: the stereo signal is gated while the detector listens to the sidechain input the host routes to it, or to the signal itself with the key unconnected or set to Self. One gain drives both legs. An attack under 0.5 ms engages 4x detector oversampling, which adds 72 frames of latency, reported to the host. The DSP is omx-dsp's <omxdsp/fx/omx_gate_instance.h>, the console's own gate.
+The OpenMixer console's channel gate with an external key: the stereo signal is gated while the detector listens to the sidechain input the host routes to it, or to the signal itself with the key unconnected or set to Self. One gain drives both legs. An attack under 0.5 ms engages 4x detector oversampling, which adds 72 frames of latency, reported to the host. The DSP is omx-dsp's <omx-dsp/fx/gate_instance.h>, the console's own gate.
 
 - CLAP id: `org.openmixer.keyed-gate`
 - LV2 URI: `urn:openmixer:keyed-gate`
-- Parameters: 12, plus the host's bypass
+- Parameters: 14, plus the host's bypass
 
 ## Panel
 
@@ -19,7 +19,7 @@ The panel as a host draws it from the declaration alone, every control at its de
 | Section | Controls |
 |---|---|
 | Gate | Threshold, Range, Ratio, Attack, Hold, Release, Hysteresis, Knee Start, Knee End |
-| Key | Key, Key High-pass, Key Low-pass |
+| Key | Key, Key High-pass, Key Low-pass, Key Tilt, Key Listen |
 
 ## Audio ports
 
@@ -35,12 +35,12 @@ A page is where a host shows a parameter. In LV2 each page is a port group, `pg:
 
 | Page | LV2 group symbol | Priority | CLAP module | Parameters |
 |---|---|---|---|---|
-| Key | `key` | 2 | `Key` | 3 |
+| Key | `key` | 2 | `Key` | 5 |
 | Gate | `gate` | 1 | `Gate` | 9 |
 
 ## Parameters
 
-Ids are the order below, 0 to 11; a parameter appended later takes the next id. The bypass's id is its own (below).
+Ids are the order below, 0 to 13; a parameter appended later takes the next id. The bypass's id is its own (below).
 
 | Id | Symbol | Name | Unit | Min | Max | Default | Step or values | Flags | Page (priority) |
 |---|---|---|---|---|---|---|---|---|---|
@@ -56,6 +56,8 @@ Ids are the order below, 0 to 11; a parameter appended later takes the next id. 
 | 9 | `hysteresis` | Hysteresis | dB | 0 | 24 | 3 | continuous, linear | automatable | Gate (1) |
 | 10 | `key_hp` | Key High-pass | Hz | 0 | 20000 | 0 | whole steps | automatable | Key (2) |
 | 11 | `key_lp` | Key Low-pass | Hz | 0 | 20000 | 0 | whole steps | automatable | Key (2) |
+| 12 | `key_listen` | Key Listen |  | off | on | off | toggle | automatable | Key (2) |
+| 13 | `key_tilt` | Key Tilt | dB/oct | -6 | 6 | 0 | continuous, linear | automatable | Key (2) |
 
 ## Bypass
 

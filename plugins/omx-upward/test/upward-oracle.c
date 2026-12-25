@@ -33,10 +33,10 @@
 #include <clap/clap.h>
 #include <lilv/lilv.h>
 
-#include "omx_upward_params.h"
+#include "upward_params.h"
 
-#include <omxdsp/fx/omx_upward_instance.h>
-#include <omxdsp/omx_denormal.h>
+#include <omx-dsp/fx/upward_instance.h>
+#include <omx-dsp/denormal.h>
 
 #define NP OMX_UPWARD_PARAM_COUNT
 /* 1 when the face takes a sidechain key. */

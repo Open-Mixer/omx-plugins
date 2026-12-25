@@ -125,6 +125,14 @@ function contractCli() {
   }
 }
 
+/** The line a refused CLI run is reported as: its stderr's first line that is no notice. The CLI prints a notice for each
+ * sheet or scalar with no data form ("... read at run time only, rendered nowhere") and refuses nothing for it, so a
+ * refusal read as the first line named the notice, whatever the cause. Only notices: the first of them. */
+export function refusalLine(stderr) {
+  const lines = String(stderr ?? '').split('\n').map((l) => l.trim()).filter(Boolean);
+  return lines.find((l) => !l.endsWith('read at run time only, rendered nowhere')) ?? lines[0] ?? '';
+}
+
 const unionCache = new Map();
 /**
  * From omx-contract 2.15.0 on, the kernels ship with their owners (omx-dsp) into omx-contract's contract
@@ -167,7 +175,7 @@ function unionRender(root, contractdir) {
       }
       out = { dir };
     } catch (e) {
-      out = { why: `the omx-contract CLI refused the contract directory ${contractdir}: ${String(e.stderr ?? e.message).trim().split('\n')[0]}` };
+      out = { why: `the omx-contract CLI refused the contract directory ${contractdir}: ${refusalLine(e.stderr ?? e.message)}` };
     } finally {
       if (tmp) rmSync(tmp, { recursive: true, force: true });
       if (composed) rmSync(composed, { recursive: true, force: true });
@@ -181,8 +189,9 @@ function unionRender(root, contractdir) {
 export const OWNERS = 'owners.json';
 
 /** Each installed definition file's package and version, by its path in its owner's tree
- * (`<tree>/<file>`, the `rel` a render cites): read from the manifests of a contract directory, or from
- * the owners.json a union render carries beside it (the directory OMX_CONTRACT_DIR stands in for). */
+ * (`<tree>/<file>`, the `rel` a render cites): read from the manifests and the domains of a contract
+ * directory (a domain's entry has no version), or from the owners.json a union render carries beside it
+ * (the directory OMX_CONTRACT_DIR stands in for). */
 export function ownersOf(contractdir = installedContractDir()) {
   const out = new Map();
   if (contractdir && existsSync(join(contractdir, OWNERS))) {
@@ -196,6 +205,13 @@ export function ownersOf(contractdir = installedContractDir()) {
     if (!existsSync(file)) continue;
     const m = JSON.parse(readFileSync(file, 'utf8'));
     for (const f of Object.keys(m.files ?? {})) out.set(m.tree ? `${m.tree}/${f}` : f, { package: m.package, version: m.version });
+  }
+  // a domain (`<name>/<name>.json`) carries no manifest: its info.x-owner states its owner, and no package version
+  for (const name of readdirSync(base)) {
+    const rel = `${name}/${name}.json`;
+    if (out.has(rel) || !existsSync(join(base, rel))) continue;
+    const owner = JSON.parse(readFileSync(join(base, rel), 'utf8')).info?.['x-owner'];
+    if (owner) out.set(rel, { package: owner });
   }
   return out;
 }
@@ -275,8 +291,8 @@ function sheetValue(dir, kernel, path, symbol) {
 const eqCache = new Map();
 /**
  * The default bands of an EQ with `count` bands, by omx-contract's own rule: its C render,
- * omx_eq_default_centres() and omx_eq_default_type() of omx-dsp's <omxdsp/omx_eq_defaults.h> (from omx-dsp 0.25.0;
- * <omxdsp/omxdsp_definitions.h> before it, and omx-contract's own until 2.15.0)
+ * omx_eq_default_centres() and omx_eq_default_type() of omx-dsp's <omx-dsp/eq_defaults.h> (from omx-dsp 0.25.0;
+ * <omx-dsp/definitions.h> before it, and omx-contract's own until 2.15.0)
  * (the package installs no JavaScript), run through a small probe built once into build/; gain and Q
  * are EQ_BAND_DEFAULTS of the render at `dir`. `[{ type, freqHz, gainDb, q }]`.
  */
@@ -320,10 +336,10 @@ function buildEqProbe(out) {
   const src = `${out}.c`;
   writeFileSync(src, `#include <stdio.h>
 #include <stdlib.h>
-#if __has_include(<omxdsp/omx_eq_defaults.h>)
-#include <omxdsp/omx_eq_defaults.h>
+#if __has_include(<omx-dsp/eq_defaults.h>)
+#include <omx-dsp/eq_defaults.h>
 #else
-#include <omxdsp/omxdsp_definitions.h>
+#include <omx-dsp/definitions.h>
 #endif
 int main(int argc, char **argv) {
   static float hz[1024];
@@ -336,9 +352,9 @@ int main(int argc, char **argv) {
   let cflags;
   try {
     // the rule is omx-dsp's definitions header, which reads omx-contract's own
-    cflags = execFileSync(PKG_CONFIG(), ['--cflags', 'omxdsp', 'omx-contract'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim().split(/\s+/).filter(Boolean);
+    cflags = execFileSync(PKG_CONFIG(), ['--cflags', 'omx-dsp', 'omx-contract'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim().split(/\s+/).filter(Boolean);
   } catch (e) {
-    throw new Error(`the EQ default rule is omx-dsp's C render, and \`${PKG_CONFIG()} --cflags omxdsp omx-contract\` failed: ${String(e.stderr ?? e.message).trim()}`);
+    throw new Error(`the EQ default rule is omx-dsp's C render, and \`${PKG_CONFIG()} --cflags omx-dsp omx-contract\` failed: ${String(e.stderr ?? e.message).trim()}`);
   }
   execFileSync(process.env.CC || 'cc', ['-O1', '-o', out, src, ...cflags, '-lm'], { stdio: ['ignore', 'ignore', 'inherit'] });
 }

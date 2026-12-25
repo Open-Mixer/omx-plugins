@@ -7,7 +7,7 @@
   "category": "utility",
   "vendor": "openmixer",
   "url": "https://github.com/Open-Mixer/omx-plugins",
-  "version": "0.22.7",
+  "version": "0.22.8",
   "description": "The OpenMixer console's channel strip in one plugin: input trim, high- and low-pass filters, gate, a parametric EQ of as many bands as its Bands control says, and compressor, in the console's order or any other. No DSP of its own: each stage is omx-dsp's instance face of the console's kernel, called in order.",
   "summary": "The console's channel strip in one plugin: input trim, HPF/LPF, gate, EQ of {min:eqBands} to {max:eqBands} bands ({default:eqBands} at first) and compressor, in the desk's order or any other. Stereo, real-time safe.",
   "clap": {
@@ -1755,7 +1755,7 @@
         "lv2:integer"
       ],
       "points": [
-        "0 Bell",
+        "0 Peaking",
         "1 Low Shelf",
         "2 High Shelf",
         "3 Notch",
@@ -1784,7 +1784,7 @@
         "lv2:integer"
       ],
       "points": [
-        "0 Bell",
+        "0 Peaking",
         "1 Low Shelf",
         "2 High Shelf",
         "3 Notch",
@@ -1813,7 +1813,7 @@
         "lv2:integer"
       ],
       "points": [
-        "0 Bell",
+        "0 Peaking",
         "1 Low Shelf",
         "2 High Shelf",
         "3 Notch",
@@ -1842,7 +1842,7 @@
         "lv2:integer"
       ],
       "points": [
-        "0 Bell",
+        "0 Peaking",
         "1 Low Shelf",
         "2 High Shelf",
         "3 Notch",
@@ -1871,7 +1871,7 @@
         "lv2:integer"
       ],
       "points": [
-        "0 Bell",
+        "0 Peaking",
         "1 Low Shelf",
         "2 High Shelf",
         "3 Notch",
@@ -1900,7 +1900,7 @@
         "lv2:integer"
       ],
       "points": [
-        "0 Bell",
+        "0 Peaking",
         "1 Low Shelf",
         "2 High Shelf",
         "3 Notch",
@@ -1929,7 +1929,7 @@
         "lv2:integer"
       ],
       "points": [
-        "0 Bell",
+        "0 Peaking",
         "1 Low Shelf",
         "2 High Shelf",
         "3 Notch",
@@ -1958,7 +1958,7 @@
         "lv2:integer"
       ],
       "points": [
-        "0 Bell",
+        "0 Peaking",
         "1 Low Shelf",
         "2 High Shelf",
         "3 Notch",
@@ -1987,7 +1987,7 @@
         "lv2:integer"
       ],
       "points": [
-        "0 Bell",
+        "0 Peaking",
         "1 Low Shelf",
         "2 High Shelf",
         "3 Notch",
@@ -2016,7 +2016,7 @@
         "lv2:integer"
       ],
       "points": [
-        "0 Bell",
+        "0 Peaking",
         "1 Low Shelf",
         "2 High Shelf",
         "3 Notch",
@@ -2045,7 +2045,7 @@
         "lv2:integer"
       ],
       "points": [
-        "0 Bell",
+        "0 Peaking",
         "1 Low Shelf",
         "2 High Shelf",
         "3 Notch",
@@ -2074,7 +2074,7 @@
         "lv2:integer"
       ],
       "points": [
-        "0 Bell",
+        "0 Peaking",
         "1 Low Shelf",
         "2 High Shelf",
         "3 Notch",
@@ -2103,7 +2103,7 @@
         "lv2:integer"
       ],
       "points": [
-        "0 Bell",
+        "0 Peaking",
         "1 Low Shelf",
         "2 High Shelf",
         "3 Notch",
@@ -2132,7 +2132,7 @@
         "lv2:integer"
       ],
       "points": [
-        "0 Bell",
+        "0 Peaking",
         "1 Low Shelf",
         "2 High Shelf",
         "3 Notch",
@@ -2161,7 +2161,7 @@
         "lv2:integer"
       ],
       "points": [
-        "0 Bell",
+        "0 Peaking",
         "1 Low Shelf",
         "2 High Shelf",
         "3 Notch",
@@ -2190,7 +2190,7 @@
         "lv2:integer"
       ],
       "points": [
-        "0 Bell",
+        "0 Peaking",
         "1 Low Shelf",
         "2 High Shelf",
         "3 Notch",
@@ -2219,7 +2219,7 @@
         "lv2:integer"
       ],
       "points": [
-        "0 Bell",
+        "0 Peaking",
         "1 Low Shelf",
         "2 High Shelf",
         "3 Notch",
@@ -2248,7 +2248,7 @@
         "lv2:integer"
       ],
       "points": [
-        "0 Bell",
+        "0 Peaking",
         "1 Low Shelf",
         "2 High Shelf",
         "3 Notch",
@@ -2277,7 +2277,7 @@
         "lv2:integer"
       ],
       "points": [
-        "0 Bell",
+        "0 Peaking",
         "1 Low Shelf",
         "2 High Shelf",
         "3 Notch",
@@ -2306,7 +2306,7 @@
         "lv2:integer"
       ],
       "points": [
-        "0 Bell",
+        "0 Peaking",
         "1 Low Shelf",
         "2 High Shelf",
         "3 Notch",
@@ -2335,7 +2335,7 @@
         "lv2:integer"
       ],
       "points": [
-        "0 Bell",
+        "0 Peaking",
         "1 Low Shelf",
         "2 High Shelf",
         "3 Notch",
@@ -2364,7 +2364,7 @@
         "lv2:integer"
       ],
       "points": [
-        "0 Bell",
+        "0 Peaking",
         "1 Low Shelf",
         "2 High Shelf",
         "3 Notch",
@@ -2393,7 +2393,7 @@
         "lv2:integer"
       ],
       "points": [
-        "0 Bell",
+        "0 Peaking",
         "1 Low Shelf",
         "2 High Shelf",
         "3 Notch",
@@ -2422,7 +2422,7 @@
         "lv2:integer"
       ],
       "points": [
-        "0 Bell",
+        "0 Peaking",
         "1 Low Shelf",
         "2 High Shelf",
         "3 Notch",
@@ -2451,7 +2451,7 @@
         "lv2:integer"
       ],
       "points": [
-        "0 Bell",
+        "0 Peaking",
         "1 Low Shelf",
         "2 High Shelf",
         "3 Notch",
@@ -2480,7 +2480,7 @@
         "lv2:integer"
       ],
       "points": [
-        "0 Bell",
+        "0 Peaking",
         "1 Low Shelf",
         "2 High Shelf",
         "3 Notch",
@@ -2509,7 +2509,7 @@
         "lv2:integer"
       ],
       "points": [
-        "0 Bell",
+        "0 Peaking",
         "1 Low Shelf",
         "2 High Shelf",
         "3 Notch",
@@ -2538,7 +2538,7 @@
         "lv2:integer"
       ],
       "points": [
-        "0 Bell",
+        "0 Peaking",
         "1 Low Shelf",
         "2 High Shelf",
         "3 Notch",
@@ -2567,7 +2567,7 @@
         "lv2:integer"
       ],
       "points": [
-        "0 Bell",
+        "0 Peaking",
         "1 Low Shelf",
         "2 High Shelf",
         "3 Notch",
@@ -2596,7 +2596,7 @@
         "lv2:integer"
       ],
       "points": [
-        "0 Bell",
+        "0 Peaking",
         "1 Low Shelf",
         "2 High Shelf",
         "3 Notch",
@@ -2625,7 +2625,7 @@
         "lv2:integer"
       ],
       "points": [
-        "0 Bell",
+        "0 Peaking",
         "1 Low Shelf",
         "2 High Shelf",
         "3 Notch",
@@ -2654,7 +2654,7 @@
         "lv2:integer"
       ],
       "points": [
-        "0 Bell",
+        "0 Peaking",
         "1 Low Shelf",
         "2 High Shelf",
         "3 Notch",
@@ -3832,6 +3832,7 @@
       }
     }
   },
+  "familyWhy": "a chain of five stages (trim, eq, gate, eq, comp): its design declares it family none, as no one family draws five",
   "manual": [
     "Five stages, each omx-dsp's instance face of the console's own kernel, run one after the other; each has its own switch:",
     "",
@@ -3840,7 +3841,7 @@
     "| Input | on/off; Trim, a click-free ramp to each new gain |",
     "| Filters | on/off; HPF and LPF, each on/off, its frequency, 12 or 24 dB/oct |",
     "| Gate | on/off, threshold, ratio, range, attack, release, knee start and end, hold, hysteresis |",
-    "| EQ | on/off; Bands, how many bands run ({range:eqBands}); each band on/off, type (bell, low or high shelf, notch, all-pass 1st or 2nd order), frequency, gain, Q |",
+    "| EQ | on/off; Bands, how many bands run ({range:eqBands}); each band on/off, type (peaking, low or high shelf, notch, all-pass 1st or 2nd order), frequency, gain, Q |",
     "| Comp | on/off, threshold, ratio, knee, attack, release, make-up, kind (compressor: RMS detector; limiter: peak), mix, detector oversampling (auto, off, 4x) |",
     "",
     "**Order**: each stage has its own Position, from first to last, and the stages run sorted by",

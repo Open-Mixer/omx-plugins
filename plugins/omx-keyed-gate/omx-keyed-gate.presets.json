@@ -1,0 +1,15 @@
+{
+  "$comment": "omx-keyed-gate's factory presets, a hand-written file of its folder: tools/gen-presets.mjs writes presets/<plugin id>/<preset id>.json and the bundle's presets.ttl from it (docs/presets.md). Each preset names the values it changes, the rest come up at the declared defaults; a choice is written by its label.",
+  "leftOut": ["key_external"],
+  "leftOutWhy": "parameters a preset leaves to the host: they depend on where the plugin sits",
+  "presets": [
+    {"id": "kick", "name": "Kick", "values": {"threshold": -35, "range": -60, "knee_start": -38, "knee_end": -30, "attack": 0.5, "hold": 30, "release": 80, "hysteresis": 4, "ratio": 20}},
+    {"id": "snare", "name": "Snare", "values": {"threshold": -38, "range": -50, "knee_start": -41, "knee_end": -33, "attack": 0.5, "hold": 50, "release": 120, "hysteresis": 5, "ratio": 16}},
+    {"id": "toms", "name": "Toms", "values": {"threshold": -32, "range": -70, "knee_start": -35, "knee_end": -25, "attack": 0.5, "hold": 150, "release": 250, "hysteresis": 6, "ratio": 20}},
+    {"id": "hi-hat-spill", "name": "Hi-hat Spill", "values": {"threshold": -45, "range": -20, "knee_start": -48, "knee_end": -40, "attack": 2, "hold": 5, "release": 150, "hysteresis": 3, "ratio": 3}},
+    {"id": "vocal-noise", "name": "Vocal Noise", "values": {"threshold": -50, "range": -18, "knee_start": -55, "knee_end": -45, "attack": 5, "hold": 200, "release": 300, "hysteresis": 2, "ratio": 4}},
+    {"id": "drum-room", "name": "Drum Room", "values": {"threshold": -42, "range": -12, "knee_start": -46, "knee_end": -36, "attack": 10, "hold": 300, "release": 600, "hysteresis": 4, "ratio": 2}},
+    {"id": "expander", "name": "Expander", "values": {"ratio": 2, "range": -20}},
+    {"id": "gentle-expander", "name": "Gentle Expander", "values": {"threshold": -50, "range": -10, "knee_start": -56, "knee_end": -44, "attack": 5, "hold": 20, "release": 250, "hysteresis": 3, "ratio": 2}}
+  ]
+}

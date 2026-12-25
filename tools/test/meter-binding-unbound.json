@@ -20,5 +20,9 @@
     "band3Gr": "a band's gain reduction past the first: omx-panel lays one gain-reduction bar per plugin, bound to its first gain-reduction meter",
     "band4Gr": "a band's gain reduction past the first: omx-panel lays one gain-reduction bar per plugin, bound to its first gain-reduction meter",
     "band5Gr": "a band's gain reduction past the first: omx-panel lays one gain-reduction bar per plugin, bound to its first gain-reduction meter"
+  },
+  "omx-transient": {
+    "attackGain": "the onset's gain, signed: the utility family's panel derives no display that binds a gain meter (the closed set's gain_reduction_bar is the dynamics family's); its picture waits for FX-6's transient curve kind, and the meter strip reads it",
+    "sustainGain": "the decay's gain, signed: as attackGain, no display of the utility family's panel binds it; the meter strip reads it"
   }
 }

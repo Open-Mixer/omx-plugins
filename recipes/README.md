@@ -11,6 +11,6 @@ it holds more entries than at the merge-base with `origin/main`.
 
 - A plugin declares `kernels: [..]`, the omx-contract kernels its parameters reference: one entry
   is the normal case, several make a composite (omx strip), and then each parameter's `ref` names
-  its kernel with `"kernel"` (ruling 10-07, by recommendation).
+  its kernel with `"kernel"`.
 - Every plugin declares each parameter by `ref`, with no typed `min`/`max`/`def`/`unit`/`kind`, or
   `params-by-reference` goes red for it.

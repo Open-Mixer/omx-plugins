@@ -3,7 +3,7 @@
 /*
  * panel-probe.c — a host that reads org.openmixer.panel-description/1 from ANY built omx plugin, as
  * a host would: it knows no plugin, only CLAP, LV2 and the extension's structures
- * (include/omx_panel_description.h).
+ * (include/omx-plugins/panel_description.h).
  *
  *   panel-probe clap <x.clap>
  *       the plugin created through clap_entry, the extension through get_extension;
@@ -43,9 +43,9 @@
 #include "clap/host.h"
 #include <lilv/lilv.h>
 
-#include <omx-clap-host/clap_meters.h>
+#include <omx-clap/meters.h>
 
-#include "omx_panel_description.h"
+#include <omx-plugins/panel_description.h>
 
 /** The extension, whichever face serves it: a closure over the CLAP plugin or the LV2 handle. */
 typedef struct {

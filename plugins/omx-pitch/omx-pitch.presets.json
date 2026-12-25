@@ -1,0 +1,9 @@
+{
+  "$comment": "omx-pitch's factory presets, a hand-written file of its folder: tools/gen-presets.mjs writes presets/<plugin id>/<preset id>.json and the bundle's presets.ttl from it (docs/presets.md). Each preset names the values it changes, the rest come up at the declared defaults; a choice is written by its label.",
+  "presets": [
+    {"id": "octave-up", "name": "Octave Up", "values": {"semitones": 12, "mix": 50}},
+    {"id": "octave-down", "name": "Octave Down", "values": {"semitones": -12, "mix": 50}},
+    {"id": "fifth-up", "name": "Fifth Up", "values": {"semitones": 7, "mix": 40}},
+    {"id": "detune-thicken", "name": "Detune Thicken", "values": {"cents": 12, "mix": 50}}
+  ]
+}

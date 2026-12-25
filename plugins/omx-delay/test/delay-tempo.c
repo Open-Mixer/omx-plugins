@@ -24,6 +24,12 @@
  *                 whole output equal to omx-dsp's delay handed the same tempo and controls, memcmp-identical
  *   G  duck       a held 0.5 (-6.02 dBFS) input, duck -12 dB over a -30 dBFS threshold: the repeats settle exactly
  *                 12 dB under the unducked ones (within 0.01 dB)
+ *   H  presets    FX-15's named modes, each read from its FACTORY FILE (presets/org.openmixer.delay/<id>.json, through the
+ *                 faces' own reader, include/omx-plugins/preset_file.h), mix 1: `quarter` and `dotted-eighth` put an impulse's
+ *                 first echo at round(60000 / BPM x beats x rate / 1000) samples (1 and 0.75 beats) at 90, 120 and
+ *                 137.5 BPM, silence before it; `tape`'s second repeat is at least 3 dB darker at 10 kHz (Goertzel) than
+ *                 the same file played in Digital (the loop's DELAY_TAPE_LP_HZ one-pole, twice: 5.8 dB a pass at
+ *                 6 kHz), while its 200 Hz stays within 1 dB
  *
  * Before the arms, a self-test runs arms B and C with the tempo handed WRONG (CLAP: the tempo without its flag; LV2: the
  * position's type changed) and fails unless both arms go red, so a check that cannot see the tempo is not
@@ -44,10 +50,11 @@
 #include <lv2/time/time.h>
 #include <lv2/urid/urid.h>
 
-#include "omx_delay_params.h"
+#include "delay_params.h"
+#include <omx-plugins/preset_file.h>
 
-#include <omxdsp/fx/omx_delay_instance.h>
-#include <omxdsp/omx_denormal.h>
+#include <omx-dsp/fx/delay_instance.h>
+#include <omx-dsp/denormal.h>
 
 #define NP OMX_DELAY_PARAM_COUNT
 #define BLOCK 256u
@@ -197,6 +204,94 @@ static void arm_no_tempo(const Face *f, int mode, const char *how) {
   ok(ran && got == want && g_ol[got] == 1.0f, what);
 }
 
+/* The factory presets' directory, from the plugin's folder (make test runs there); OMX_DELAY_PRESET_DIR overrides it. */
+static const char *preset_dir(void) {
+  const char *d = getenv("OMX_DELAY_PRESET_DIR");
+  return d && *d ? d : "../../presets/org.openmixer.delay";
+}
+
+static void preset_value(const char *symbol, double value, void *ctx) {
+  float *v = ctx;
+  for (uint32_t i = 0; i < NP; i++)
+    if (strcmp(OMX_DELAY_PARAMS[i].symbol, symbol) == 0) v[i] = (float)value;
+}
+
+/* The factory file `id` applied over the defaults, as a face's preset-load does, then mix 1 (a preset leaves the mix
+ * to the place the delay sits). False when the file is missing or no preset of this plugin. */
+static bool preset_controls(float *v, const char *id) {
+  char path[4096];
+  snprintf(path, sizeof path, "%s/%s.json", preset_dir(), id);
+  char *text = omx_preset_slurp(path);
+  struct omx_preset_head h;
+  defaults(v);
+  const bool good = text && omx_preset_head(text, OMX_DELAY_CLAP_ID, &h) && omx_preset_params(&h, preset_value, v);
+  free(text);
+  if (!good) fprintf(stderr, "FAIL the factory preset %s cannot be read\n", path);
+  v[OMX_DELAY_PARAM_MIX] = 1.0f;
+  return good;
+}
+
+/* |X(f)| of x[0..n) by Goertzel, normalised so a full-scale sine reads 1. */
+static double goertzel(const float *x, uint32_t n, double f) {
+  const double w = 2.0 * M_PI * f / g_sr, c = 2.0 * cos(w);
+  double s1 = 0.0, s2 = 0.0;
+  for (uint32_t i = 0; i < n; i++) {
+    const double s0 = x[i] + c * s1 - s2;
+    s2 = s1, s1 = s0;
+  }
+  return 2.0 * sqrt(s1 * s1 + s2 * s2 - c * s1 * s2) / n;
+}
+
+static void arm_presets(const Face *f) {
+  char what[320];
+  float v[NP];
+  static const struct { const char *id; double beats; } SYNCED[] = {{"quarter", 1.0}, {"dotted-eighth", 0.75}};
+  for (unsigned p = 0; p < sizeof SYNCED / sizeof SYNCED[0]; p++) {
+    bool read = preset_controls(v, SYNCED[p].id), all = read;
+    for (unsigned b = 0; read && b < sizeof BPMS / sizeof BPMS[0]; b++) {
+      const uint32_t want = at_ms(60000.0 / BPMS[b] * SYNCED[p].beats), n = want + 64u;
+      impulse(n, true);
+      const bool ran = run_face(f, v, T_TEMPO, BPMS[b], n);
+      const uint32_t got = first(g_ol, n);
+      const bool good = ran && got == want && first(g_or, n) == want;
+      all = all && good;
+      if (!good) {
+        snprintf(what, sizeof what, "H: preset %s at %.1f BPM: the first echo at %u, want %u", SYNCED[p].id, BPMS[b], got, want);
+        ok(false, what);
+      }
+    }
+    snprintf(what, sizeof what, "H: the factory preset %s (sync %.0f, division %.0f): the first echo at %.2f beats at 90, 120 and 137.5 BPM",
+             SYNCED[p].id, v[OMX_DELAY_PARAM_SYNC], v[OMX_DELAY_PARAM_DIVISION], SYNCED[p].beats);
+    ok(all, what);
+  }
+  /* tape: the second repeat, the window [1.5 d, 2.5 d), in Tape (the file) and in Digital (the file, mode changed) */
+  const bool read = preset_controls(v, "tape");
+  const uint32_t d = at_ms(v[OMX_DELAY_PARAM_FX_DELAY_TIME]), from = d + d / 2u, n = from + d;
+  double hi[2] = {0, 0}, lo[2] = {0, 0};
+  bool ran = read;
+  for (int m = 0; read && m < 2; m++) {
+    float w[NP];
+    memcpy(w, v, sizeof w);
+    if (m) w[OMX_DELAY_PARAM_MODE] = (float)OMX_DELAY_MODES_DIGITAL;
+    impulse(n, true);
+    ran = run_face(f, w, T_NONE, 0.0, n) && ran;
+    hi[m] = 20.0 * log10(goertzel(g_ol + from, d, 10000.0) + 1e-30);
+    lo[m] = 20.0 * log10(goertzel(g_ol + from, d, 200.0) + 1e-30);
+  }
+  /* the readings are a repeat, not the floor: the same window of the dry-only run (mix 0) reads nothing at all */
+  float z[NP];
+  memcpy(z, v, sizeof z);
+  z[OMX_DELAY_PARAM_MIX] = 0.0f;
+  impulse(n, true);
+  ran = read && run_face(f, z, T_NONE, 0.0, n) && ran;
+  const double floor_hi = 20.0 * log10(goertzel(g_ol + from, d, 10000.0) + 1e-30);
+  snprintf(what, sizeof what, "H: the factory preset tape (mode %.0f): its second repeat %.2f dB under Digital's at 10 kHz (want >= 3; Digital %.1f dB, %.1f dB over the dry run's %.1f), %.2f dB at 200 Hz (want within 1)",
+           v[OMX_DELAY_PARAM_MODE], hi[1] - hi[0], hi[1], hi[1] - floor_hi, floor_hi, lo[1] - lo[0]);
+  ok(ran && v[OMX_DELAY_PARAM_MODE] == (float)OMX_DELAY_MODES_TAPE && hi[1] - floor_hi >= 40.0 && hi[1] - hi[0] >= 3.0 &&
+         fabs(lo[1] - lo[0]) <= 1.0,
+     what);
+}
+
 static void all_arms(const char *name, const Face *f) {
   g_face = name;
   char what[240];
@@ -300,6 +395,9 @@ static void all_arms(const char *name, const Face *f) {
                lvl[1] - lvl[0]);
       ok(ran && fabs(lvl[1] - lvl[0] + 12.0) <= 0.01, what);
     }
+
+    /* H: the named modes, from their factory files */
+    arm_presets(f);
   }
 }
 

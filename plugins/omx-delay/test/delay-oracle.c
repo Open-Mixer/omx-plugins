@@ -41,10 +41,10 @@
 #include <lv2/time/time.h>
 #include <lv2/urid/urid.h>
 
-#include "omx_delay_params.h"
+#include "delay_params.h"
 
-#include <omxdsp/fx/omx_delay_instance.h>
-#include <omxdsp/omx_denormal.h>
+#include <omx-dsp/fx/delay_instance.h>
+#include <omx-dsp/denormal.h>
 
 #define NP OMX_DELAY_PARAM_COUNT
 /* 1 when the face takes a sidechain key. */

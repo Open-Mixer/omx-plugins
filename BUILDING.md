@@ -6,9 +6,10 @@
 
 | What | Fedora | Debian | Used for |
 |---|---|---|---|
-| omx-dsp ≥ 0.34.0 (`pkg-config omxdsp`) | `omx-dsp-devel` (channel) | `libomxdsp-dev` (channel) | the DSP: every kernel lives there, none here (since 0.26.0: the dynamic EQ, the multiband's controls and readouts, the compressor's key) |
+| omx-dsp ≥ 0.34.0 (`pkg-config omx-dsp`) | `omx-dsp-devel` (channel) | `libomxdsp-dev` (channel) | the DSP: every kernel lives there, none here (since 0.26.0: the dynamic EQ, the multiband's controls and readouts, the compressor's key) |
 | omx-contract ≥ 3.12.0 (`pkg-config omx-contract`) | `omx-contract-devel` (channel) | `libomx-contract-dev` (channel) | the declarations: every parameter's travel, read from its installed `omx-contract.json`, and the EQ default rule (its C render; the generators build a small probe, so they need the C compiler too) |
-| openmixer CLAP extensions | `omx-clap-devel` (channel) | `libomx-clap-dev` (channel) | `<omx-clap-host/omx_clap_ext.h>` |
+| omx-dsp-rt-gate | `omx-dsp-rt-gate` (channel) | `omx-dsp-rt-gate` (channel) | tests: `make rt-gate`, the static real-time gate over the faces' audio and worker functions |
+| openmixer CLAP extensions | `omx-clap-devel` (channel) | `libomx-clap-dev` (channel) | `<omx-clap/ext.h>` |
 | the omx-contract command ≥ 3.12.0 | `omx-contract` (channel) | `omx-contract` (channel) | the generators: the union of the contract directory, read through `omx-contract render --installed` |
 | CLAP 1.2 headers | `clap-devel` | `clap-headers` (built from the pinned CLAP, see Open-Mixer/.github) | the CLAP face |
 | LV2 headers | `lv2-devel` | `lv2-dev` | the LV2 face |
@@ -47,8 +48,9 @@ release is below it.
 make                      # every plugin: plugins/<name>/build/
 make test                 # the fast set the package builds run: declaration checks, in-process probes, lib-test
 make test-heavy           # the built faces through a host: oracles, host-check, curve proof (CI, every PR)
+make rt-gate              # no audio-thread function of an LV2 face can allocate, lock, block, do I/O or log (part of make test)
 make install DESTDIR=/tmp/stage LIBDIR=/usr/lib64   # <CLAPDIR>/*.clap (default /usr/lib/clap, any LIBDIR), <LIBDIR>/lv2/*.lv2/
-make install-devel DESTDIR=/tmp/stage LIBDIR=/usr/lib64   # headers, <LIBDIR>/libomxplugins.a, <LIBDIR>/pkgconfig/omxplugins.pc, and each plugin's descriptor
+make install-devel DESTDIR=/tmp/stage LIBDIR=/usr/lib64   # headers, <LIBDIR>/libomxplugins.a, <LIBDIR>/pkgconfig/omx-plugins.pc, and each plugin's descriptor
                                                          # in <DATADIR>/omx-contract/contract.d/omx-plugins/ (make install-contract, CONTRACTDIR=)
 make version              # the release version
 ```
@@ -56,15 +58,15 @@ make version              # the release version
 `make` also builds `build/lib/libomxplugins.a`: every shipped plugin's CLAP face, compiled with
 `-DOMX_CLAP_STATIC` (the face then defines only its `omx_clap_entry_<kernel>`, not CLAP's
 `clap_entry`, so all of them link into one program), and `lib/omx_clap_static.c`, the table of those
-entries by CLAP id that `include/omx_clap_static.h` declares. A host links it through
-`pkg-config omxplugins` and opens any plugin in-process, with no `.clap` file and no `dlopen`.
+entries by CLAP id that `include/omx-plugins/clap_static.h` declares. A host links it through
+`pkg-config omx-plugins` and opens any plugin in-process, with no `.clap` file and no `dlopen`.
 `make lib-test` installs the devel files into `build/lib/stage`, builds
-`tools/test/static-table-host.c` from the staged `omxplugins.pc` alone and runs it: every plugin's
+`tools/test/static-table-host.c` from the staged `omx-plugins.pc` alone and runs it: every plugin's
 CLAP id is in the table once, and each one is created through its factory, activated and run.
 
 Before the plugins, `make test` runs `make units` (the param-contract units are the header's), `make panel-words`
-(`tools/test/panel-words-check.mjs`: the five panel enums of `include/omx_panel_description.h` are omx-panel's panel
-domain, expanded from its render `omxdomain/panel_codes.h` with no code spelled, and the table enum is omx-clap's list) and
+(`tools/test/panel-words-check.mjs`: the five panel enums of `include/omx-plugins/panel_description.h` are omx-panel's panel
+domain, expanded from its render `omx-panel/codes.h` with no code spelled, and the table enum is omx-clap's list) and
 `make panel-layout` (`tools/test/panel-layout-test.mjs`: our plugins' descriptors state no unknown word, and
 omx-panel's layout of each finds the declared family and roles; the layout's own rules are omx-panel's
 [docs/panel-layout.md](https://github.com/Open-Mixer/omx-panel/blob/main/docs/panel-layout.md)) and `make descriptor-view`
@@ -147,20 +149,21 @@ plugins/<name>/
   omx_<kernel>_core.h     the binding: each parameter to the kernel's resolve(), and the core's vtable
                           (struct omx_face_core) the shared faces call; for a variant of a band-count family
                           (tools/variants.mjs: omx-eq8, omx-eq16, omx-eq32) only its names and its band count over
-                          the family's ONE generated core, include/omx_<face>_family_core.h (#298)
+                          the family's ONE generated core, include/omx-plugins/<face>_family_core.h (#298)
   omx_<kernel>_clap.c     the CLAP face's descriptor: the plugin's struct omx_face (its tables, its
                           meters, its key, its core vtable) and its entry, omx_clap_entry_<kernel>
                           (clap_entry in a standalone .clap); the face itself is lib/omx_clap_face.c
   omx_<kernel>_lv2.c      the LV2 face's descriptor and lv2_descriptor(); the face is lib/omx_lv2_face.c
   generated/              written by `make gen`, committed: the parameter header and the LV2 bundle
   test/                   the probe and the oracle
-include/                  shared C shapes (no DSP): omx_panel_description.h and omx_param_contract.h,
-                          the openmixer extensions and their rows; omx_clap_static.h, libomxplugins' table;
-                          omx_plugin_face.h, what a plugin hands the shared faces (struct omx_face), and
-                          omx_clap_face.h and omx_lv2_face.h, the faces' entry points
+include/omx-plugins/      shared C shapes (no DSP): panel_description.h and param_contract.h, the openmixer
+                          extensions and their rows; clap_static.h, libomxplugins' table; face.h, what a plugin
+                          hands the shared faces (struct omx_face), and clap_face.h and lv2_face.h, the faces' entry
+                          points; preset_file.h, the reader of a factory preset, and number_text.h, a number as text
+                          in every host's language
 contract/                 the definitions installed beside the descriptors in omx-contract's contract
                           directory
-lib/                      omx_clap_static.c (the table's rows are generated), omxplugins.pc.in, and the
+lib/                      omx_clap_static.c (the table's rows are generated), omx-plugins.pc.in, and the
                           two faces every plugin shares: omx_clap_face.c (one object in libomxplugins.a)
                           and omx_lv2_face.c, each built beside the plugin's descriptor file
 tools/                    gen.mjs (header + TTL), descriptor.mjs (a declaration as its plugin
@@ -220,15 +223,16 @@ shipped files are made from:
 - every file its faces compile: each face's source and every header the compiler reads for it (each face's compile
   line as `make -n -C plugins/<stem>` prints it, run again with `-M`: the compiler's own dependency list), the tree's
   files (its own and the shared `lib/` and `include/`) and the installed headers of omx-dsp, omx-contract and omx-clap
-  (those under `omxdsp/`, `omxcontract/` and `omx-clap-host/` of the include directory); these carry its sources,
+  (those under `omx-dsp/`, `omx-contract/` and `omx-clap-host/` of the include directory); these carry its sources,
   its contract (the generated header, from the descriptor and the kernel's linked values) and its DSP inputs;
 - every file of its LV2 bundle's text (`generated/<stem>.lv2/`);
 
 each file as one line `<name> <sha256 of its bytes>`, sorted by name (bytewise), the name of a tree file its path from
-the tree's root and of an installed header its path under the package's include directory (`omxdsp/fx/...`), so the
+the tree's root and of an installed header its path under the package's include directory (`omx-dsp/fx/...`), so the
 same headers installed anywhere give the same content; and in each file the plugin's own version masked (the
-`<NAME>_VERSION` define, the two LV2 version lines), so the version is not its own content. A system header (libc,
-CLAP's, LV2's) is no content. Its tests, its declaration's prose that reaches no generated file, and the Makefile are
+`<NAME>_VERSION` define, the two LV2 version lines), so the version is not its own content; omx-dsp's version numbers in
+its `all.h` are masked too, so a new release of the library alone changes no plugin. A system header (libc, CLAP's,
+LV2's) is no content. Its tests, its declaration's prose that reaches no generated file, and the Makefile are
 not content either. What this content does not see is named: a compiler flag (the Makefile, `CFLAGS`), the compiler,
 and the code omx-dsp's static archive links in behind an unchanged header; `make reproducible` holds the first two to
 one tree and one toolchain, and the pin of the release's built plugins (plugin-hostd's, over the loaded segments) is
@@ -275,7 +279,7 @@ declaration. The release read is the installed one, through its JSON render (`om
 proofs point it at a moved copy); `$OMX_CONTRACT_KIND_VECTORS` names a checkout's `clap-kind-vectors.json` (the rule a
 describing host reads a CLAP parameter's kind by, shipped from omx-contract 3.19.0) for `tools/clap-params-check.mjs`
 when the installed one lacks it. The kernel must
-have its instance face in omx-dsp (`<omxdsp/fx/omx_<kernel>_instance.h>`): each parameter binds to
+have its instance face in omx-dsp (`<omx-dsp/fx/<kernel>_instance.h>`): each parameter binds to
 the `resolve()` argument named after its contract control, and `"binding": "instance"` makes
 `tools/gen.mjs` write the binding, the kernel-identity test, both faces and the Makefile. A kernel
 missing from omx-contract, or without a face of that shape, is refused with the work named.
@@ -291,29 +295,31 @@ each a key `<ITEM>.<word>` with its English source sentence, which the catalogs,
 langpacks-fill.yml) makes their missing entries when ci.yml is dispatched on a branch that heads an open pull request. A parameter's name stays English and
 has no key. `make plugin-labels` holds the domain to the declarations; `make catalogs-gate` is
 omx-contract's release gate over the catalogs (`omx-contract translate --check`), and
-`tools/catalogs-gate.sh --lang <xx> --model <alias>` makes a language's missing entries. The package descriptions are
-prose; the completeness test checks they name every shipped plugin. The older plugins (delay,
+`tools/catalogs-gate.sh --lang <xx> --model <alias>` makes a language's missing entries; `make catalogs-draft` makes
+every language's at once, as machine drafts (`by: machine`), through the operator's endpoint (`OMX_TRANSLATE_URL`,
+`OMX_TRANSLATE_MODEL`), so a new plugin's keys need no hand edit of the six catalogs; a person's entry is never
+touched, and a person reviews the drafts. The package descriptions' list of effects is generated
+(`tools/gen.mjs`, from the declarations' nouns); the completeness test checks it names every shipped plugin. The older plugins (delay,
 drive, the EQs, strip, keyed gate) keep their hand-written faces and bindings.
 
 `make completeness` holds every plugin to the same recipe and names the wizard step for each gap;
 `node tools/commit-plan-check.mjs <base>..<head>` holds a plugin's commits to the plan's order.
 
-A directory with a declaration and no Makefile (omx-chorus and omx-deesser today) is not built or
-packaged yet: `make completeness` lists what it still needs. `node tools/gen.mjs --check` still
-keeps its generated files fresh.
+A directory with a declaration and no Makefile is not built or packaged. `plugins/omx-eq` is one by design: it is the
+one declaration of `omx-eq8`, `omx-eq16` and `omx-eq32`, whose directories hold what `tools/gen.mjs` writes from it.
 
 ## Packages
 
 `packaging/omx-plugins.spec` builds `omx-plugins-clap`, `omx-plugins-lv2`, the `omx-plugins`
 metapackage that requires both, `omx-plugins-devel` (the headers, `libomxplugins.a` and
-`omxplugins.pc`), `omx-plugins-contract` (noarch; each plugin's descriptor, the param-contract units
+`omx-plugins.pc`), `omx-plugins-contract` (noarch; each plugin's descriptor, the param-contract units
 and the manifest in omx-contract's contract directory, which a host and the console read at run time; `omx-plugins` and
 `omx-plugins-devel` require it at their own version) and `omx-plugins-test` (the test instruments, in `/usr/libexec/omx-plugins/test`,
 outside every CLAP search path, for host tests and for measuring them on a console), and runs `make test` in `%check`; `debian/` builds the same packages for Debian
 trixie (`omx-plugins-dev`, with the archive in the multiarch directory, and `omx-plugins-contract`,
 `Architecture: all`) and runs `make test`
-unless `nocheck` is set. The version lives in three places that CI keeps equal: the top-level
-`Makefile` (`make version`), the spec's `Version:` and the top of `debian/changelog`.
+unless `nocheck` is set. The version is declared once, the spec's `Version:` (the top-level `Makefile` reads it,
+`make version`); the top of `debian/changelog` is the one other site, listed in `version-sites.txt` and kept equal by CI.
 
 A `v<version>` tag runs `.github/workflows/release.yml`: RPMs for Fedora 45 (x86_64, aarch64)
 and DEBs for Debian trixie (amd64, arm64), signed and published into the OpenMixer package

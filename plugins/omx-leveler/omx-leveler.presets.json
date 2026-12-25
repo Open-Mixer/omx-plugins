@@ -1,0 +1,8 @@
+{
+  "$comment": "omx-leveler's factory presets, a hand-written file of its folder: tools/gen-presets.mjs writes presets/<plugin id>/<preset id>.json and the bundle's presets.ttl from it (docs/presets.md). Each preset names the values it changes, the rest come up at the declared defaults; a choice is written by its label.",
+  "presets": [
+    {"id": "vocal-ride", "name": "Vocal Ride", "values": {"amount": 60, "direction": "Both", "speed": "Medium"}},
+    {"id": "dialogue-down", "name": "Dialogue Down", "values": {"amount": 75, "direction": "Down", "speed": "Slow"}},
+    {"id": "bring-up-quiet", "name": "Bring Up Quiet", "values": {"amount": 50, "direction": "Up", "speed": "Fast"}}
+  ]
+}

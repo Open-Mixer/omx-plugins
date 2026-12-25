@@ -32,14 +32,14 @@
  * Exit 0 drafted, or written; 1 refused (each reason on its own line), or REVIEW marks left; 2 usage.
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { bindFace, instanceHeader, parseFace } from './instance-face.mjs';
 import { controlOf, items, kernelControls, kernelExists, locateContract, resolveParam, isMain } from './omx-contract.mjs';
 import { ROOT, checkPlugin, consoleErrors, gapLines, layerOfPath, loadRecipe, loadSchema, panelErrors, pluginFacts, pluginStems, validate } from './plugin-recipe.mjs';
 import { chainBindings, defaultPanel, instanceExtras, loadDecl, prepareDecl, scaleOf } from './gen.mjs';
 import { contractFingerprint, contractOf, registerFirstContract } from './param-contract.mjs';
-import { describedOf, descriptorFile } from './descriptor.mjs';
+import { describedOf, descriptorFile, isWhole, sameContent, viewOf } from './descriptor.mjs';
 import { modgui } from './panel-file.mjs';
 import { pinOfTtl } from './port-hints.mjs';
 import { omxdspInclude } from './template.mjs';
@@ -112,10 +112,10 @@ export function kernelSources(kernel, { root = ROOT } = {}) {
   const inc = omxdspInclude();
   const header = instanceHeader(inc, kernel);
   let face;
-  if (!header) refusals.push({ field: 'omx-dsp', reason: `omx-dsp has no <omxdsp/fx/omx_${kernel}_instance.h>${inc ? '' : ' (no omx-dsp found: pkg-config omxdsp, or OMXDSP_INCLUDE)'}: the instance face is omx-dsp's work first` });
+  if (!header) refusals.push({ field: 'omx-dsp', reason: `omx-dsp has no <omx-dsp/fx/${kernel}_instance.h>${inc ? '' : ' (no omx-dsp found: pkg-config omx-dsp, or OMXDSP_INCLUDE)'}: the instance face is omx-dsp's work first` });
   else {
     face = parseFace(readFileSync(header, 'utf8'), kernel);
-    if (face.error) refusals.push({ field: 'omx-dsp', reason: `<omxdsp/fx/omx_${kernel}_instance.h>: ${face.error}; a plugin over it keeps a hand-written binding, or omx-dsp gives it a face of the generated shape` });
+    if (face.error) refusals.push({ field: 'omx-dsp', reason: `<omx-dsp/fx/${kernel}_instance.h>: ${face.error}; a plugin over it keeps a hand-written binding, or omx-dsp gives it a face of the generated shape` });
   }
   return { refusals, contract: where.dir, release: where.version, face: face?.error ? undefined : face, header };
 }
@@ -448,6 +448,12 @@ function registerContract(root, stem) {
   return registerFirstContract(root, stem, fingerprint) ? [CONTRACT_VERSIONS] : [];
 }
 
+/** Whether two JSON values hold the same words, an object's keys in any order. */
+const sameWords = (a, b) => {
+  const sorted = (v) => (Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])])) : v);
+  return JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
+};
+
 /** Write the declaration and run the generators; returns every file written, relative to the tree. */
 export function writePlugin(plan, { root = ROOT } = {}) {
   const d = plan.decl;
@@ -455,6 +461,12 @@ export function writePlugin(plan, { root = ROOT } = {}) {
   const text = `${JSON.stringify(d, null, 2)}\n`;
   // the declaration is always in the plan: it is the one file a person wrote
   const written = [rel];
+  // a plugin the wizard wrote before is its two files: the whole declaration is written over the extras, so the
+  // descriptor beside them goes until it is rendered again from it below (loadDecl reads a whole file beside a
+  // descriptor as extras that say what the descriptor says)
+  const described = join(root, 'plugins', d.stem, descriptorFile(d.stem));
+  const before = existsSync(described) ? { descriptor: readFileSync(described, 'utf8'), extras: readFileSync(join(root, rel), 'utf8') } : undefined;
+  if (d.binding === 'instance' && !d.variants && before) rmSync(described);
   if (!existsSync(join(root, rel)) || readFileSync(join(root, rel), 'utf8') !== text) {
     mkdirSync(dirname(join(root, rel)), { recursive: true });
     writeFileSync(join(root, rel), text);
@@ -469,19 +481,39 @@ export function writePlugin(plan, { root = ROOT } = {}) {
       for (const m of r.out.matchAll(/wrote (\S+)/g)) written.push(relative(root, resolve(root, m[1])));
     }
   };
-  generate();
+  // over a plugin already written as its pair, the whole declaration is only a step to the pair again: it is never
+  // generated from (a ratio travel reads unit none there and ratio from the descriptor, and its fingerprint would be
+  // another contract version's)
+  if (!before) generate();
   let decl = d;
-  if (d.binding === 'instance' && !d.variants) {
+  if (d.binding === 'instance' && !d.variants) try {
     // described, as every single-kernel plugin of ours is: the descriptor rendered from the settled
     // declaration, and the declaration's extras beside it; then generated again from the two
     const dir = join(root, 'plugins', d.stem);
-    const { descriptor, extras } = describedOf(d, loadDecl(dir));
+    // over a pair, the descriptor's own words (each control's doc) are rendered from the descriptor it had, as gen does
+    const prepared = loadDecl(dir);
+    if (before) prepared.descriptor = JSON.parse(before.descriptor);
+    const { descriptor, extras } = describedOf(d, prepared);
     extras.$comment = `The extras of ${d.stem}'s declaration: what its descriptor, ${descriptorFile(d.stem)}, has no word for (docs/declaration-as-descriptor.md). The two are the folder's hand-written files; tools/gen.mjs generates the rest and writes the travels the descriptor's links resolve to. Its parameters are by reference to omx-contract's ${d.kernel} kernel and bind by name to omx-dsp's instance face. Control order, the descriptor's, is append-only.`;
-    writeFileSync(join(dir, descriptorFile(d.stem)), `${JSON.stringify(descriptor, null, 2)}\n`);
+    // the pair a person runs the wizard over again comes back as it was: the descriptor when only a link's provenance
+    // release moved (sameContent, as gen --check reads it), the extras when they hold the same words in another order
+    const descText = `${JSON.stringify(descriptor, null, 2)}\n`;
+    writeFileSync(join(dir, descriptorFile(d.stem)), before && sameContent(before.descriptor, descText) ? before.descriptor : descText);
+    // a person's own $comment on the extras stays (a TODO, a why); the wizard's stands for a folder it writes first
+    const kept = before && JSON.parse(before.extras).$comment;
+    if (kept) extras.$comment = kept;
     decl = { $comment: extras.$comment, ...extras };
-    writeFileSync(join(root, rel), `${JSON.stringify(decl, null, 2)}\n`);
+    const extrasText = `${JSON.stringify(decl, null, 2)}\n`;
+    writeFileSync(join(root, rel), before && sameWords(JSON.parse(before.extras), decl) ? before.extras : extrasText);
     written.push(`plugins/${d.stem}/${descriptorFile(d.stem)}`);
     generate();
+  } catch (e) {
+    // a refusal leaves the folder's two files as they were, never the whole declaration in place of them
+    if (before) {
+      writeFileSync(described, before.descriptor);
+      writeFileSync(join(root, rel), before.extras);
+    }
+    throw e;
   }
   pinHints(root, join(root, rel), decl, [d.stem]);
   return [...new Set(written)];
@@ -517,6 +549,27 @@ function refused(refusals) {
   process.exit(1);
 }
 
+/**
+ * The declaration a person settled, as the wizard reads it: plugins/<stem>/<stem>.decl.json, or, once the wizard has
+ * written the plugin as its two hand-written files (writePlugin), that file's extras folded into the descriptor beside
+ * it, as tools/gen.mjs's loadDecl folds them (tools/descriptor.mjs viewOf). So the wizard accepts its own finished
+ * output and a person can run it again over the folder; writePlugin writes the same two files back.
+ */
+export function readDeclared(declPath, stem) {
+  const raw = JSON.parse(readFileSync(declPath, 'utf8'));
+  const described = join(dirname(declPath), descriptorFile(stem));
+  if (isWhole(raw) || !existsSync(described)) return raw;
+  const descriptor = JSON.parse(readFileSync(described, 'utf8'));
+  const { $comment: _comment, ...view } = viewOf(descriptor, raw, declPath);
+  // each control's meaning is the descriptor's word (loadDecl keeps the descriptor for it); a whole declaration states
+  // it on the parameter
+  view.params = view.params.map((p) => {
+    const meaning = descriptor.controls.find((c) => c.symbol === p.symbol)?.meaning;
+    return meaning === undefined ? p : { ...p, meaning };
+  });
+  return view;
+}
+
 async function main(argv) {
   const opt = (name) => {
     const i = argv.indexOf(name);
@@ -532,7 +585,7 @@ async function main(argv) {
 
   const src = kernelSources(kernel, { root });
   if (src.refusals.length) refused(src.refusals);
-  console.log(`omx-contract ${locateContract(root).version}: data/kernels/${kernel}.json; omx-dsp: <omxdsp/fx/omx_${kernel}_instance.h> (${src.header})`);
+  console.log(`omx-contract ${locateContract(root).version}: data/kernels/${kernel}.json; omx-dsp: <omx-dsp/fx/${kernel}_instance.h> (${src.header})`);
 
   if (!existsSync(declPath)) {
     const draft = draftDeclaration(kernel, src, { root, recipe, stem });
@@ -547,7 +600,7 @@ async function main(argv) {
     return;
   }
 
-  const raw = JSON.parse(readFileSync(declPath, 'utf8'));
+  const raw = readDeclared(declPath, stem);
   if (raw.variants) return variantsMain(raw, src, { root, recipe, declPath, argv, opt });
   const plan = await planPlugin(raw, src, { root, recipe });
   if (!plan.ok) refused(plan.refusals);

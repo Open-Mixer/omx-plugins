@@ -1,0 +1,27 @@
+{
+  "$comment": "omx-comp's factory presets, a hand-written file of its folder: tools/gen-presets.mjs writes presets/<plugin id>/<preset id>.json and the bundle's presets.ttl from it (docs/presets.md). Each preset names the values it changes, the rest come up at the declared defaults; a choice is written by its label.",
+  "leftOut": ["keySource"],
+  "leftOutWhy": "parameters a preset leaves to the host: they depend on where the plugin sits",
+  "presets": [
+    {"id": "vocal", "name": "Vocal", "values": {"thresholdDb": -18, "ratio": 3, "attackMs": 5, "releaseMs": 120, "makeupDb": 4, "kind": "Compressor"}},
+    {"id": "kick", "name": "Kick", "values": {"thresholdDb": -14, "ratio": 4, "attackMs": 8, "releaseMs": 90, "makeupDb": 3, "kind": "Compressor"}},
+    {"id": "snare", "name": "Snare", "values": {"thresholdDb": -12, "ratio": 4, "attackMs": 3, "releaseMs": 80, "makeupDb": 3, "kind": "Compressor"}},
+    {"id": "bass", "name": "Bass", "values": {"thresholdDb": -16, "ratio": 3.5, "attackMs": 15, "releaseMs": 150, "makeupDb": 3, "kind": "Compressor"}},
+    {"id": "bus-glue", "name": "Bus Glue", "values": {"thresholdDb": -10, "ratio": 2, "attackMs": 20, "releaseMs": 250, "makeupDb": 1.5, "kind": "Compressor"}},
+    {"id": "limiter-ish", "name": "Limiter", "values": {"thresholdDb": -3, "ratio": 20, "attackMs": 0.1, "releaseMs": 60, "makeupDb": 0, "kind": "Limiter"}},
+    {"id": "fet-4", "name": "FET 4:1", "values": {"thresholdDb": -20, "ratio": 4, "attackMs": 1, "releaseMs": 50, "makeupDb": 4, "kind": "Limiter"}},
+    {"id": "fet-20", "name": "FET 20:1", "values": {"thresholdDb": -12, "ratio": 20, "attackMs": 1, "releaseMs": 50, "makeupDb": 2, "kind": "Limiter"}},
+    {"id": "comp-276", "name": "Peak 6:1", "values": {"thresholdDb": -16, "ratio": 6, "attackMs": 10, "releaseMs": 150, "makeupDb": 3, "kind": "Limiter"}},
+    {"id": "rms-160", "name": "RMS 4:1", "values": {"thresholdDb": -20, "ratio": 4, "attackMs": 15, "releaseMs": 100, "makeupDb": 3, "kind": "Compressor"}},
+    {"id": "rms-160-crush", "name": "RMS Crush", "values": {"thresholdDb": -24, "ratio": 8, "attackMs": 10, "releaseMs": 80, "makeupDb": 5, "kind": "Compressor"}},
+    {"id": "mustard-a", "name": "Fast Peak", "values": {"thresholdDb": -18, "ratio": 4, "attackMs": 3, "releaseMs": 100, "makeupDb": 3, "kind": "Limiter"}},
+    {"id": "mustard-b", "name": "Hard Peak", "values": {"thresholdDb": -10, "ratio": 10, "attackMs": 1, "releaseMs": 200, "makeupDb": 2, "kind": "Limiter"}},
+    {"id": "mustard-c", "name": "Slow RMS", "values": {"thresholdDb": -22, "ratio": 2.5, "attackMs": 20, "releaseMs": 300, "makeupDb": 3, "kind": "Compressor"}},
+    {"id": "mustard-d", "name": "Firm RMS", "values": {"thresholdDb": -14, "ratio": 6, "attackMs": 8, "releaseMs": 150, "makeupDb": 4, "kind": "Compressor"}},
+    {"id": "ssl-bus-glue", "name": "Bus Glue 4:1", "values": {"thresholdDb": -10, "ratio": 4, "attackMs": 30, "releaseMs": 300, "makeupDb": 1.5, "kind": "Compressor", "detectorTopology": "Feedback"}, "why": "the bus-glue shape at 4:1 with the detector on the output: the feedback loop of a VCA bus compressor"},
+    {"id": "ducker", "name": "Ducker", "values": {"ratio": 20, "attackMs": 1, "releaseMs": 300, "duck": 1, "rangeDb": -12}, "why": "the ducker (openmixer ducker spec §3 item 4): ratio 20 held at a -12 dB range, a fast duck and a slow return; the key is the host's (keySource is left out), and the threshold and the rest come up at their defaults"},
+    {"id": "opto", "name": "Opto 3:1", "values": {"thresholdDb": -18, "ratio": 3, "attackMs": 10, "releaseMs": 200, "makeupDb": 0, "kind": "Compressor", "kneeDb": 12, "releaseMode": "Opto"}, "why": "the compressor-models design's §3c model rows: a program-dependent release (releaseMode) at a 12 dB knee and a 10 ms attack; releaseMs is inert under it and stays at its come-up value, and so do the threshold (-18 dB) and the make-up (0 dB)"},
+    {"id": "opto-limit", "name": "Opto Limit", "values": {"thresholdDb": -18, "ratio": 20, "attackMs": 10, "releaseMs": 200, "makeupDb": 0, "kind": "Compressor", "kneeDb": 12, "releaseMode": "Opto"}},
+    {"id": "fair", "name": "Auto Release 2:1", "values": {"thresholdDb": -18, "ratio": 2, "attackMs": 10, "releaseMs": 200, "makeupDb": 0, "kind": "Compressor", "kneeDb": 12, "releaseMode": "Auto"}}
+  ]
+}

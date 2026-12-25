@@ -1,0 +1,9 @@
+{
+  "$comment": "omx-ducker's factory presets, a hand-written file of its folder: tools/gen-presets.mjs writes presets/<plugin id>/<preset id>.json and the bundle's presets.ttl from it (docs/presets.md). Each preset names the values it changes, the rest come up at the declared defaults; a choice is written by its label.",
+  "presets": [
+    {"id": "voice-over-music", "name": "Voice Over Music", "values": {"thresholdDb": -30, "rangeDb": -12, "ratio": 20, "attackMs": 5, "holdMs": 200, "releaseMs": 500}},
+    {"id": "talkback-duck", "name": "Talkback Duck", "values": {"thresholdDb": -35, "rangeDb": -20, "ratio": 20, "attackMs": 1, "holdMs": 100, "releaseMs": 300}},
+    {"id": "gentle-bed", "name": "Gentle Bed Duck", "values": {"thresholdDb": -30, "rangeDb": -6, "ratio": 4, "attackMs": 20, "holdMs": 300, "releaseMs": 1000}},
+    {"id": "bass-under-kick", "name": "Bass Under Kick", "values": {"thresholdDb": -20, "rangeDb": -6, "ratio": 20, "attackMs": 1, "releaseMs": 80, "keyLpHz": 150}}
+  ]
+}

@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /*
- * omx_{{kernel}}_core.h — {{stem}}'s binding to its chain of omx-dsp instance faces, {{sequence}}: the ONE
+ * {{kernel}}_core.h — {{stem}}'s binding to its chain of omx-dsp instance faces, {{sequence}}: the ONE
  * place both faces (omx_{{kernel}}_clap.c, omx_{{kernel}}_lv2.c) reach the DSP. It holds no DSP of its
  * own: it copies in to out once, then runs each element's face in place on out, in the run order: the
  * reorderable elements sorted by (position, declared index), the others in their declared slots
  * (docs/chain-order-positions.md), sorted again only when a position changes. No table of orders.
  * Each element's parameters go, by name, to its own face's resolve(); its switch off, or the host's
- * bypass, is that face's bypass. The latency is the sum of the elements'. Plain inline state: nothing
+ * bypass, is that face's bypass. The latency is the sum of the elements'.{{#tempo}} The host's tempo goes to every element whose
+ * face reads it.{{/tempo}} Plain inline state: nothing
  * is allocated, locked or called into the system, in process or at activate.
  *
  * GENERATED — DO NOT EDIT BY HAND. Produced by tools/gen.mjs from plugins/{{stem}}/{{stem}}.decl.json and
@@ -24,10 +25,10 @@
 #include <string.h>
 
 /* The generated table FIRST, then the faces. */
-#include "omx_{{kernel}}_params.h"
-#include "omx_plugin_face.h"
+#include "{{kernel}}_params.h"
+#include <omx-plugins/face.h>
 
-{{#faces}}#include <omxdsp/fx/omx_{{face}}_instance.h>
+{{#faces}}#include <omx-dsp/fx/{{face}}_instance.h>
 {{/faces}}{{#elements}}{{#arrays}}_Static_assert({{count}} == {{extent}}, "the declaration names one {{id}} {{arg}} parameter per band of the face");
 {{/arrays}}{{/elements}}
 /* The elements, in declared order{{#positioned}}, and the reorderable ones: each its element, and the parameter that
@@ -94,7 +95,13 @@ static inline uint32_t omx_{{kernel}}_core_latency(const Omx{{Kernel}}Core *c) {
   return (uint32_t)lrintf({{latency}});
 }
 
-/** One element over the block, in place on out. */
+{{#tempo}}/** The host's tempo for the next resolve, BPM, handed to every element whose face reads it (omx_<face>_instance_set_tempo,
+ * found in the face, never declared); 0 (or any non-positive value) is none: each such element keeps its own time. */
+static inline void omx_{{kernel}}_core_tempo(Omx{{Kernel}}Core *c, double bpm) {
+{{#elements}}{{#elTempo}}  omx_{{face}}_instance_set_tempo(&c->{{id}}, (float)bpm);
+{{/elTempo}}{{/elements}}}
+
+{{/tempo}}/** One element over the block, in place on out. */
 static inline void omx_{{kernel}}_core_element(Omx{{Kernel}}Core *c, uint32_t e, const float *key, float *out_l, float *out_r,
                                             uint32_t frames) {
   (void)key;

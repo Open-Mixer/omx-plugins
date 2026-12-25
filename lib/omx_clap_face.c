@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /*
  * omx_clap_face.c — the CLAP face of every plugin, in plain C over our CLAP ABI (the released
- * omx-clap-host's <omx-clap-host/omx_clap_ext.h> for the openmixer extensions), over one plugin's
- * struct omx_face (include/omx_plugin_face.h): its numbers are its generated/omx_<kernel>_params.h's,
+ * omx-clap-host's <omx-clap/ext.h> for the openmixer extensions), over one plugin's
+ * struct omx_face (include/omx-plugins/face.h): its numbers are its generated/omx_<kernel>_params.h's,
  * its DSP omx-dsp's kernel reached through its omx_<kernel>_core.h's vtable. This file adds no
  * arithmetic on the audio path: drain the events, resolve, run.
  *
@@ -12,7 +12,7 @@
  * clap.track-info (a placement's defaults, the contract's per-kind ones, on every parameter the host
  * or a state has not set); org.openmixer.resource-hints.draft/0 (the declaration's resource hints).
  * clap.meters/1, for a plugin that declares meters: every one coherent: after each block the face publishes
- * all their values at once through include/omx_meter_ring.h, and a read copies one block's (docs/meters.md).
+ * all their values at once through include/omx-plugins/meter_ring.h, and a read copies one block's (docs/meters.md).
  * A gain reduction is the kernel's own reading after the block, 0 while bypassed. A level the kernel reads
  * (its detector's) is its own reading after the block, the display minimum while bypassed. An input level is
  * the block's peak at the inputs, in dBFS, measured here before the kernel runs (the kernel keeps no level of
@@ -48,17 +48,19 @@
 #include "clap/process.h"
 #include "clap/stream.h"
 
-#include "omx_clap_face.h"
-#include "omx_plugin_face_ids.h"    /* the host bypass's permanent CLAP id, rendered from contract/plugin-face.json */
-#include <omx-clap-host/omx_clap_ext.h>
-#include <omx-clap-host/clap_meters.h>
-#include "omx_clap_rows.h"           /* control-layout and param-contract answered from the rows, the live faces' too */
-#include "omx_meter_ring.h"
+#include <omx-plugins/clap_face.h>
+#include <omx-plugins/face_ids.h>    /* the host bypass's permanent CLAP id, rendered from contract/plugin-face.json */
+#include <omx-clap/ext.h>
+#include <omx-clap/meters.h>
+#include <omx-plugins/clap_rows.h>           /* control-layout and param-contract answered from the rows, the live faces' too */
+#include <omx-plugins/meter_ring.h>
 
-#include <omx-clap-host/clap_host.h>  /* OMX_CLAP_METER_IS_HELD and OMX_CLAP_METER_HAS_CLIP, the flags its host reads */
-#include "omx_preset_file.h"
-#include <omxdsp/omx_denormal.h>    /* omx_denormals_off, per callback */
-#include "omx_face_meters.h"         /* one block's meter values, the LV2 face's too */
+#include <omx-clap/host.h>  /* OMX_CLAP_METER_IS_HELD and OMX_CLAP_METER_HAS_CLIP, the flags its host reads */
+#include <omx-plugins/number_text.h>
+#include <omx-plugins/preset_file.h>
+#include <omx-contract/check.h>
+#include <omx-dsp/denormal.h>    /* omx_denormals_off, per callback */
+#include <omx-plugins/face_meters.h>         /* one block's meter values, the LV2 face's too */
 
 _Static_assert((int)OMX_FACE_METER_KIND_GAIN_REDUCTION == (int)CLAP_METER_KIND_GAIN_REDUCTION &&
                    (int)OMX_FACE_METER_KIND_LEVEL == (int)CLAP_METER_KIND_LEVEL,
@@ -81,6 +83,7 @@ typedef struct {
   const struct omx_clap_face *clap;
   const struct omx_face *face;
   void *core;
+  void *fresh;                     /* the core as `init` left it at the last activation: what a reset puts back */
   uint32_t rate;                   /* the rate of the last activation; 0 before one */
   float *values;                   /* audio-thread owned */
   _Atomic float *applied;          /* the APPLIED values, published after each drain */
@@ -207,17 +210,23 @@ static bool g_init(const clap_plugin_t *p) {
 
 static void g_destroy(const clap_plugin_t *p) { free(G_OF(p)); }
 
+/** CLAP's activate: bind the core to the host's rate, keep its fresh image for g_reset, publish the latency.
+ * PRE: `p` is an instance this face created, not active.
+ * POST: false, and the instance as inactive as it was, for a rate the kernel refuses; else active, `fresh` the core as
+ * the kernel's init left it. @thread main */
 static bool g_activate(const clap_plugin_t *p, double sample_rate, uint32_t min_frames, uint32_t max_frames) {
   (void)min_frames;
   (void)max_frames;
   G *g = G_OF(p);
   const struct omx_face_core *c = g->face->core;
+  OMXC_PRE(g->core && g->fresh);
   if (g->active || !(sample_rate > 0.0)) return false;
   /* finite and inside the 32-bit rate every core holds, then the kernel's own answer: a refused rate is
    * never a wire (the cast of a larger double is undefined) */
   if (!(sample_rate < 4294967296.0)) return false;
   g->rate = (uint32_t)sample_rate;
   if (!c->init(g->core, g->rate)) return false;
+  memcpy(g->fresh, g->core, c->size);
   /* The latency the host reads after activation is the one the current values give: resolved on a
    * probe instance, so the running core's state is not touched before its first block. Activation is
    * the one place the CLAP latency extension lets it change, and where the host is told it did. */
@@ -233,6 +242,7 @@ static bool g_activate(const clap_plugin_t *p, double sample_rate, uint32_t min_
   atomic_store(&g->dirty, 1); /* a fresh core resolves before its first block */
   if (g->face->meter_count) omx_meter_ring_clear(&g->meters);
   g->active = 1;
+  OMXC_POST(memcmp(g->fresh, g->core, c->size) == 0);
   return true;
 }
 
@@ -249,13 +259,28 @@ static bool g_start_processing(const clap_plugin_t *p) {
 
 static void g_stop_processing(const clap_plugin_t *p) { G_OF(p)->processing = 0; }
 
+/** CLAP's reset: the core as it was at activation, the values resolved again before the next block. A copy, never the
+ * kernel's `init`: an init designs filters and places buffers, work omx-dsp gives to the control thread, and reset runs
+ * on the audio thread. The image is the core's own, at the core's own address, so what the core points at in itself
+ * stays right.
+ * PRE: `p` is an active instance this face created. POST: the core is `fresh`, and the next block resolves.
+ * @thread audio */
 static void g_reset(const clap_plugin_t *p) {
   G *g = G_OF(p);
-  (void)g->face->core->init(g->core, g->rate); /* the rate activate took */
+  OMXC_RT_PRE(g->active);
+  memcpy(g->core, g->fresh, g->face->core->size);
   atomic_store(&g->dirty, 1);
+  OMXC_RT_POST(atomic_load(&g->dirty) == 1);
 }
 
+/** CLAP's process: drain the events, resolve when a value moved, run the core (a referenced face's run_refs over its
+ * mono main and its reference legs, every other face the core's stereo run), read the meters, publish the latency.
+ * PRE: `p` is an instance this face created, activated and processing; `pr` is the host's block.
+ * POST: CLAP_PROCESS_ERROR when the main ports are missing or narrower than the face's legs, else the block ran; a
+ * referenced face ran run_refs on at most OMX_FACE_REFS_MAX legs, a leg without data read as silence.
+ * @thread audio */
 static clap_process_status g_process(const clap_plugin_t *p, const clap_process_t *pr) {
+  OMXC_RT_PRE(p && pr && G_OF(p)->face);
   G *g = G_OF(p);
   const struct omx_face *f = g->face;
   omx_denormals_off();
@@ -263,14 +288,18 @@ static clap_process_status g_process(const clap_plugin_t *p, const clap_process_
   if (pr->audio_inputs_count < 1 || pr->audio_outputs_count < 1) return CLAP_PROCESS_ERROR;
   const clap_audio_buffer_t *ai = &pr->audio_inputs[0];
   const clap_audio_buffer_t *ao = &pr->audio_outputs[0];
-  if (ai->channel_count < 2 || ao->channel_count < 2 || !ai->data32 || !ao->data32) return CLAP_PROCESS_ERROR;
+  /* a referenced face's main is mono: its one leg stands for both sides of every stereo reading below */
+  const uint32_t legs = f->refs_symbol ? 1u : 2u;
+  if (ai->channel_count < legs || ao->channel_count < legs || !ai->data32 || !ao->data32) return CLAP_PROCESS_ERROR;
+  const float *in_r = ai->data32[legs - 1u];
+  float *out_r = ao->data32[legs - 1u];
   const int bypassed = g->values[G_BYPASS(g)] > 0.5f;
   /* A quiet block (no value moved, the same tempo) skips the resolve: the core keeps its smoothing as it is, which is
    * what resolving the same values again gives, bit for bit (each plugin's oracle, its quiet arm). */
   int dirty = atomic_exchange_explicit(&g->dirty, 0, memory_order_acquire);
   /* the block's tempo, for a plugin that reads one: the transport's when it carries a tempo, else none (0); the core
    * takes it at its next resolve, so a tempo that moved resolves */
-  if (f->tempo) {
+  if (omx_face_reads_tempo(f)) {
     const clap_event_transport_t *t = pr->transport;
     const double bpm = t && (t->flags & CLAP_TRANSPORT_HAS_TEMPO) ? t->tempo : 0.0;
     if (bpm != g->tempo) g->tempo = bpm, dirty = 1;
@@ -280,22 +309,32 @@ static clap_process_status g_process(const clap_plugin_t *p, const clap_process_
   double mv[OMX_METER_RING_MAX], cv[OMX_METER_RING_MAX] = {0};
   /* the inputs' peak, before the kernel runs (the outputs may be the inputs) */
   if (f->meter_count) {
-    omx_face_meter_levels(f, OMX_FACE_METER_IN, ai->data32[0], ai->data32[1], pr->frames_count, mv);
-    omx_face_meter_clips(f, OMX_FACE_METER_IN, ai->data32[0], ai->data32[1], pr->frames_count, cv);
+    omx_face_meter_levels(f, OMX_FACE_METER_IN, ai->data32[0], in_r, pr->frames_count, mv);
+    omx_face_meter_clips(f, OMX_FACE_METER_IN, ai->data32[0], in_r, pr->frames_count, cv);
   }
   const float *key = NULL;
   if (f->key_symbol) {
     const clap_audio_buffer_t *ak = pr->audio_inputs_count > 1 ? &pr->audio_inputs[1] : NULL;
     key = ak && ak->channel_count > 0 && ak->data32 ? ak->data32[0] : NULL;
   }
-  f->core->run(g->core, key, ai->data32[0], ai->data32[1], ao->data32[0], ao->data32[1], pr->frames_count);
+  if (f->refs_symbol) {
+    /* the references: the second input port's legs, a leg without data (or no port) NULL, which is silence */
+    const clap_audio_buffer_t *ar = pr->audio_inputs_count > 1 ? &pr->audio_inputs[1] : NULL;
+    const float *refs[OMX_FACE_REFS_MAX] = {0};
+    const uint32_t k = f->refs_channels < OMX_FACE_REFS_MAX ? f->refs_channels : OMX_FACE_REFS_MAX;
+    for (uint32_t j = 0; ar && ar->data32 && j < k && j < ar->channel_count; j++) refs[j] = ar->data32[j];
+    OMXC_RT_POST(k <= OMX_FACE_REFS_MAX);
+    f->run_refs(g->core, ai->data32[0], refs, k, ao->data32[0], pr->frames_count);
+  } else {
+    f->core->run(g->core, key, ai->data32[0], ai->data32[1], ao->data32[0], ao->data32[1], pr->frames_count);
+  }
   /* the applied values move only with the values, so a quiet block publishes nothing: every value and every page's
    * governor already reads what it held at the last publish */
   if (dirty) g_publish(g);
   if (f->meter_count) {
     omx_face_meter_readings(f, g->core, bypassed, mv);
-    omx_face_meter_levels(f, OMX_FACE_METER_OUT, ao->data32[0], ao->data32[1], pr->frames_count, mv);
-    omx_face_meter_clips(f, OMX_FACE_METER_OUT, ao->data32[0], ao->data32[1], pr->frames_count, cv);
+    omx_face_meter_levels(f, OMX_FACE_METER_OUT, ao->data32[0], out_r, pr->frames_count, mv);
+    omx_face_meter_clips(f, OMX_FACE_METER_OUT, ao->data32[0], out_r, pr->frames_count, cv);
     omx_meter_ring_publish_clip(&g->meters, mv, cv, f->meter_values);
   }
   /* A parameter that moves the kernel's latency (as the pitch shifter's mix crossing 100 % does):
@@ -366,10 +405,14 @@ static bool g_params_to_text(const clap_plugin_t *p, clap_id id, double v, char 
   return true;
 }
 
+/** A typed value as a number: a choice by its label, else the number at the text's head, with a decimal point or a
+ * decimal comma whatever language the host speaks (number_text.h).
+ * PRE: `p` is an instance this face created; `out` is writable.
+ * POST: false and `*out` as it was for an unknown parameter and for a text that begins with no number, else true. */
 static bool g_params_from_text(const clap_plugin_t *p, clap_id id, const char *text, double *out) {
+  OMXC_PRE(p && out);
   const G *g = G_OF(p);
   const uint32_t i = g_slot(g, id);
-  char *end = NULL;
   if (i == G_NO_SLOT || !text) return false;
   const char *const *labels = g_labels(g, i);
   if (labels) {
@@ -377,8 +420,12 @@ static bool g_params_from_text(const clap_plugin_t *p, clap_id id, const char *t
     for (uint32_t k = 0; k < steps; k++)
       if (strcmp(labels[k], text) == 0) return *out = (double)g->face->params[i].min + (double)k, true;
   }
-  *out = strtod(text, &end);
-  return end != text;
+  char *end = NULL;
+  const double v = omx_number_read(text, &end);
+  OMXC_POST(end >= text);
+  if (end == text) return false;
+  *out = v;
+  return true;
 }
 
 static void g_params_flush(const clap_plugin_t *p, const clap_input_events_t *in, const clap_output_events_t *out) {
@@ -397,15 +444,39 @@ static uint32_t g_latency(const clap_plugin_t *p) { return atomic_load(&G_OF(p)-
 
 static const clap_plugin_latency_t G_LATENCY_EXT = {g_latency};
 
-/* Inputs: the main pair, then a keyed plugin's key. Outputs: the main pair. */
-static uint32_t g_ports_count(const clap_plugin_t *p, bool is_input) { return is_input && G_OF(p)->face->key_symbol ? 2 : 1; }
+/** The audio ports' count. Inputs: the main pair, then a keyed plugin's key; or (a referenced face) the mono main, then
+ * the references, the kernel's legs. Outputs: the main.
+ * PRE: `p` is an instance this face created.
+ * POST: 2 for the inputs of a keyed or referenced face, else 1. */
+static uint32_t g_ports_count(const clap_plugin_t *p, bool is_input) {
+  OMXC_PRE(p && G_OF(p)->face);
+  const struct omx_face *f = G_OF(p)->face;
+  const uint32_t n = is_input && (f->key_symbol || f->refs_symbol) ? 2u : 1u;
+  OMXC_POST(n == 1u || n == 2u);
+  return n;
+}
 
+/** One audio port's info: the main (stereo, or mono on a referenced face), a keyed face's mono key, or a referenced
+ * face's one port of its K reference legs (no CLAP port type names them).
+ * PRE: `p` is an instance this face created; `info` is writable.
+ * POST: false and `info` untouched for an index past g_ports_count, else true and every field of `info` written. */
 static bool g_ports_get(const clap_plugin_t *p, uint32_t index, bool is_input, clap_audio_port_info_t *info) {
+  OMXC_PRE(p && info);
   if (index >= g_ports_count(p, is_input)) return false;
   memset(info, 0, sizeof *info);
   info->id = index;
+  const struct omx_face *f = G_OF(p)->face;
+  if (index == 1 && f->refs_symbol) {
+    /* K mono legs: CLAP has no port type for them */
+    snprintf(info->name, sizeof info->name, "%s", f->refs_symbol);
+    info->flags = 0;
+    info->channel_count = f->refs_channels;
+    info->port_type = NULL;
+    info->in_place_pair = CLAP_INVALID_ID;
+    return true;
+  }
   if (index == 1) {
-    snprintf(info->name, sizeof info->name, "%s", G_OF(p)->face->key_symbol);
+    snprintf(info->name, sizeof info->name, "%s", f->key_symbol);
     info->flags = 0;
     info->channel_count = 1;
     info->port_type = CLAP_PORT_MONO;
@@ -414,9 +485,10 @@ static bool g_ports_get(const clap_plugin_t *p, uint32_t index, bool is_input, c
   }
   snprintf(info->name, sizeof info->name, "%s", is_input ? "in" : "out");
   info->flags = CLAP_AUDIO_PORT_IS_MAIN;
-  info->channel_count = 2;
-  info->port_type = CLAP_PORT_STEREO;
+  info->channel_count = f->refs_symbol ? 1 : 2;
+  info->port_type = f->refs_symbol ? CLAP_PORT_MONO : CLAP_PORT_STEREO;
   info->in_place_pair = 0;
+  OMXC_POST(info->channel_count == 1u || info->channel_count == 2u);
   return true;
 }
 
@@ -427,11 +499,18 @@ static const clap_plugin_audio_ports_t G_PORTS_EXT = {g_ports_count, g_ports_get
 /** Parameter `i`'s name in the state: the declaration's symbol, `bypass` for the host's bypass. */
 static const char *g_state_symbol(const G *g, uint32_t i) { return i < G_DECLARED(g) ? g->face->params[i].symbol : "bypass"; }
 
+/** The state written, one `symbol=value` line for each parameter: a value has a decimal point whatever language the
+ * host speaks (number_text.h).
+ * PRE: `p` is an instance this face created; `s` is the host's stream.
+ * POST: true when the stream took every line whole, false at the first it refused. */
 static bool g_state_save(const clap_plugin_t *p, const clap_ostream_t *s) {
+  OMXC_PRE(p && s && s->write);
   G *g = G_OF(p);
-  char line[160];
+  char line[160], value[OMX_NUMBER_TEXT];
   for (uint32_t i = 0; i < G_PARAMS(g); ++i) {
-    int n = snprintf(line, sizeof line, "%s=%.9g\n", g_state_symbol(g, i), (double)atomic_load(&g->applied[i]));
+    omx_number_write(value, atomic_load(&g->applied[i]));
+    const int n = snprintf(line, sizeof line, "%s=%s\n", g_state_symbol(g, i), value);
+    OMXC_POST(n > 0 && (size_t)n < sizeof line);
     for (int off = 0; off < n;) {
       int64_t w = s->write(s, line + off, (uint64_t)(n - off));
       if (w <= 0) return false;
@@ -445,7 +524,12 @@ static bool g_state_save(const clap_plugin_t *p, const clap_ostream_t *s) {
  * room for lines a later version adds, and refuses anything far larger before it is parsed. */
 #define G_STATE_MAX(g) (G_PARAMS(g) * 256u)
 
+/** A state read back, a value with a decimal point or a decimal comma (number_text.h).
+ * PRE: `p` is an instance this face created; `s` is the host's stream.
+ * POST: true, with each value the state names set and inside its parameter's range; false and nothing changed while the
+ * plugin processes, for a stream that fails or is far too long, and for a state that names no parameter of this one. */
 static bool g_state_load(const clap_plugin_t *p, const clap_istream_t *s) {
+  OMXC_PRE(p && s && s->read);
   G *g = G_OF(p);
   if (g->processing) return false; /* never race the audio thread's values */
   const size_t max = G_STATE_MAX(g);
@@ -467,13 +551,15 @@ static bool g_state_load(const clap_plugin_t *p, const clap_istream_t *s) {
   unsigned char set[n];
   memset(set, 0, sizeof set);
   bool any = false;
-  for (char *line = strtok(buf, "\n"); line; line = strtok(NULL, "\n")) {
+  char *save = NULL;
+  for (char *line = strtok_r(buf, "\n", &save); line; line = strtok_r(NULL, "\n", &save)) {
     char *eq = strchr(line, '=');
     if (!eq) continue;
     *eq = 0;
     for (uint32_t i = 0; i < n; ++i) {
       if (strcmp(line, g_state_symbol(g, i)) == 0) {
-        v[i] = g_clamp(g, i, strtod(eq + 1, NULL));
+        v[i] = g_clamp(g, i, omx_number_read(eq + 1, NULL));
+        OMXC_POST(v[i] >= g_min(g, i) && v[i] <= g_max(g, i));
         set[i] = 1;
         any = true;
       }
@@ -551,7 +637,7 @@ static bool g_panel_get(const clap_plugin_t *p, uint32_t table, uint32_t index, 
 static const omx_clap_plugin_panel_description_t G_PANEL_EXT = {g_panel_fingerprint, g_panel_family, g_panel_count,
                                                                 g_panel_get};
 
-/* ---- org.openmixer.control-layout.draft/1: the panel cut down (include/omx_clap_rows.h) ----------- */
+/* ---- org.openmixer.control-layout.draft/1: the panel cut down (include/omx-plugins/clap_rows.h) ----------- */
 
 static uint32_t g_layout_section_count(const clap_plugin_t *p) { return G_OF(p)->face->panel->section_count; }
 
@@ -705,7 +791,7 @@ static bool g_meters_info(const clap_plugin_t *p, uint32_t index, clap_meter_inf
 /** Meter `id`'s values since the host's last read: each channel's largest (a gain reduction's deepest) since then,
  * as docs/meters.md rules, all of the same block's publication; nothing before a block since activation. From any
  * thread but the audio role, one reader per instance. A meter with a clip word writes it as one more value after its
- * channels when the host gave room for it (omx-clap's <omx-clap-host/clap_host.h>, OMX_CLAP_METER_HAS_CLIP): 1 if a run of
+ * channels when the host gave room for it (omx-clap's <omx-clap/host.h>, OMX_CLAP_METER_HAS_CLIP): 1 if a run of
  * samples over full scale ran since the last read, else 0; the count returned includes it. */
 static uint32_t g_meters_values(const clap_plugin_t *p, clap_id id, double *values, uint32_t capacity) {
   G *g = G_OF(p);
@@ -752,20 +838,25 @@ static void g_on_main_thread(const clap_plugin_t *p) {
 
 #define ALIGN_UP(n, a) (((n) + (a)-1u) / (a) * (a))
 
+/** One instance, in one allocation: the plugin, the values, the core and the core's fresh image.
+ * PRE: `cf` is a plugin's descriptor. POST: NULL when the memory is refused, else an inactive instance at the declared
+ * defaults, its core and image aligned for any type. @thread main */
 static const clap_plugin_t *g_create(const struct omx_clap_face *cf, const clap_host_t *host) {
   const struct omx_face *f = cf->face;
   const size_t n = f->param_count + 1u;
   const size_t at_applied = ALIGN_UP(sizeof(G) + n * sizeof(float), alignof(_Atomic float));
   const size_t at_touched = at_applied + n * sizeof(_Atomic float);
   const size_t at_core = ALIGN_UP(at_touched + n, alignof(max_align_t));
-  /* the plugin, the core and the values, one allocation */
-  char *mem = (char *)calloc(1, at_core + f->core->size);
+  const size_t at_fresh = at_core + ALIGN_UP(f->core->size, alignof(max_align_t));
+  OMXC_PRE(f->core->size > 0);
+  char *mem = (char *)calloc(1, at_fresh + f->core->size);
   if (!mem) return NULL;
   G *g = (G *)mem;
   g->values = (float *)(mem + sizeof(G));
   g->applied = (_Atomic float *)(mem + at_applied);
   g->touched = (unsigned char *)(mem + at_touched);
   g->core = mem + at_core;
+  g->fresh = mem + at_fresh;
   g->host = host;
   g->clap = cf;
   g->face = f;
@@ -795,6 +886,7 @@ static const clap_plugin_t *g_create(const struct omx_clap_face *cf, const clap_
     }
   }
   g_publish(g);
+  OMXC_POST((uintptr_t)g->core % alignof(max_align_t) == 0 && (uintptr_t)g->fresh % alignof(max_align_t) == 0);
   return &g->plugin;
 }
 

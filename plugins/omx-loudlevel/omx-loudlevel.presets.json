@@ -1,0 +1,8 @@
+{
+  "$comment": "omx-loudlevel's factory presets, a hand-written file of its folder: tools/gen-presets.mjs writes presets/<plugin id>/<preset id>.json and the bundle's presets.ttl from it (docs/presets.md). Each preset names the values it changes, the rest come up at the declared defaults; a choice is written by its label.",
+  "presets": [
+    {"id": "speech", "name": "Speech", "values": {"targetLufs": -20, "rangeDb": 9, "speedDbPerS": 1.5, "gateLufs": -50, "window": "Short-term"}},
+    {"id": "programme", "name": "Programme", "values": {"targetLufs": -23, "rangeDb": 6, "speedDbPerS": 0.8, "gateLufs": -55, "window": "Short-term"}},
+    {"id": "fast-ride", "name": "Fast Ride", "values": {"targetLufs": -18, "rangeDb": 12, "speedDbPerS": 3, "window": "Momentary"}}
+  ]
+}

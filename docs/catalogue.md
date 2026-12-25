@@ -10,19 +10,22 @@ Every plugin, what it does, and its controls; the parameter pages, the factory p
 
 | Plugin | CLAP id | LV2 URI | What it does |
 |---|---|---|---|
+| **omx amp** | `org.openmixer.amp` | `urn:openmixer:amp` | A guitar amp model as a channel insert: two preamp stages on the drive kernel's tube curve, the Bassman three-knob tone stack modelled from its circuit, a presence shelf and a power stage that sags, all inside a 4x oversampler, then one of four built-in cabinets (rendered by omx-dsp from declared sections, no recorded IR) with the mic's position as a tilt. Stereo, real-time safe. |
 | **omx balancer** | `org.openmixer.balancer` | `urn:openmixer:balancer` | Walks four bands slowly toward a target tone, so a mix settles toward a pink-noise balance without chasing notes. |
 | **omx chorus** | `org.openmixer.chorus` | `urn:openmixer:chorus` | The console's chorus: up to four voices read one modulated delay line, the right leg's sweep offset by the spread, mixed with the dry signal. |
 | **omx clipper** | `org.openmixer.clipper` | `urn:openmixer:clipper` | Clips the peaks at a ceiling, with drive in front and an adjustable softness of the bend. |
-| **omx comp** | `org.openmixer.comp` | `urn:openmixer:comp` | The console's compressor: threshold, ratio and knee set how hard it holds the level down, attack and release how fast, with makeup gain and a dry/wet mix. Kind picks the RMS detector (Compressor) or the peak detector (Limiter), and detector oversampling can run the control path at 4x; detector topology has it hear the input (feedforward) or its own output (feedback). Its detector can listen to a key routed to its sidechain input instead, through a high-pass, a low-pass and a tilt, on the louder leg, the mid or the side, with a hold; key listen puts what the detector hears on the output, and duck holds the reduction to a set depth. The DSP is omx-dsp's <omxdsp/fx/omx_comp_instance.h>, the console's own compressor. |
+| **omx comp** | `org.openmixer.comp` | `urn:openmixer:comp` | The console's compressor: threshold, ratio and knee set how hard it holds the level down, attack and release how fast, with makeup gain and a dry/wet mix. Kind picks the RMS detector (Compressor) or the peak detector (Limiter), and detector oversampling can run the control path at 4x; detector topology has it hear the input (feedforward) or its own output (feedback). Its detector can listen to a key routed to its sidechain input instead, through a high-pass, a low-pass and a tilt, on the louder leg, the mid or the side, with a hold; key listen puts what the detector hears on the output, and duck holds the reduction to a set depth. The DSP is omx-dsp's <omx-dsp/fx/comp_instance.h>, the console's own compressor. |
 | **omx deesser** | `org.openmixer.deesser` | `urn:openmixer:deesser` | The console's de-esser: a detector on a band around the sibilance drives the compressor's gain computer, and the reduction lands on that band alone or on the whole signal. |
 | **omx delay** | `org.openmixer.delay` | `urn:openmixer:delay` | Stereo delay up to 2000 ms, free or synced to the host's tempo: feedback through a tone filter that darkens each repeat, ping-pong, up to four read taps, a tape or analog colour, wet/dry mix and a duck under the input. Zero latency, real-time safe. |
+| **omx delay-chorus** | `org.openmixer.delay-chorus` | `urn:openmixer:delay-chorus` | Delay into chorus in one slot: a stereo delay up to 2000 ms, free or synced to the host's tempo, with feedback through a tone filter, ping-pong and a digital, tape or analog colour, then the chorus over the whole. Zero latency, real-time safe. |
+| **omx delay-flanger** | `org.openmixer.delay-flanger` | `urn:openmixer:delay-flanger` | Delay into flanger in one slot: a stereo delay up to 2000 ms, free or synced to the host's tempo, with feedback through a tone filter, ping-pong and a digital, tape or analog colour, then the flanger over the whole. Zero latency, real-time safe. |
 | **omx doubler** | `org.openmixer.doubler` | `urn:openmixer:doubler` | Doubles a voice or an instrument with up to four slightly delayed, detuned and drifting copies spread across the stereo field, the double-tracked sound without a second take. |
 | **omx drive** | `org.openmixer.drive` | `urn:openmixer:drive` | The console's drive: one waveshaper (soft, tape, tube or exciter) run inside the console's 4x oversampler, on the full band, the lows, the highs or a tilt, with drive, character, wet/dry mix and trim. Stereo, real-time safe. |
 | **omx ducker** | `org.openmixer.ducker` | `urn:openmixer:ducker` | Pulls the programme down while a key is heard, music under a voice, by a set depth with attack, hold and release, the console ducker. |
-| **omx dyneq** | `org.openmixer.dyneq` | `urn:openmixer:dyneq` | A six-band dynamic EQ: each band is an EQ bell or shelf whose gain also moves with the level of its own band, cutting above a threshold (down) or lifting below it (up), held to a range, so a harsh or boomy band is tamed only while it is too loud. |
-| **omx eq8** | `org.openmixer.eq8` | `urn:openmixer:eq8` | The console's channel EQ in its 8-band form: 8 parametric bands (bell, shelves, notch, all-pass) plus high- and low-pass filters at 12 or 24 dB/oct. Stereo, zero latency. |
-| **omx eq16** | `org.openmixer.eq16` | `urn:openmixer:eq16` | The console's channel EQ in its 16-band form: 16 parametric bands (bell, shelves, notch, all-pass) plus high- and low-pass filters at 12 or 24 dB/oct. Stereo, zero latency. |
-| **omx eq32** | `org.openmixer.eq32` | `urn:openmixer:eq32` | The console's channel EQ in its 32-band form: 32 parametric bands (bell, shelves, notch, all-pass) plus high- and low-pass filters at 12 or 24 dB/oct. Stereo, zero latency. |
+| **omx dyneq** | `org.openmixer.dyneq` | `urn:openmixer:dyneq` | A six-band dynamic EQ: each band is an EQ peaking band or shelf whose gain also moves with the level of its own band, cutting above a threshold (down) or lifting below it (up), held to a range, so a harsh or boomy band is tamed only while it is too loud. |
+| **omx eq8** | `org.openmixer.eq8` | `urn:openmixer:eq8` | The console's channel EQ in its 8-band form: 8 parametric bands (peaking, shelves, notch, all-pass) plus high- and low-pass filters at 12 or 24 dB/oct. Stereo, zero latency. |
+| **omx eq16** | `org.openmixer.eq16` | `urn:openmixer:eq16` | The console's channel EQ in its 16-band form: 16 parametric bands (peaking, shelves, notch, all-pass) plus high- and low-pass filters at 12 or 24 dB/oct. Stereo, zero latency. |
+| **omx eq32** | `org.openmixer.eq32` | `urn:openmixer:eq32` | The console's channel EQ in its 32-band form: 32 parametric bands (peaking, shelves, notch, all-pass) plus high- and low-pass filters at 12 or 24 dB/oct. Stereo, zero latency. |
 | **omx flanger** | `org.openmixer.flanger` | `urn:openmixer:flanger` | The console's flanger: one modulated short delay with signed feedback, swept by one oscillator and mixed with the dry signal. |
 | **omx geq** | `org.openmixer.geq` | `urn:openmixer:geq` | The console's 31-band graphic EQ: one fader per ISO third-octave band, 20 Hz to 20 kHz, ±15 dB each, designed in double precision so the lowest bands hold their shape at 192 kHz. Stereo, zero latency. |
 | **omx glue** | `org.openmixer.glue` | `urn:openmixer:glue` | A bus compressor with the detents of a classic console: stepped ratio, attack and release, a key filter and a dry mix. |
@@ -49,6 +52,23 @@ Every plugin, what it does, and its controls; the parameter pages, the factory p
 <!-- END GENERATED catalogue -->
 
 <!-- BEGIN GENERATED sections: tools/gen.mjs, from each shipped plugin's declaration (its manual, else its parameters) -->
+
+### omx amp
+
+| Parameter | Range | Default |
+|---|---|---|
+| Gain | 0 to 48 dB | 18 dB |
+| Bass | 0 to 10 | 5 |
+| Mid | 0 to 10 | 5 |
+| Treble | 0 to 10 | 5 |
+| Presence | 0 to 10 | 5 |
+| Sag | 0 to 100 %, whole steps | 30 % |
+| Master | 0 to 24 dB | 6 dB |
+| Cabinet | Off / 1x12 open / 2x12 closed / 4x12 closed / 1x15 bass | 2x12 closed |
+| Mic | 0 to 100 %, whole steps | 25 % |
+| Output | -24 to 12 dB | 0 dB |
+
+Plus the host's bypass.
 
 ### omx balancer
 
@@ -162,6 +182,49 @@ Mode colours the repeats: Digital is the delay as it shipped; Tape puts a low pa
 Plus the host's bypass. The tone filter holds the same corner at every sample rate, so a session
 moved from 48 to 96 kHz sounds the same.
 
+### omx delay-chorus
+
+| Parameter | Range | Default |
+|---|---|---|
+| Delay | off / on | on |
+| Delay Time | 0 to 2000 ms, whole steps | 300 ms |
+| Delay Feedback | 0 to 0.99 | 0.3 |
+| Delay Tone | 0 to 1 | 0.3 |
+| Delay Mix | 0 to 1 | 0.3 |
+| Ping-pong | off / on | off |
+| Sync | Free / Tempo | Free |
+| Division | 1/1 / 1/1 dotted / 1/1 triplet / 1/2 / 1/2 dotted / 1/2 triplet / 1/4 / 1/4 dotted / 1/4 triplet / 1/8 / 1/8 dotted / 1/8 triplet / 1/16 / 1/16 dotted / 1/16 triplet / 1/32 / 1/32 dotted / 1/32 triplet | 1/4 |
+| Mode | Digital / Tape / Analog | Digital |
+| Chorus | off / on | on |
+| Chorus Rate | 0.05 to 8 Hz | 0.6 Hz |
+| Chorus Depth | 0 to 12 ms | 4 ms |
+| Voices | 1 to 4, whole steps | 3 |
+| Spread | 0 to 0.5 | 0 |
+| Chorus Mix | 0 to 100 % | 35 % |
+
+Plus the host's bypass.
+
+### omx delay-flanger
+
+| Parameter | Range | Default |
+|---|---|---|
+| Delay | off / on | on |
+| Delay Time | 0 to 2000 ms, whole steps | 300 ms |
+| Delay Feedback | 0 to 0.99 | 0.3 |
+| Delay Tone | 0 to 1 | 0.3 |
+| Delay Mix | 0 to 1 | 0.3 |
+| Ping-pong | off / on | off |
+| Sync | Free / Tempo | Free |
+| Division | 1/1 / 1/1 dotted / 1/1 triplet / 1/2 / 1/2 dotted / 1/2 triplet / 1/4 / 1/4 dotted / 1/4 triplet / 1/8 / 1/8 dotted / 1/8 triplet / 1/16 / 1/16 dotted / 1/16 triplet / 1/32 / 1/32 dotted / 1/32 triplet | 1/4 |
+| Mode | Digital / Tape / Analog | Digital |
+| Flanger | off / on | on |
+| Flanger Rate | 0.05 to 5 Hz | 0.25 Hz |
+| Flanger Depth | 0 to 5 ms | 2 ms |
+| Flanger Feedback | -0.95 to 0.95 | 0.6 |
+| Flanger Mix | 0 to 100 % | 50 % |
+
+Plus the host's bypass.
+
 ### omx doubler
 
 | Parameter | Range | Default |
@@ -221,12 +284,12 @@ Plus the host's bypass.
 | Band 4 On | off / on | off |
 | Band 5 On | off / on | off |
 | Band 6 On | off / on | off |
-| Band 1 Type | Bell / Low Shelf / High Shelf | Bell |
-| Band 2 Type | Bell / Low Shelf / High Shelf | Bell |
-| Band 3 Type | Bell / Low Shelf / High Shelf | Bell |
-| Band 4 Type | Bell / Low Shelf / High Shelf | Bell |
-| Band 5 Type | Bell / Low Shelf / High Shelf | Bell |
-| Band 6 Type | Bell / Low Shelf / High Shelf | Bell |
+| Band 1 Type | Peaking / Low Shelf / High Shelf | Peaking |
+| Band 2 Type | Peaking / Low Shelf / High Shelf | Peaking |
+| Band 3 Type | Peaking / Low Shelf / High Shelf | Peaking |
+| Band 4 Type | Peaking / Low Shelf / High Shelf | Peaking |
+| Band 5 Type | Peaking / Low Shelf / High Shelf | Peaking |
+| Band 6 Type | Peaking / Low Shelf / High Shelf | Peaking |
 | Band 1 Freq | 20 to 20000 Hz, whole steps | 40 Hz |
 | Band 2 Freq | 20 to 20000 Hz, whole steps | 125 Hz |
 | Band 3 Freq | 20 to 20000 Hz, whole steps | 400 Hz |
@@ -408,6 +471,8 @@ key, or **Key** set to Self, it is the ordinary self-keyed gate.
 | Hysteresis | 0 to 24 dB | 3 dB |
 | Key high-pass | 0 to 20000 Hz, whole steps | 0 Hz |
 | Key low-pass | 0 to 20000 Hz, whole steps | 0 Hz |
+| Key tilt | -6 to 6 dB/oct | 0 dB/oct |
+| Key listen | off / on | off |
 
 Plus the host's bypass. An attack under 0.5 ms engages the 4x detector path, which adds 72 frames
 of latency, reported to the host; otherwise the latency is zero. Its LV2 URI, ports and defaults
@@ -599,7 +664,7 @@ Five stages, each omx-dsp's instance face of the console's own kernel, run one a
 | Input | on/off; Trim, a click-free ramp to each new gain |
 | Filters | on/off; HPF and LPF, each on/off, its frequency, 12 or 24 dB/oct |
 | Gate | on/off, threshold, ratio, range, attack, release, knee start and end, hold, hysteresis |
-| EQ | on/off; Bands, how many bands run (1 to 32, whole steps); each band on/off, type (bell, low or high shelf, notch, all-pass 1st or 2nd order), frequency, gain, Q |
+| EQ | on/off; Bands, how many bands run (1 to 32, whole steps); each band on/off, type (peaking, low or high shelf, notch, all-pass 1st or 2nd order), frequency, gain, Q |
 | Comp | on/off, threshold, ratio, knee, attack, release, make-up, kind (compressor: RMS detector; limiter: peak), mix, detector oversampling (auto, off, 4x) |
 
 **Order**: each stage has its own Position, from first to last, and the stages run sorted by
@@ -716,7 +781,8 @@ Every plugin ships a set of factory presets, one JSON file each, in `presets/<pl
 read only under `/usr/share/omx/presets/`, where the console's preset library lists them as the
 factory group. A file names the plugin, the preset's id and name, and every parameter by symbol,
 unit and plain value (a choice also by its label); no value leaves its declared range.
-`tools/gen-presets.mjs` writes the files and `make presets` checks them.
+Each plugin's presets are written in its folder (`plugins/<stem>/<stem>.presets.json`, docs/presets.md);
+`tools/gen-presets.mjs` writes the files from it and `make presets` checks them.
 
 ## Packages
 
@@ -736,12 +802,12 @@ copying them: `omx-plugins-devel` on Fedora, `omx-plugins-dev` on Debian (they l
 `omx-plugins-contract`, which `omx-plugins` and the devel package require: files in omx-contract's
 contract directory (`/usr/share/omx-contract/contract.d/omx-plugins/`) that a host reads at run time.
 The code of each unit the param-contract extension serves is omx-clap's (`omx-param-contract/omx-param-contract.json`).
-The devel package carries `libomxplugins.a` (`pkg-config omxplugins`):
+The devel package carries `libomxplugins.a` (`pkg-config omx-plugins`):
 every plugin's CLAP face in one static library, for a host that runs them in its own process
-without loading `.clap` files. `<omx-plugins/omx_clap_static.h>` lists their entries by CLAP id:
+without loading `.clap` files. `<omx-plugins/clap_static.h>` lists their entries by CLAP id:
 
 ```c
-#include <omx-plugins/omx_clap_static.h>
+#include <omx-plugins/clap_static.h>
 
 const clap_plugin_entry_t *e = omx_clap_static_find("org.openmixer.delay");
 e->init("");

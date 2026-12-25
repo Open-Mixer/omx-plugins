@@ -5,6 +5,7 @@
   "kernels": [
     "trim"
   ],
+  "noun": "input trim",
   "category": "utility",
   "url": "https://github.com/Open-Mixer/omx-plugins",
   "binding": "instance",
@@ -26,6 +27,7 @@
       }
     ]
   },
+  "familyWhy": "one gain: no design names its family and no family is a lone gain",
   "console": {
     "placement": {
       "group": "walk",

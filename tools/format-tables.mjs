@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /*
- * format-tables.mjs — plugin-hostd's format tables, read backwards (Open-Mixer/omx-plugins#210, decision B: one
- * vocabulary, two directions). plugin-hostd installs one mapping table per format as a domain of the contract
- * directory, plugin-hostd/clap and plugin-hostd/lv2 (named by their items' prefix, PLUGIN_HOSTD_CLAP_MAP and
- * PLUGIN_HOSTD_LV2_MAP), <contractdir>/plugin-hostd/<format>/<format>.json, each item omx-contract's mapping-table kind
+ * format-tables.mjs — the format tables, read backwards (Open-Mixer/omx-plugins#210, decision B: one vocabulary, two
+ * directions). omx-clap installs one mapping table per format as a domain of the contract directory, omx-clap/clap and
+ * omx-clap/lv2 (named by their items' prefix, OMX_CLAP_CLAP_MAP and OMX_CLAP_LV2_MAP; owner ruling 2026-12-17: they were
+ * plugin-hostd's until omx-clap-contract 0.42.0, and moved so this tree needs nothing of plugin-hostd),
+ * <contractdir>/omx-clap/<format>/<format>.json, info.x-owner omx-clap, each item omx-contract's mapping-table kind
  * (`x-kind: map`, sorting row V19): `x-format` and a `oneOf` of one row per source field, `const` the field, `x-term` or
  * `x-from` what covers it, and `x-word`, `x-extension` or `x-dropped` (plugin-hostd docs/formats.md): how each field a
  * scan reads becomes a descriptor word. A generator writes a face from a descriptor by reading the same rows the other
@@ -21,10 +22,11 @@ import { join } from 'node:path';
 import { domainDocument, installedContractDir } from './omx-contract.mjs';
 
 /** The item each format's domain holds, and the domain (named by the item's prefix). */
-const ITEM = { clap: 'PLUGIN_HOSTD_CLAP_MAP', lv2: 'PLUGIN_HOSTD_LV2_MAP' };
-export const tableDomain = (format) => `plugin-hostd/${format}`;
-/** The floor of the release whose tables are x-kind map items with the M5 rows (plugin-hostd#233, on its 0.22.0). */
-const TABLES_WANT = 'plugin-hostd-contract >= 0.22.0';
+const ITEM = { clap: 'OMX_CLAP_CLAP_MAP', lv2: 'OMX_CLAP_LV2_MAP' };
+export const tableDomain = (format) => `omx-clap/${format}`;
+/** The package that owns the tables (the document's info.x-owner), and the floor of its release that ships them. */
+const TABLES_OWNER = 'omx-clap';
+const TABLES_WANT = 'omx-clap-contract >= 0.42.0';
 
 /** The contract directory the tables' domains are read from, or undefined. */
 export const tablesDir = () => installedContractDir();
@@ -38,9 +40,11 @@ export function tableRows(format) {
   const file = dir && join(dir, tableDomain(format), `${format}.json`);
   if (!cache.has(file)) {
     if (!file || !existsSync(file)) {
-      throw new Error(`plugin-hostd's ${format} table, the domain ${tableDomain(format)}, is not installed (${file ?? 'no contract directory: pkg-config --variable=contractdir omx-contract finds none'}): this tree needs ${TABLES_WANT} (packaging/omx-plugins.spec)`);
+      throw new Error(`the ${format} format table, the domain ${tableDomain(format)}, is not installed (${file ?? 'no contract directory: pkg-config --variable=contractdir omx-contract finds none'}): this tree needs ${TABLES_WANT} (packaging/omx-plugins.spec)`);
     }
-    const item = JSON.parse(readFileSync(file, 'utf8')).components?.schemas?.[ITEM[format]];
+    const doc = JSON.parse(readFileSync(file, 'utf8'));
+    if (doc.info?.['x-owner'] !== TABLES_OWNER) throw new Error(`${file}: the domain ${tableDomain(format)} is ${JSON.stringify(doc.info?.['x-owner'])}'s, not ${TABLES_OWNER}'s (${TABLES_WANT})`);
+    const item = doc.components?.schemas?.[ITEM[format]];
     if (item?.['x-kind'] !== 'map' || item['x-format'] !== format || !Array.isArray(item.oneOf)) throw new Error(`${file}: holds no ${ITEM[format]} map of format ${format} (x-kind map, ${TABLES_WANT})`);
     const rows = {};
     for (const r of item.oneOf) {
@@ -112,7 +116,7 @@ function rowPairs(format, key, row) {
   const id = `${tablesDir()}\0${format}\0${key}`;
   if (!pairsCache.has(id)) {
     const pairs = read(key, row);
-    if (!Object.keys(pairs).length) throw new Error(`plugin-hostd's ${format} row ${key} (${row.word.transform}${row.term ? `, ${row.term}` : ''}) has no pair in its owner's mapping: no face can write it`);
+    if (!Object.keys(pairs).length) throw new Error(`the ${format} table's row ${key} (${row.word.transform}${row.term ? `, ${row.term}` : ''}) has no pair in its owner's mapping: no face can write it`);
     pairsCache.set(id, pairs);
   }
   return pairsCache.get(id);
@@ -128,7 +132,7 @@ export const pairedOnly = (format, word) => Object.entries(tableRows(format)).ev
  */
 export function outboundValue(format, word, value) {
   const keys = Object.entries(lookupValues(format, word)).filter(([, v]) => v === value).map(([k]) => k);
-  if (keys.length > 1) throw new Error(`plugin-hostd's ${format} table maps ${word} ${JSON.stringify(value)} from ${keys.join(' and ')}: a face writes one`);
+  if (keys.length > 1) throw new Error(`the ${format} table maps ${word} ${JSON.stringify(value)} from ${keys.join(' and ')}: a face writes one`);
   return keys[0];
 }
 
@@ -237,7 +241,7 @@ export function ownUnitRefusals(units) {
 export function ownLv2Units() {
   const row = tableRows('lv2')['units:unit'];
   const pairs = row?.word?.word === UNIT_WORD ? rowPairs('lv2', 'units:unit', row) : undefined;
-  if (!pairs) throw new Error(`plugin-hostd's lv2 table has no units:unit row whose pairs give ${UNIT_WORD} (${TABLES_WANT})`);
+  if (!pairs) throw new Error(`the lv2 table has no units:unit row whose pairs give ${UNIT_WORD} (${TABLES_WANT})`);
   return Object.fromEntries(Object.entries(pairs).map(([uri, id]) => {
     if (standardUnitOf(id) === undefined) throw new Error(`plugin-db's LV2_OPENMIXER_UNIT_IDS maps ${uri} to ${id}, no word of PARAM_UNITS`);
     return [id, uri];

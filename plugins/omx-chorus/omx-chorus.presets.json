@@ -1,0 +1,11 @@
+{
+  "$comment": "omx-chorus's factory presets, a hand-written file of its folder: tools/gen-presets.mjs writes presets/<plugin id>/<preset id>.json and the bundle's presets.ttl from it (docs/presets.md). Each preset names the values it changes, the rest come up at the declared defaults; a choice is written by its label.",
+  "presets": [
+    {"id": "stereo-chorus", "name": "Stereo Chorus", "values": {"voices": 2, "rate": 0.8, "depth": 3}},
+    {"id": "lush-chorus", "name": "Lush Chorus", "values": {"voices": 4}},
+    {"id": "dimension", "name": "Dimension", "values": {"voices": 2, "spread": 0.5, "mix": 100}},
+    {"id": "slow-wide", "name": "Slow and Wide", "values": {"voices": 3, "rate": 0.2, "depth": 8, "spread": 0.25, "mix": 50}},
+    {"id": "ensemble", "name": "Ensemble", "values": {"voices": 4, "rate": 0.5, "depth": 6, "spread": 0.25, "mix": 50}, "why": "an ensemble's four voices, half spread"},
+    {"id": "wide", "name": "Wide", "values": {"voices": 3, "rate": 0.6, "depth": 5, "spread": 0.5, "mix": 40}, "why": "legs that sweep in opposition, mixed under the dry where dimension is all wet"}
+  ]
+}

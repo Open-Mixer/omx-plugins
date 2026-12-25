@@ -4,7 +4,7 @@
 
 # omx eq8
 
-The OpenMixer console's channel EQ, 8-band form: 8 parametric bands (bell, shelves, notch, all-pass) and a high-pass and a low-pass filter at 12 or 24 dB/oct, stereo, zero latency; every band ships off, so a racked instance is a wire.
+The OpenMixer console's channel EQ, 8-band form: 8 parametric bands (peaking, shelves, notch, all-pass) and a high-pass and a low-pass filter at 12 or 24 dB/oct, stereo, zero latency; every band ships off, so a racked instance is a wire.
 
 - CLAP id: `org.openmixer.eq8`
 - LV2 URI: `urn:openmixer:eq8`
@@ -58,42 +58,42 @@ Ids are the order below, 0 to 45; a parameter appended later takes the next id. 
 | 3 | `lpf_on` | LPF On |  | off | on | off | toggle | automatable | LPF (9) |
 | 4 | `lpf_freq` | LPF Frequency | Hz | 1000 | 20000 | 18000 | whole steps | automatable | LPF (9) |
 | 5 | `lpf_slope` | LPF Slope |  | 12 | 24 | 12 dB/oct (12) | 12 12 dB/oct, 24 24 dB/oct | automatable | LPF (9) |
-| 6 | `b1_type` | Band 1 Type |  | 0 | 5 | Low Shelf (1) | 0 Bell, 1 Low Shelf, 2 High Shelf, 3 Notch, 4 All-pass 1st, 5 All-pass 2nd | automatable | Bands / Band 1 (8) |
+| 6 | `b1_type` | Band 1 Type |  | 0 | 5 | Low Shelf (1) | 0 Peaking, 1 Low Shelf, 2 High Shelf, 3 Notch, 4 All-pass 1st, 5 All-pass 2nd | automatable | Bands / Band 1 (8) |
 | 7 | `b1_freq` | Band 1 Frequency | Hz | 20 | 20000 | 31.5 | whole steps | automatable | Bands / Band 1 (8) |
 | 8 | `b1_gain` | Band 1 Gain | dB | -15 | 15 | 0 | continuous, linear | automatable | Bands / Band 1 (8) |
 | 9 | `b1_q` | Band 1 Q |  | 0.3 | 116 | 1 | continuous, linear | automatable | Bands / Band 1 (8) |
 | 10 | `b1_on` | Band 1 On |  | off | on | off | toggle | automatable | Bands / Band 1 (8) |
-| 11 | `b2_type` | Band 2 Type |  | 0 | 5 | Bell (0) | 0 Bell, 1 Low Shelf, 2 High Shelf, 3 Notch, 4 All-pass 1st, 5 All-pass 2nd | automatable | Bands / Band 2 (7) |
+| 11 | `b2_type` | Band 2 Type |  | 0 | 5 | Peaking (0) | 0 Peaking, 1 Low Shelf, 2 High Shelf, 3 Notch, 4 All-pass 1st, 5 All-pass 2nd | automatable | Bands / Band 2 (7) |
 | 12 | `b2_freq` | Band 2 Frequency | Hz | 20 | 20000 | 80 | whole steps | automatable | Bands / Band 2 (7) |
 | 13 | `b2_gain` | Band 2 Gain | dB | -15 | 15 | 0 | continuous, linear | automatable | Bands / Band 2 (7) |
 | 14 | `b2_q` | Band 2 Q |  | 0.3 | 116 | 1 | continuous, linear | automatable | Bands / Band 2 (7) |
 | 15 | `b2_on` | Band 2 On |  | off | on | off | toggle | automatable | Bands / Band 2 (7) |
-| 16 | `b3_type` | Band 3 Type |  | 0 | 5 | Bell (0) | 0 Bell, 1 Low Shelf, 2 High Shelf, 3 Notch, 4 All-pass 1st, 5 All-pass 2nd | automatable | Bands / Band 3 (6) |
+| 16 | `b3_type` | Band 3 Type |  | 0 | 5 | Peaking (0) | 0 Peaking, 1 Low Shelf, 2 High Shelf, 3 Notch, 4 All-pass 1st, 5 All-pass 2nd | automatable | Bands / Band 3 (6) |
 | 17 | `b3_freq` | Band 3 Frequency | Hz | 20 | 20000 | 160 | whole steps | automatable | Bands / Band 3 (6) |
 | 18 | `b3_gain` | Band 3 Gain | dB | -15 | 15 | 0 | continuous, linear | automatable | Bands / Band 3 (6) |
 | 19 | `b3_q` | Band 3 Q |  | 0.3 | 116 | 1 | continuous, linear | automatable | Bands / Band 3 (6) |
 | 20 | `b3_on` | Band 3 On |  | off | on | off | toggle | automatable | Bands / Band 3 (6) |
-| 21 | `b4_type` | Band 4 Type |  | 0 | 5 | Bell (0) | 0 Bell, 1 Low Shelf, 2 High Shelf, 3 Notch, 4 All-pass 1st, 5 All-pass 2nd | automatable | Bands / Band 4 (5) |
+| 21 | `b4_type` | Band 4 Type |  | 0 | 5 | Peaking (0) | 0 Peaking, 1 Low Shelf, 2 High Shelf, 3 Notch, 4 All-pass 1st, 5 All-pass 2nd | automatable | Bands / Band 4 (5) |
 | 22 | `b4_freq` | Band 4 Frequency | Hz | 20 | 20000 | 400 | whole steps | automatable | Bands / Band 4 (5) |
 | 23 | `b4_gain` | Band 4 Gain | dB | -15 | 15 | 0 | continuous, linear | automatable | Bands / Band 4 (5) |
 | 24 | `b4_q` | Band 4 Q |  | 0.3 | 116 | 1 | continuous, linear | automatable | Bands / Band 4 (5) |
 | 25 | `b4_on` | Band 4 On |  | off | on | off | toggle | automatable | Bands / Band 4 (5) |
-| 26 | `b5_type` | Band 5 Type |  | 0 | 5 | Bell (0) | 0 Bell, 1 Low Shelf, 2 High Shelf, 3 Notch, 4 All-pass 1st, 5 All-pass 2nd | automatable | Bands / Band 5 (4) |
+| 26 | `b5_type` | Band 5 Type |  | 0 | 5 | Peaking (0) | 0 Peaking, 1 Low Shelf, 2 High Shelf, 3 Notch, 4 All-pass 1st, 5 All-pass 2nd | automatable | Bands / Band 5 (4) |
 | 27 | `b5_freq` | Band 5 Frequency | Hz | 20 | 20000 | 1000 | whole steps | automatable | Bands / Band 5 (4) |
 | 28 | `b5_gain` | Band 5 Gain | dB | -15 | 15 | 0 | continuous, linear | automatable | Bands / Band 5 (4) |
 | 29 | `b5_q` | Band 5 Q |  | 0.3 | 116 | 1 | continuous, linear | automatable | Bands / Band 5 (4) |
 | 30 | `b5_on` | Band 5 On |  | off | on | off | toggle | automatable | Bands / Band 5 (4) |
-| 31 | `b6_type` | Band 6 Type |  | 0 | 5 | Bell (0) | 0 Bell, 1 Low Shelf, 2 High Shelf, 3 Notch, 4 All-pass 1st, 5 All-pass 2nd | automatable | Bands / Band 6 (3) |
+| 31 | `b6_type` | Band 6 Type |  | 0 | 5 | Peaking (0) | 0 Peaking, 1 Low Shelf, 2 High Shelf, 3 Notch, 4 All-pass 1st, 5 All-pass 2nd | automatable | Bands / Band 6 (3) |
 | 32 | `b6_freq` | Band 6 Frequency | Hz | 20 | 20000 | 2500 | whole steps | automatable | Bands / Band 6 (3) |
 | 33 | `b6_gain` | Band 6 Gain | dB | -15 | 15 | 0 | continuous, linear | automatable | Bands / Band 6 (3) |
 | 34 | `b6_q` | Band 6 Q |  | 0.3 | 116 | 1 | continuous, linear | automatable | Bands / Band 6 (3) |
 | 35 | `b6_on` | Band 6 On |  | off | on | off | toggle | automatable | Bands / Band 6 (3) |
-| 36 | `b7_type` | Band 7 Type |  | 0 | 5 | Bell (0) | 0 Bell, 1 Low Shelf, 2 High Shelf, 3 Notch, 4 All-pass 1st, 5 All-pass 2nd | automatable | Bands / Band 7 (2) |
+| 36 | `b7_type` | Band 7 Type |  | 0 | 5 | Peaking (0) | 0 Peaking, 1 Low Shelf, 2 High Shelf, 3 Notch, 4 All-pass 1st, 5 All-pass 2nd | automatable | Bands / Band 7 (2) |
 | 37 | `b7_freq` | Band 7 Frequency | Hz | 20 | 20000 | 5000 | whole steps | automatable | Bands / Band 7 (2) |
 | 38 | `b7_gain` | Band 7 Gain | dB | -15 | 15 | 0 | continuous, linear | automatable | Bands / Band 7 (2) |
 | 39 | `b7_q` | Band 7 Q |  | 0.3 | 116 | 1 | continuous, linear | automatable | Bands / Band 7 (2) |
 | 40 | `b7_on` | Band 7 On |  | off | on | off | toggle | automatable | Bands / Band 7 (2) |
-| 41 | `b8_type` | Band 8 Type |  | 0 | 5 | High Shelf (2) | 0 Bell, 1 Low Shelf, 2 High Shelf, 3 Notch, 4 All-pass 1st, 5 All-pass 2nd | automatable | Bands / Band 8 (1) |
+| 41 | `b8_type` | Band 8 Type |  | 0 | 5 | High Shelf (2) | 0 Peaking, 1 Low Shelf, 2 High Shelf, 3 Notch, 4 All-pass 1st, 5 All-pass 2nd | automatable | Bands / Band 8 (1) |
 | 42 | `b8_freq` | Band 8 Frequency | Hz | 20 | 20000 | 12500 | whole steps | automatable | Bands / Band 8 (1) |
 | 43 | `b8_gain` | Band 8 Gain | dB | -15 | 15 | 0 | continuous, linear | automatable | Bands / Band 8 (1) |
 | 44 | `b8_q` | Band 8 Q |  | 0.3 | 116 | 1 | continuous, linear | automatable | Bands / Band 8 (1) |

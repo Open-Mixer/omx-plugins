@@ -2,16 +2,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /*
- * presets-check.mjs — every factory preset file parses, holds to plugin-hostd's preset schema, belongs to a shipped plugin, names only that
+ * presets-check.mjs — every factory preset file parses, holds to the preset schema (omx-clap's domain omx-clap/preset), belongs to a shipped plugin, names only that
  * plugin's parameters, and keeps each value inside the travel its generated header declares (whole
  * steps where the parameter is stepped, a choice's label where it has one). Every shipped plugin has
  * at least one preset. The two presets measured on the console are pinned to their values here, and to their
  * measured figures through the DSP by tools/test/preset-figures.mjs (`make presets-figures`).
- * `make presets`, part of `make test`; `--self-test` breaks a copy of a preset each way and wants each red, and the schema reader refuses a word it does not know.
+ * `make presets`, part of `make test`; `--self-test` breaks a copy of a preset each way and wants each red, the schema reader refuses a word it does not know,
+ * and a copy of the contract directory whose omx-clap/preset domain is another package's, or lacks, is refused by name.
  */
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { ROOT, plugins, presetFiles, presetSchema, problems, schemaProblems } from '../preset-lib.mjs';
+import { installedContractDir } from '../omx-contract.mjs';
+import { PRESET_DOMAIN, ROOT, plugins, presetFiles, presetSchema, problems, schemaProblems } from '../preset-lib.mjs';
 
 const shipped = plugins();
 const byId = new Map(shipped.map((p) => [p.id, p]));
@@ -49,6 +52,23 @@ if (process.argv.includes('--self-test')) {
   let refused = false;
   try { schemaProblems({}, { ...presetSchema(), oneOf: [] }); } catch { refused = true; }
   if (!refused) errors.push('self-test: the schema reader takes a word it does not know');
+  // the schema is read from omx-clap's domain only: a copy whose owner is plugin-hostd, and one without the domain, are refused
+  mkdirSync(join(ROOT, 'build', 'tmp'), { recursive: true });
+  const scratch = mkdtempSync(join(ROOT, 'build', 'tmp', 'presets-owner-'));
+  const read = (dir) => spawnSync(process.execPath, ['--input-type=module', '-e', `import { presetSchema } from ${JSON.stringify(join(ROOT, 'tools', 'preset-lib.mjs'))}; presetSchema();`], { env: { ...process.env, OMX_INSTALLED_CONTRACTDIR: dir }, encoding: 'utf8' });
+  try {
+    const owned = join(scratch, 'owned');
+    cpSync(join(installedContractDir(), PRESET_DOMAIN), join(owned, PRESET_DOMAIN), { recursive: true });
+    const doc = join(owned, PRESET_DOMAIN, 'preset.json'), d = JSON.parse(readFileSync(doc, 'utf8'));
+    d.info['x-owner'] = 'plugin-hostd';
+    writeFileSync(doc, JSON.stringify(d));
+    let r = read(owned);
+    if (!(r.status !== 0 && /the domain omx-clap\/preset is "plugin-hostd"'s, not omx-clap's/.test(r.stderr))) errors.push('self-test: a preset schema that is not omx-clap\'s is taken');
+    r = read(join(scratch, 'none'));
+    if (!(r.status !== 0 && /the preset schema, the domain omx-clap\/preset, is not installed/.test(r.stderr))) errors.push('self-test: no omx-clap/preset domain is not refused by name');
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
 }
 
 if (errors.length) {

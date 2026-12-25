@@ -30,9 +30,9 @@
 #include <lilv/lilv.h>
 #include <lv2/core/lv2.h>
 
-#include "omx_plugin_param.h"
-#include <omx-clap-host/clap_meters.h>
-#include <omxdsp/omx_denormal.h>
+#include <omx-plugins/param.h>
+#include <omx-clap/meters.h>
+#include <omx-dsp/denormal.h>
 
 /** What an oracle drives: the declared parameters (declaration order), the key port's symbol (NULL: none),
  * and its own name, for the host it plays. */
@@ -50,6 +50,23 @@ struct face_spec {
 #define FACE_METER_VALUES_MAX 8u
 
 static const struct face_spec *g_spec;
+/* A referenced face (docs/reference-inputs.md): its reference port's symbol and legs, set by face_refs() before
+ * face_main; NULL for every other face. Its main is mono: LV2 ports `in` and `out`, then <symbol>1 .. <symbol>K. */
+static const char *g_refs_symbol;
+static uint32_t g_refs_count;
+#define FACE_REFS_MAX 16u
+/** Name the reference port of the face this oracle drives and its legs. Inline: every oracle includes this driver and
+ * only a referenced face's calls it, so the others build with -Wall -Werror too.
+ * PRE: called before face_main; `symbol` non-NULL and static, 1 <= k <= FACE_REFS_MAX.
+ * POST: the LV2 face is opened with <symbol>1 .. <symbol>k connected; a broken PRE exits 2, named on stderr. */
+static inline void face_refs(const char *symbol, uint32_t k) {
+  if (!symbol || k < 1u || k > FACE_REFS_MAX) {
+    fprintf(stderr, "face_refs: a reference port needs its symbol and 1..%u legs, not %u\n", FACE_REFS_MAX, k);
+    exit(2);
+  }
+  g_refs_symbol = symbol;
+  g_refs_count = k;
+}
 static int g_checks = 0, g_failed = 0;
 static const char *g_face = "";
 static double g_sr = 0.0;
@@ -71,6 +88,12 @@ typedef struct {
   bool (*meter)(Inst *in, const char *symbol, double *value);
   void (*close)(Inst *in);
   void *ctx;
+  /* a referenced face's block: the mono main in and out and `k` reference legs (a NULL leg, or `refs` NULL, routes
+   * none: CLAP hands no second port when `refs` is NULL, LV2 leaves the leg's port unconnected) */
+  bool (*run_refs)(Inst *in, const float *v, bool bypass, const float *in_, const float *const *refs, uint32_t k, float *out,
+                   uint32_t n);
+  /* the latency the face reports now, frames */
+  uint32_t (*latency)(Inst *in);
 } Face;
 
 struct Inst {
@@ -83,7 +106,7 @@ struct Inst {
   const LilvPlugin *plugin;
   LilvWorld *world;
   LilvInstance *lv;
-  int32_t ap[5], cp[FACE_PARAMS_MAX + 2];
+  int32_t ap[5], cp[FACE_PARAMS_MAX + 2], rp[FACE_REFS_MAX], lp;
   float cv[FACE_PARAMS_MAX + 2];
   float *outs; /* every output control port's value, by port index */
 };
@@ -176,6 +199,35 @@ static bool face_clap_run(Inst *in, const float *v, bool bypass, const float *ke
   return in->p->process(in->p, &pr) != CLAP_PROCESS_ERROR;
 }
 
+static bool face_clap_run_refs(Inst *in, const float *v, bool bypass, const float *il, const float *const *refs, uint32_t k,
+                               float *ol, uint32_t n) {
+  const uint32_t np = g_spec->count;
+  FaceEvents evs = {.n = 0};
+  for (uint32_t i = 0; i <= np; i++) {
+    clap_event_param_value_t *e = &evs.ev[evs.n++];
+    memset(e, 0, sizeof *e);
+    e->header = (clap_event_header_t){sizeof *e, 0, CLAP_CORE_EVENT_SPACE_ID, CLAP_EVENT_PARAM_VALUE, 0};
+    e->param_id = in->ids[i], e->note_id = -1, e->port_index = -1, e->channel = -1, e->key = -1;
+    e->value = i < np ? (double)v[i] : (bypass ? 1.0 : 0.0);
+  }
+  clap_input_events_t ie = {&evs, face_ev_size, face_ev_get};
+  clap_output_events_t oe = {NULL, face_ev_push};
+  /* a NULL leg is a silent buffer: a host hands every channel of a port it connects */
+  static float silence[FACE_BLOCK_MAX];
+  float *ib[1] = {(float *)il}, *ob[1] = {ol}, *rb[FACE_REFS_MAX];
+  for (uint32_t j = 0; j < k && j < FACE_REFS_MAX; j++) rb[j] = refs && refs[j] ? (float *)refs[j] : silence;
+  clap_audio_buffer_t ai[2] = {{ib, NULL, 1, 0, 0}, {rb, NULL, k, 0, 0}}, ao = {ob, NULL, 1, 0, 0};
+  clap_process_t pr = {.steady_time = (int64_t)in->steady, .frames_count = n, .audio_inputs = ai, .audio_outputs = &ao,
+                       .audio_inputs_count = refs ? 2u : 1u, .audio_outputs_count = 1, .in_events = &ie, .out_events = &oe};
+  in->steady += n;
+  return in->p->process(in->p, &pr) != CLAP_PROCESS_ERROR;
+}
+
+static uint32_t face_clap_latency(Inst *in) {
+  const clap_plugin_latency_t *l = (const clap_plugin_latency_t *)in->p->get_extension(in->p, CLAP_EXT_LATENCY);
+  return l ? l->get(in->p) : 0u;
+}
+
 /* A meter by the symbol a host reads it by: its name, one channel (omx-clap doc/reference.md). */
 static bool face_clap_meter(Inst *in, const char *symbol, double *value) {
   if (!in->mx) return false;
@@ -194,7 +246,7 @@ static int face_clap_main(const char *path, void (*arms)(const Face *)) {
   if (!entry || !entry->init(path)) return fprintf(stderr, "FAIL clap_entry %s\n", path), 1;
   const clap_plugin_factory_t *factory = (const clap_plugin_factory_t *)entry->get_factory(CLAP_PLUGIN_FACTORY_ID);
   if (!factory || factory->get_plugin_count(factory) != 1) return fprintf(stderr, "FAIL factory\n"), 1;
-  Face f = {face_clap_open, face_clap_run, face_clap_meter, face_clap_close, (void *)factory};
+  Face f = {face_clap_open, face_clap_run, face_clap_meter, face_clap_close, (void *)factory, face_clap_run_refs, face_clap_latency};
   g_face = "clap";
   arms(&f);
   entry->deinit();
@@ -233,7 +285,17 @@ static Inst *face_lv2_open(void *ctx, double sr) {
   in->plugin = l->plugin, in->world = l->world;
   const char *audio[] = {"in_l", "in_r", "out_l", "out_r", g_spec->key_symbol};
   bool good = true;
-  for (int i = 0; i < (g_spec->key_symbol ? 5 : 4); i++) good = (in->ap[i] = face_port_of(l, audio[i], false)) >= 0 && good;
+  if (g_refs_symbol) {
+    /* the mono main and the reference legs */
+    good = (in->ap[0] = face_port_of(l, "in", false)) >= 0 && (in->ap[2] = face_port_of(l, "out", false)) >= 0;
+    for (uint32_t j = 0; j < g_refs_count && j < FACE_REFS_MAX; j++) {
+      char sym[64];
+      snprintf(sym, sizeof sym, "%s%u", g_refs_symbol, j + 1u);
+      good = (in->rp[j] = face_port_of(l, sym, false)) >= 0 && good;
+    }
+  } else
+    for (int i = 0; i < (g_spec->key_symbol ? 5 : 4); i++) good = (in->ap[i] = face_port_of(l, audio[i], false)) >= 0 && good;
+  good = (in->lp = face_port_of(l, "latency", false)) >= 0 && good;
   for (uint32_t i = 0; i < np; i++) good = (in->cp[i] = face_port_of(l, g_spec->params[i].symbol, false)) >= 0 && good;
   good = (in->cp[np] = face_port_of(l, "enabled", false)) >= 0 && good;
   if (!good || !(in->lv = lilv_plugin_instantiate(l->plugin, sr, NULL))) return free(in), NULL;
@@ -252,6 +314,21 @@ static Inst *face_lv2_open(void *ctx, double sr) {
   lilv_instance_activate(in->lv);
   return in;
 }
+
+static bool face_lv2_run_refs(Inst *in, const float *v, bool bypass, const float *il, const float *const *refs, uint32_t k,
+                              float *ol, uint32_t n) {
+  const uint32_t np = g_spec->count;
+  memcpy(in->cv, v, np * sizeof(float));
+  in->cv[np] = bypass ? 0.0f : 1.0f; /* enabled */
+  lilv_instance_connect_port(in->lv, (uint32_t)in->ap[0], (void *)il);
+  lilv_instance_connect_port(in->lv, (uint32_t)in->ap[2], ol);
+  for (uint32_t j = 0; j < g_refs_count && j < FACE_REFS_MAX; j++)
+    lilv_instance_connect_port(in->lv, (uint32_t)in->rp[j], refs && j < k ? (void *)refs[j] : NULL);
+  lilv_instance_run(in->lv, n);
+  return true;
+}
+
+static uint32_t face_lv2_latency(Inst *in) { return (uint32_t)lrintf(in->outs[in->lp]); }
 
 static bool face_lv2_run(Inst *in, const float *v, bool bypass, const float *key, const float *il, const float *ir,
                          float *ol, float *orr, uint32_t n) {
@@ -285,7 +362,7 @@ static int face_lv2_main(const char *bundle, const char *uri, void (*arms)(const
   LilvNode *u = lilv_new_uri(l.world, uri);
   l.plugin = lilv_plugins_get_by_uri(lilv_world_get_all_plugins(l.world), u);
   if (!l.plugin) return fprintf(stderr, "FAIL no LV2 plugin %s in %s\n", uri, dir), 1;
-  Face f = {face_lv2_open, face_lv2_run, face_lv2_meter, face_lv2_close, &l};
+  Face f = {face_lv2_open, face_lv2_run, face_lv2_meter, face_lv2_close, &l, face_lv2_run_refs, face_lv2_latency};
   g_face = "lv2";
   arms(&f);
   lilv_node_free(u), lilv_node_free(b);

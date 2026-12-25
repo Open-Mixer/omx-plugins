@@ -1,0 +1,8 @@
+{
+  "$comment": "omx-trim's factory presets, a hand-written file of its folder: tools/gen-presets.mjs writes presets/<plugin id>/<preset id>.json and the bundle's presets.ttl from it (docs/presets.md). Each preset names the values it changes, the rest come up at the declared defaults; a choice is written by its label.",
+  "presets": [
+    {"id": "pad-10", "name": "Pad 10 dB", "values": {"trimDb": -10}},
+    {"id": "lift-6", "name": "Lift 6 dB", "values": {"trimDb": 6}},
+    {"id": "quiet-source", "name": "Quiet Source", "values": {"trimDb": 12}}
+  ]
+}

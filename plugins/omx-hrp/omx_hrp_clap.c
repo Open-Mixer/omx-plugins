@@ -3,13 +3,13 @@
 /*
  * omx_hrp_clap.c -- the CLAP face of omx-hrp: lib/omx_live_clap_face.c over omx-dsp's live shell (omx_hrp_lv2.h),
  * the same shell and the same per-block order as the LV2 face (omx_hrp_lv2.c). The parameter table is
- * generated/omx_hrp_face.h (tools/live-faces.mjs); this file only puts the shell behind the face's function pointers.
+ * generated/hrp_face.h (tools/live-faces.mjs); this file only puts the shell behind the face's function pointers.
  */
-#include "omx_live_clap_face.h"
+#include <omx-plugins/live_clap_face.h>
 
-#include <omxdsp/analysis/omx_hrp_lv2.h>
+#include <omx-dsp/analysis/hrp_lv2.h>
 
-#include "omx_hrp_face.h"
+#include "hrp_face.h"
 
 /* the inputs by id, in the table's order: the C names the generated symbols, so a reordered table is a compile error */
 enum { HRP_BYPASS, HRP_FAMILY, HRP_AMOUNT, HRP_BANDS, HRP_MODE, HRP_INPUTS };
@@ -20,6 +20,8 @@ _Static_assert(OMX_HRP_FACE_SLOTS == OMX_HRP_LV2_MAX_BANDS, "the report has the 
 static size_t s_block_bytes(uint32_t rate) { return (size_t)omx_hrp_lv2_block_floats(rate) * sizeof(float); }
 static int s_init(void *c, uint32_t rate, void *block) { return omx_hrp_lv2_init_block((OmxHrpLv2 *)c, rate, (float *)block); }
 static void s_restart(void *c) { omx_hrp_lv2_restart((OmxHrpLv2 *)c); }
+/** The face's `clear`. PRE: none (`c` is the face's core). POST: none (the shell's own). @thread audio */
+static void s_clear(void *c) { omx_hrp_lv2_clear((OmxHrpLv2 *)c); }
 static void s_set_mode(void *c, float word) { omx_hrp_lv2_set_mode((OmxHrpLv2 *)c, word); }
 static void s_run(void *c, const float *in, float *out, uint32_t n) { omx_hrp_lv2_run((OmxHrpLv2 *)c, in, out, n); }
 
@@ -41,8 +43,10 @@ static OmxBandReport s_report(const void *c, uint32_t k) { return omx_hrp_lv2_re
 static int s_analysing(const void *c) { return omx_hrp_lv2_analysing((const OmxHrpLv2 *)c); }
 
 static const struct omx_live_shell G_SHELL = {
-    sizeof(OmxHrpLv2), sizeof(OmxHrpLv2Ask), sizeof(OmxHrpLv2Set), s_block_bytes, s_init, s_restart, s_set_mode, s_run,
-    s_due, s_mark_asked, s_answer, s_adopt, s_mark_answered, s_report, s_analysing,
+    .core_size = sizeof(OmxHrpLv2), .ask_size = sizeof(OmxHrpLv2Ask), .set_size = sizeof(OmxHrpLv2Set),
+    .block_bytes = s_block_bytes, .init = s_init, .restart = s_restart, .clear = s_clear, .set_mode = s_set_mode,
+    .run = s_run, .due = s_due, .mark_asked = s_mark_asked, .answer = s_answer, .adopt = s_adopt,
+    .mark_answered = s_mark_answered, .report = s_report, .analysing = s_analysing,
 };
 
 static const char *G_FEATURES[] = {OMX_HRP_FACE_CLAP_FEATURES, NULL};
